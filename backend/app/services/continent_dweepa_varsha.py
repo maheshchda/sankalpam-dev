@@ -72,13 +72,13 @@ def parse_coords(lat: Any, lon: Any) -> Tuple[Optional[float], Optional[float]]:
     def _one(v: Any) -> Optional[float]:
         if v is None:
             return None
+        s = str(v).strip()
+        if s == "":
+            return None
         try:
-            x = float(str(v).strip())
+            return float(s)
         except (ValueError, TypeError):
             return None
-        if x == 0.0 and v == "":
-            return None
-        return x
 
     return _one(lat), _one(lon)
 
