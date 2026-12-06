@@ -1,103 +1,207 @@
 """
-ElevenLabs Text-to-Speech service for custom voice cloning
-This allows using a cloned voice for Sankalpam audio generation
+ElevenLabs speech for Telugu and Hindi Sankalpam.
+
+eleven_v4 is required for Telugu. eleven_multilingual_v2 speaks Hindi and Tamil,
+not Telugu, and it rejects language_code. v4 does not speak SSML break tags, so
+pauses come from line breaks: a danda becomes a new line, a double danda a blank line.
+
+Voice settings stay steady on purpose. High stability, style 0, and a slightly
+slower speed keep the reading clear instead of theatrical. Text normalization is
+off so mantra words are not rewritten as English numbers or phrases.
 """
 import os
+import re
+import unicodedata
 import httpx
 from typing import Optional
 from pathlib import Path
 from app.config import settings
 
-# ElevenLabs API endpoints
 ELEVENLABS_API_BASE = "https://api.elevenlabs.io/v1"
+SANKALPAM_MODEL = "eleven_v4"
+OUTPUT_FORMAT = "mp3_44100_128"
+
+# Steady recitation. style stays 0 so the model does not exaggerate the voice.
+RECITATION_SETTINGS = {
+    "stability": 0.7,
+    "similarity_boost": 0.8,
+    "style": 0.0,
+    "use_speaker_boost": True,
+    "speed": 0.9,
+}
+
+_PLACEHOLDER = re.compile(r"\{\{[^}]*\}\}")
+_LANGUAGE_TO_ISO = {
+    "te": "te",
+    "telugu": "te",
+    "hi": "hi",
+    "hindi": "hi",
+}
+
+
+def sankalpam_language_iso(language: str) -> str:
+    """Return te or hi. Anything else is refused; this voice path is those two languages."""
+    iso = _LANGUAGE_TO_ISO.get((language or "").strip().lower())
+    if not iso:
+        raise ValueError(
+            f"Sankalpam voice is Telugu or Hindi only (got {language!r})."
+        )
+    return iso
+
+
+def language_iso_for_text(text: str, requested: str) -> str:
+    """
+    Speak the script that is actually on the page.
+    A Telugu request that still produced Devanagari is read as Hindi, and the reverse.
+    Mixed text keeps the requested language.
+    """
+    requested_iso = sankalpam_language_iso(requested)
+    telugu = sum(1 for ch in text if "\u0c00" <= ch <= "\u0c7f")
+    devanagari = sum(1 for ch in text if "\u0900" <= ch <= "\u097f")
+    if telugu >= 20 and telugu > devanagari * 2:
+        return "te"
+    if devanagari >= 20 and devanagari > telugu * 2:
+        return "hi"
+    return requested_iso
+
+
+def prepare_sankalpam_for_speech(text: str) -> str:
+    """Turn sankalpam text into short spoken lines. Does not add English stage directions."""
+    cleaned = unicodedata.normalize("NFC", text or "")
+    for mark in ("\u200b", "\u200c", "\u200d", "\ufeff"):
+        cleaned = cleaned.replace(mark, "")
+    cleaned = cleaned.replace("\r\n", "\n").replace("\r", "\n")
+    cleaned = _PLACEHOLDER.sub("", cleaned)
+    cleaned = cleaned.replace("॥", "\n\n").replace("।", "\n")
+
+    lines = [re.sub(r"[ \t]+", " ", line).strip() for line in cleaned.split("\n")]
+    spoken = []
+    blank = False
+    for line in lines:
+        if not line:
+            if spoken and not blank:
+                spoken.append("")
+            blank = True
+            continue
+        spoken.append(line)
+        blank = False
+
+    prepared = "\n".join(spoken).strip()
+    if not prepared:
+        raise ValueError("Sankalpam text is empty after preparing it for speech.")
+    return prepared
+
+
+def _voice_id_for(iso: str) -> str:
+    specific = (
+        settings.elevenlabs_voice_id_telugu
+        if iso == "te"
+        else settings.elevenlabs_voice_id_hindi
+    )
+    voice_id = (specific or settings.elevenlabs_voice_id or "").strip()
+    if not voice_id:
+        raise Exception(
+            "ElevenLabs voice is not configured. Set ELEVENLABS_VOICE_ID "
+            "in backend/.env (or ELEVENLABS_VOICE_ID_TELUGU / ELEVENLABS_VOICE_ID_HINDI)."
+        )
+    return voice_id
+
+
+def _model_id() -> str:
+    model = (getattr(settings, "elevenlabs_model_id", "") or SANKALPAM_MODEL).strip()
+    if model == "eleven_multilingual_v2":
+        # That model cannot speak Telugu and rejects language_code.
+        print("ElevenLabs model eleven_multilingual_v2 cannot speak Telugu. Using eleven_v4.")
+        return SANKALPAM_MODEL
+    return model
+
 
 async def text_to_speech_elevenlabs(
     text: str,
-    voice_id: str,
+    voice_id: Optional[str] = None,
     output_path: Optional[str] = None,
-    language: str = "sanskrit",
-    stability: float = 0.5,
-    similarity_boost: float = 0.75,
-    style: float = 0.0,
-    use_speaker_boost: bool = True
+    language: str = "telugu",
+    stability: Optional[float] = None,
+    similarity_boost: Optional[float] = None,
+    style: Optional[float] = None,
+    use_speaker_boost: Optional[bool] = None,
 ) -> str:
     """
-    Convert text to speech using ElevenLabs custom voice.
-    
-    Args:
-        text: Text to convert to speech
-        voice_id: ElevenLabs voice ID (custom cloned voice)
-        output_path: Path where audio file should be saved
-        language: Language code (not used by ElevenLabs, but kept for compatibility)
-        stability: Voice stability (0.0 to 1.0) - lower = more variation
-        similarity_boost: How similar to original voice (0.0 to 1.0)
-        style: Voice style (0.0 to 1.0)
-        use_speaker_boost: Enhance speaker clarity
-    
-    Returns:
-        Path to the generated audio file
+    Speak prepared Sankalpam text with ElevenLabs eleven_v4.
+
+    voice_id is optional. When omitted, the Telugu or Hindi voice from settings is used.
+    The stability arguments override the recitation defaults when a caller passes them.
     """
-    
-    if not hasattr(settings, 'elevenlabs_api_key') or not settings.elevenlabs_api_key:
-        raise Exception("ElevenLabs API key not configured. Set ELEVENLABS_API_KEY in .env file.")
-    
-    # Create output directory if it doesn't exist
+    api_key = (getattr(settings, "elevenlabs_api_key", "") or "").strip()
+    if not api_key:
+        raise Exception(
+            "ElevenLabs API key is not configured. Set ELEVENLABS_API_KEY in backend/.env."
+        )
+
+    spoken = prepare_sankalpam_for_speech(text)
+    iso = language_iso_for_text(spoken, language)
+    chosen_voice = (voice_id or "").strip() or _voice_id_for(iso)
+    model_id = _model_id()
+
+    voice_settings = dict(RECITATION_SETTINGS)
+    if stability is not None:
+        voice_settings["stability"] = stability
+    if similarity_boost is not None:
+        voice_settings["similarity_boost"] = similarity_boost
+    if style is not None:
+        voice_settings["style"] = style
+    if use_speaker_boost is not None:
+        voice_settings["use_speaker_boost"] = use_speaker_boost
+
     if not output_path:
-        audio_dir = Path(settings.audio_storage_path) if hasattr(settings, 'audio_storage_path') else Path("uploads/audio")
+        audio_dir = Path(settings.audio_storage_path) if hasattr(settings, "audio_storage_path") else Path("uploads/audio")
         audio_dir.mkdir(parents=True, exist_ok=True)
-        
         import uuid
-        filename = f"{uuid.uuid4()}.mp3"
-        output_path = str(audio_dir / filename)
+        output_path = str(audio_dir / f"{uuid.uuid4()}.mp3")
     else:
-        # Ensure directory exists
-        output_dir = Path(output_path).parent
-        output_dir.mkdir(parents=True, exist_ok=True)
-    
-    # ElevenLabs API endpoint
-    url = f"{ELEVENLABS_API_BASE}/text-to-speech/{voice_id}"
-    
+        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+
+    url = f"{ELEVENLABS_API_BASE}/text-to-speech/{chosen_voice}"
     headers = {
         "Accept": "audio/mpeg",
         "Content-Type": "application/json",
-        "xi-api-key": settings.elevenlabs_api_key
+        "xi-api-key": api_key,
     }
-    
-    # Model selection based on language
-    # Use "eleven_multilingual_v2" for Sanskrit/Telugu/Hindi
-    model_id = "eleven_multilingual_v2"
-    
-    data = {
-        "text": text,
+    payload = {
+        "text": spoken,
         "model_id": model_id,
-        "voice_settings": {
-            "stability": stability,
-            "similarity_boost": similarity_boost,
-            "style": style,
-            "use_speaker_boost": use_speaker_boost
-        }
+        "language_code": iso,
+        "apply_text_normalization": "off",
+        "voice_settings": voice_settings,
     }
-    
+
+    print(
+        f"ElevenLabs sankalpam voice: model={model_id} language={iso} "
+        f"voice={chosen_voice} chars={len(spoken)}"
+    )
+
     try:
-        async with httpx.AsyncClient(timeout=60.0) as client:
-            response = await client.post(url, json=data, headers=headers)
-            
-            if response.status_code == 200:
-                # Save audio file
-                with open(output_path, "wb") as f:
-                    f.write(response.content)
-                
-                print(f"✅ Generated audio with ElevenLabs custom voice: {voice_id}")
-                return output_path
-            else:
-                error_msg = f"ElevenLabs API error: {response.status_code} - {response.text}"
-                print(f"❌ {error_msg}")
-                raise Exception(error_msg)
-                
+        async with httpx.AsyncClient(timeout=180.0) as client:
+            response = await client.post(
+                url,
+                params={"output_format": OUTPUT_FORMAT},
+                json=payload,
+                headers=headers,
+            )
     except httpx.TimeoutException:
-        raise Exception("ElevenLabs API request timed out")
-    except Exception as e:
-        raise Exception(f"Error calling ElevenLabs API: {str(e)}")
+        raise Exception("ElevenLabs took too long to speak this Sankalpam. Try again.")
+
+    if response.status_code != 200:
+        detail = (response.text or "").strip()
+        if len(detail) > 500:
+            detail = detail[:500] + "…"
+        raise Exception(f"ElevenLabs API error: {response.status_code} - {detail}")
+
+    with open(output_path, "wb") as audio_file:
+        audio_file.write(response.content)
+
+    print(f"ElevenLabs wrote {output_path}")
+    return output_path
 
 
 async def create_voice_clone(

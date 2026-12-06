@@ -36,9 +36,12 @@ class Settings(BaseSettings):
     # Google Cloud TTS (optional, for professional priest-like voice)
     google_cloud_tts_credentials_path: str = ""
     
-    # ElevenLabs Voice Cloning (optional, for custom voice - paid)
+    # ElevenLabs — Telugu and Hindi Sankalpam voice (eleven_v4)
     elevenlabs_api_key: str = ""
-    elevenlabs_voice_id: str = ""  # Voice ID of cloned voice for Sankalpam
+    elevenlabs_voice_id: str = ""  # Shared voice when a language-specific id is not set
+    elevenlabs_voice_id_telugu: str = ""
+    elevenlabs_voice_id_hindi: str = ""
+    elevenlabs_model_id: str = "eleven_v4"
     
     # XTTS-v2 Voice Cloning (optional, for custom voice - FREE & OPEN SOURCE)
     xtts_reference_audio_path: str = ""  # Path to reference voice audio file (6+ seconds)

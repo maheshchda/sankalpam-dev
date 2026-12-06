@@ -8,6 +8,7 @@ import { toast } from 'react-toastify'
 import Link from 'next/link'
 import HomeButton from '@/components/HomeButton'
 import { getPoojaSlug, poojaSlugMatchesFilter } from '@/lib/poojaSlugs'
+import { SANKALPAM_LANGUAGES, preferredLanguageToCode } from '@/lib/sankalpamUiLabels'
 import { motion, AnimatePresence } from 'framer-motion'
 import Select from 'react-select'
 import { Country, State, City } from 'country-state-city'
@@ -74,32 +75,7 @@ function renderLineWithNameHighlights(line: string, names: string[]): ReactNode 
   return <>{parts}</>
 }
 
-// Available languages for Sankalpam (must match backend Language enum codes)
-const SANKALPAM_LANGUAGES: { code: string; label: string }[] = [
-  { code: 'sa', label: 'Sanskrit' },
-  { code: 'hi', label: 'Hindi' },
-  { code: 'te', label: 'Telugu' },
-  { code: 'ta', label: 'Tamil' },
-  { code: 'kn', label: 'Kannada' },
-  { code: 'ml', label: 'Malayalam' },
-  { code: 'en', label: 'English' },
-  { code: 'mr', label: 'Marathi' },
-  { code: 'gu', label: 'Gujarati' },
-  { code: 'bn', label: 'Bengali' },
-  { code: 'or', label: 'Oriya' },
-  { code: 'pa', label: 'Punjabi' },
-]
-
-// Map profile preferred_language (API returns enum value e.g. "telugu" or code "te") to dropdown code
-function preferredLanguageToCode(preferred: string | undefined): string {
-  if (!preferred || !preferred.trim()) return ''
-  const s = preferred.trim().toLowerCase()
-  if (s.length === 2) return s // already a code
-  const found = SANKALPAM_LANGUAGES.find(({ label }) => label.toLowerCase() === s)
-  return found ? found.code : ''
-}
-
-// Page labels: `en` required; add other language codes (same as Sankalpam language) as needed.
+// Page labels: `en` required; Telugu (`te`) is filled in. Hindi uses the English strings.
 const POOJA_PAGE_LABELS: Record<string, Record<string, string>> = {
   appName: { en: 'Sankalpam', te: 'సంకల్పం' },
   backToDashboard: { en: 'Back to Dashboard', te: 'డాష్‌బోర్డ్‌కు తిరిగి' },
@@ -123,7 +99,7 @@ const POOJA_PAGE_LABELS: Record<string, Record<string, string>> = {
   stateProvince: { en: 'State / Province *', te: 'రాష్ట్రం / ప్రావిన్స్ *' },
   country: { en: 'Country *', te: 'దేశం *' },
   sankalpamLanguage: { en: 'Sankalpam Language', te: 'సంకల్పం భాష' },
-  languageDesc: { en: 'Choose the language in which the Sankalpam will be generated. This overrides your profile language for this pooja.', te: 'సంకల్పం ఏ భాషలో రూపొందించబడుతుందో ఎంచుకోండి. ఈ పూజకు మీ ప్రొఫైల్ భాషను ఇది ఓవర్రైడ్ చేస్తుంది.' },
+  languageDesc: { en: 'Telugu or Hindi. This overrides your profile language for this pooja, and it is the language the voice will speak.', te: 'తెలుగు లేదా హిందీ. ఈ పూజకు మీ ప్రొఫైల్ భాషను ఇది ఓవర్రైడ్ చేస్తుంది, మరియు వాయిస్ ఈ భాషలోనే మాట్లాడుతుంది.' },
   language: { en: 'Language', te: 'భాష' },
   selectLanguage: { en: 'Select language...', te: 'భాష ఎంచుకోండి...' },
   selectAPooja: { en: 'Select a Pooja', te: 'పూజ ఎంచుకోండి' },
@@ -339,7 +315,7 @@ export function PoojaPageContent({
   const [poojas, setPoojas] = useState<Pooja[]>([])
   const [loading, setLoading] = useState(false)
   const [selectedPooja, setSelectedPooja] = useState<Pooja | null>(null)
-  const [sankalpamLanguageCode, setSankalpamLanguageCode] = useState<string>('en')
+  const [sankalpamLanguageCode, setSankalpamLanguageCode] = useState<string>('te')
 
   const [location, setLocation] = useState({
     city: '',
@@ -476,7 +452,7 @@ export function PoojaPageContent({
     }
 
     const langCode = preferredLanguageToCode(prefLang)
-    setSankalpamLanguageCode(langCode || 'en')
+    setSankalpamLanguageCode(langCode || 'te')
   }, [userProfileForLocation])
 
   // When location is set from Get current location / IP, sync country and state codes so dropdowns show correctly

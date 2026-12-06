@@ -3,27 +3,18 @@
  * Labels use ISO-like language codes (en, te, …) for t().
  */
 
+/** Languages we generate and speak right now. Other scripts stay in the backend enum. */
 export const SANKALPAM_LANGUAGES: { code: string; label: string }[] = [
-  { code: 'sa', label: 'Sanskrit' },
-  { code: 'hi', label: 'Hindi' },
   { code: 'te', label: 'Telugu' },
-  { code: 'ta', label: 'Tamil' },
-  { code: 'kn', label: 'Kannada' },
-  { code: 'ml', label: 'Malayalam' },
-  { code: 'en', label: 'English' },
-  { code: 'mr', label: 'Marathi' },
-  { code: 'gu', label: 'Gujarati' },
-  { code: 'bn', label: 'Bengali' },
-  { code: 'or', label: 'Oriya' },
-  { code: 'pa', label: 'Punjabi' },
+  { code: 'hi', label: 'Hindi' },
 ]
 
 export function preferredLanguageToCode(preferred: string | undefined): string {
   if (!preferred || !preferred.trim()) return ''
   const s = preferred.trim().toLowerCase()
-  if (s.length === 2) return s
-  const found = SANKALPAM_LANGUAGES.find(({ label }) => label.toLowerCase() === s)
-  return found ? found.code : ''
+  if (s === 'te' || s === 'telugu') return 'te'
+  if (s === 'hi' || s === 'hindi') return 'hi'
+  return ''
 }
 
 /** Map Sankalpam language dropdown (ISO) → backend template.language enum string */
@@ -87,8 +78,8 @@ const GENERIC_SANKALPAM_LABELS = {
   country: { en: 'Country *', te: 'దేశం *' },
   sankalpamLanguage: { en: 'Sankalpam Language', te: 'సంకల్పం భాష' },
   languageDesc: {
-    en: 'Choose the language in which the Sankalpam will be generated. This overrides your profile language for this generic Sankalpam.',
-    te: 'సంకల్పం ఏ భాషలో రూపొందించబడుతుందో ఎంచుకోండి. ఈ సాధారణ సంకల్పం కోసం మీ ప్రొఫైల్ భాషను ఇది ఓవర్రైడ్ చేస్తుంది.',
+    en: 'Telugu or Hindi. This overrides your profile language for this Sankalpam, and it is the language the voice will speak.',
+    te: 'తెలుగు లేదా హిందీ. ఈ సాధారణ సంకల్పం కోసం మీ ప్రొఫైల్ భాషను ఇది ఓవర్రైడ్ చేస్తుంది, మరియు వాయిస్ ఈ భాషలోనే మాట్లాడుతుంది.',
   },
   language: { en: 'Language', te: 'భాష' },
   selectLanguage: { en: 'Select language...', te: 'భాష ఎంచుకోండి...' },

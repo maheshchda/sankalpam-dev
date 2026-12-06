@@ -62,7 +62,7 @@ export default function SankalpamPage() {
   const [generating, setGenerating] = useState(false)
   const [locationBusy, setLocationBusy] = useState(false)
 
-  const [sankalpamLanguageCode, setSankalpamLanguageCode] = useState<string>('en')
+  const [sankalpamLanguageCode, setSankalpamLanguageCode] = useState<string>('te')
 
   const [location, setLocation] = useState({
     city: '',
@@ -235,7 +235,7 @@ export default function SankalpamPage() {
     }
 
     const langCode = preferredLanguageToCode(prefLang)
-    setSankalpamLanguageCode(langCode || 'en')
+    setSankalpamLanguageCode(langCode || 'te')
   }, [userProfileForLocation])
 
   useEffect(() => {

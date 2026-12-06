@@ -89,8 +89,20 @@ async def text_to_speech(
         Path to the generated audio file
     """
     
-    lang_code = LANGUAGE_CODES.get(language.lower(), "en")
-    
+    normalized_language = (language or "").strip().lower()
+    lang_code = LANGUAGE_CODES.get(normalized_language, "en")
+
+    # Telugu and Hindi Sankalpam always use the ElevenLabs recitation voice.
+    # Do not fall through to Edge-TTS or gTTS: those voices are a different reading.
+    if normalized_language in ("telugu", "te", "hindi", "hi"):
+        if not ELEVENLABS_AVAILABLE:
+            raise Exception("ElevenLabs TTS is required for Telugu and Hindi Sankalpam.")
+        return await text_to_speech_elevenlabs(
+            text=text,
+            output_path=output_path,
+            language=language,
+        )
+
     # Create output directory if it doesn't exist
     if not output_path:
         audio_dir = Path(settings.audio_storage_path) if hasattr(settings, 'audio_storage_path') else Path("uploads/audio")
