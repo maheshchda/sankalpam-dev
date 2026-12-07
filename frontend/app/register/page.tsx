@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { safeReturnUrl } from '@/lib/safeReturnUrl'
+import { isFullyVerified, verifyHref } from '@/lib/verification'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
 import AuthShell from '@/components/AuthShell'
@@ -58,16 +59,18 @@ export default function RegisterPage() {
     setLoading(true)
     try {
       await register(formData)
-      toast.success('Registration successful!')
       try {
         const loggedInUser = await login(formData.username, formData.password)
-        toast.success('Logged in successfully!')
-        if (returnUrl) {
-          router.push(returnUrl)
-        } else if (loggedInUser?.is_admin) {
-          router.push('/admin')
+        if (loggedInUser?.is_admin) {
+          toast.success('Account created.')
+          router.push(returnUrl || '/admin')
+        } else if (isFullyVerified(loggedInUser)) {
+          toast.success('Account created.')
+          router.push(returnUrl || '/dashboard')
         } else {
-          router.push('/dashboard')
+          // Straight on to the email and phone check, then back to where they were going
+          toast.success('Account created. One last step: verify your email and phone.')
+          router.push(verifyHref(returnUrl))
         }
       } catch {
         toast.info('Registration successful. Please login.')
