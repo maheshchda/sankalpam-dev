@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import Link from 'next/link'
+import { SlidersHorizontal } from 'lucide-react'
 import SiteHeader from '@/components/SiteHeader'
 import { getCanonicalPoojaSlug, resolveCalendarRowSlug } from '@/lib/poojaSlugs'
 
@@ -102,6 +103,8 @@ const T: Record<string, Partial<Record<LangCode, string>>> = {
   logout: { en: 'Logout', hi: 'लॉग आउट', te: 'లాగౌట్', ta: 'வெளியேறு', mr: 'लॉग आउट', bn: 'লগ আউট', gu: 'લૉગ આઉટ', kn: 'ಲಾಗ್ ಔಟ್', ml: 'ലോഗ് ഔട്ട്', pa: 'ਲੌਗ ਆਉਟ', or: 'ଲଗ୍ ଆଉଟ୍', ur: 'لاگ آؤٹ', sa: 'बहिर्गमनम्' },
   apiNotFound: { en: 'API not found. Is the backend running?', hi: 'API नहीं मिला। क्या बैकएंड चल रहा है?', te: 'API దొరకలేదు. బ్యాకెండ్ పని చేస్తోందా?', ta: 'API காணப்படவில்லை. பின்னணி இயங்குகிறதா?', mr: 'API आढळली नाही. बॅकएंड चालू आहे का?', bn: 'API পাওয়া যায়নি। ব্যাকএন্ড চলছে কি?', gu: 'API મળ્યો નથી. શું બેકએન્ડ ચાલી રહ્યું છે?', kn: 'API ಸಿಗಲಿಲ್ಲ. ಬ್ಯಾಕ್‌ಎಂಡ್ ಚಾಲನೆಯಲ್ಲಿದೆಯೇ?', ml: 'API കണ്ടെത്തിയില്ല. ബാക്ക്എൻഡ് പ്രവർത്തിക്കുന്നുണ്ടോ?', pa: 'API ਨਹੀਂ ਮਿਲੀ। ਕੀ ਬੈਕਐਂਡ ਚੱਲ ਰਿਹਾ ਹੈ?', or: 'API ମିଳିଲା ନାହିଁ। ବ୍ୟାକଏଣ୍ଡ ଚାଲୁଛି କି?', ur: 'API نہیں ملی۔ کیا بیک اینڈ چل رہا ہے؟', sa: 'API न प्राप्ता। पृष्ठतः प्रचलति वा?' },
   openPooja: { en: 'Open Pooja', hi: 'पूजा खोलें', te: 'పూజ తెరవండి', ta: 'பூஜையைத் திற', mr: 'पूजा उघडा', bn: 'পূজা খুলুন', gu: 'પૂજા ખોલો', kn: 'ಪೂಜೆ ತೆರೆಯಿರಿ', ml: 'പൂജ തുറക്കുക', pa: 'ਪੂਜਾ ਖੋਲੋ', or: 'ପୂଜା ଖୋଲନ୍ତୁ', ur: 'پوجا کھولیں', sa: 'पूजां उद्घाटयतु' },
+  filters: { en: 'Filters', hi: 'फ़िल्टर', te: 'ఫిల్టర్లు', ta: 'வடிப்பான்கள்', mr: 'फिल्टर', bn: 'ফিল্টার', gu: 'ફિલ્ટર', kn: 'ಫಿಲ್ಟರ್‌ಗಳು', ml: 'ഫിൽട്ടറുകൾ', pa: 'ਫਿਲਟਰ', or: 'ଫିଲ୍ଟର', ur: 'فلٹرز' },
+  clearFilters: { en: 'Clear filters', hi: 'फ़िल्टर हटाएँ', te: 'ఫిల్టర్లు తీసివేయండి', ta: 'வடிப்பான்களை அழி', mr: 'फिल्टर काढा', bn: 'ফিল্টার সরান', gu: 'ફિલ્ટર હટાવો', kn: 'ಫಿಲ್ಟರ್ ತೆಗೆದುಹಾಕಿ', ml: 'ഫിൽട്ടറുകൾ നീക്കുക', pa: 'ਫਿਲਟਰ ਹਟਾਓ', or: 'ଫିଲ୍ଟର ହଟାନ୍ତୁ', ur: 'فلٹرز ہٹائیں' },
   comingSoon: { en: 'Coming Soon', hi: 'जल्द आ रहा है', te: 'త్వరలో', ta: 'விரைவில்', mr: 'लवकरच', bn: 'শীঘ্রই আসছে', gu: 'ટૂંક સમયમાં', kn: 'ಶೀಘ್ರದಲ್ಲೇ', ml: 'ഉടൻ വരുന്നു', pa: 'ਜਲਦੀ ਆ ਰਿਹਾ ਹੈ', or: 'ଶୀଘ୍ର ଆସୁଛି', ur: 'جلد آرہا ہے', sa: 'अचिरेण' },
 }
 
@@ -241,6 +244,9 @@ export default function PoojaCalendarPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const [country, setCountry] = useState('India')
+  /** Country the page started with (from the profile), so "Clear filters" can go back to it */
+  const [defaultCountry, setDefaultCountry] = useState('India')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [states, setStates] = useState<string[]>([])
   const [state, setState] = useState('')
   const [year, setYear] = useState<number | ''>('')
@@ -261,14 +267,29 @@ export default function PoojaCalendarPage() {
   const entries = useMemo(() => groupRowsByPooja(rows), [rows])
   const showDates = entries.some((e) => e.date)
 
+  // Filters folded behind the "Filters" button; shown as small labels when the panel is closed
+  const activeFilters: string[] = [
+    ...(year !== '' ? [String(year)] : []),
+    ...(poojaType ? [poojaType] : []),
+    ...(country !== defaultCountry ? [country] : []),
+  ]
+  const clearFilters = () => {
+    setYear('')
+    setPoojaType('')
+    setCountry(defaultCountry)
+  }
+
   useEffect(() => {
     if (authLoading || langInitialized) return
     if (user) {
       const fromProfile = preferredLanguageToCode(user.preferred_language)
       if (fromProfile) setLang(fromProfile)
-      setCountry(normalizeCountry(user.current_country || user.birth_country))
+      const profileCountry = normalizeCountry(user.current_country || user.birth_country)
+      setCountry(profileCountry)
+      setDefaultCountry(profileCountry)
     } else {
       setCountry('India')
+      setDefaultCountry('India')
       setLang('en')
     }
     setLangInitialized(true)
@@ -362,74 +383,117 @@ export default function PoojaCalendarPage() {
           )}
         </div>
 
-        <div className="sacred-card p-4 mb-6 flex flex-wrap gap-4 items-end">
-          <div>
-            <label className="block text-sm font-medium text-sacred-700 mb-1">{t('country', lang)}</label>
-            <select
-              value={country}
-              onChange={(e) => setCountry(e.target.value)}
-              className="border border-cream-300 rounded-md px-3 py-2 min-w-[200px] bg-white text-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500"
+        <div className="sacred-card p-4 mb-6">
+          {/* Always visible: the two choices that decide the list */}
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+            <div>
+              <label htmlFor="cal-state" className="block text-sm font-medium text-sacred-700 mb-1">{t('state', lang)}</label>
+              <select
+                id="cal-state"
+                value={state}
+                onChange={(e) => setState(e.target.value)}
+                disabled={loadingStates}
+                className="sacred-input"
+              >
+                <option value="">{t('selectState', lang)}</option>
+                {states.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+              {statesError && (
+                <p className="mt-1 text-sm text-red-600">{statesError}</p>
+              )}
+            </div>
+            <div>
+              <label htmlFor="cal-lang" className="block text-sm font-medium text-sacred-700 mb-1">{t('language', lang)}</label>
+              <select
+                id="cal-lang"
+                value={lang}
+                onChange={(e) => setLang(e.target.value as LangCode)}
+                className="sacred-input"
+              >
+                {availableLanguages.map((l) => (
+                  <option key={l.code} value={l.code}>{l.native}</option>
+                ))}
+              </select>
+            </div>
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+              aria-controls="cal-filters"
+              className="outline-btn sm:min-h-[44px] sm:py-2"
             >
-              {Array.from(new Set([...COUNTRY_OPTIONS, country])).map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              <span>{t('filters', lang)}</span>
+              {activeFilters.length > 0 && (
+                <span className="ml-1 inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full bg-gold-500 px-1.5 text-xs font-bold text-sacred-900">
+                  {activeFilters.length}
+                </span>
+              )}
+            </button>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-sacred-700 mb-1">{t('state', lang)}</label>
-            <select
-              value={state}
-              onChange={(e) => setState(e.target.value)}
-              disabled={loadingStates}
-              className="border border-cream-300 rounded-md px-3 py-2 min-w-[180px] bg-white text-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500"
-            >
-              <option value="">{t('selectState', lang)}</option>
-              {states.map((s) => (
-                <option key={s} value={s}>{s}</option>
+
+          {/* Folded away: year, type and country */}
+          {filtersOpen && (
+            <div id="cal-filters" className="mt-4 border-t border-cream-300 pt-4 grid gap-3 sm:grid-cols-3">
+              <div>
+                <label htmlFor="cal-year" className="block text-sm font-medium text-sacred-700 mb-1">{t('year', lang)}</label>
+                <select
+                  id="cal-year"
+                  value={year}
+                  onChange={(e) => setYear(e.target.value === '' ? '' : Number(e.target.value))}
+                  className="sacred-input"
+                >
+                  <option value="">{t('allYears', lang)}</option>
+                  {YEARS.map((y) => (
+                    <option key={y} value={y}>{y}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="cal-type" className="block text-sm font-medium text-sacred-700 mb-1">{t('typeOfPooja', lang)}</label>
+                <select
+                  id="cal-type"
+                  value={poojaType}
+                  onChange={(e) => setPoojaType(e.target.value)}
+                  className="sacred-input"
+                >
+                  <option value="">{t('allTypes', lang)}</option>
+                  {POOJA_TYPES.map((pt) => (
+                    <option key={pt} value={pt}>{pt}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="cal-country" className="block text-sm font-medium text-sacred-700 mb-1">{t('country', lang)}</label>
+                <select
+                  id="cal-country"
+                  value={country}
+                  onChange={(e) => setCountry(e.target.value)}
+                  className="sacred-input"
+                >
+                  {Array.from(new Set([...COUNTRY_OPTIONS, country])).map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
+          {/* Which filters are on, so a short list is never a mystery */}
+          {activeFilters.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {activeFilters.map((f) => (
+                <span key={f} className="rounded-full bg-cream-200 px-3 py-1 text-sm font-medium text-sacred-700 ring-1 ring-gold-600/30">
+                  {f}
+                </span>
               ))}
-            </select>
-            {statesError && (
-              <p className="mt-1 text-sm text-red-600">{statesError}</p>
-            )}
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-sacred-700 mb-1">{t('year', lang)}</label>
-            <select
-              value={year}
-              onChange={(e) => setYear(e.target.value === '' ? '' : Number(e.target.value))}
-              className="border border-cream-300 rounded-md px-3 py-2 min-w-[120px] bg-white text-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500"
-            >
-              <option value="">{t('allYears', lang)}</option>
-              {YEARS.map((y) => (
-                <option key={y} value={y}>{y}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-sacred-700 mb-1">{t('typeOfPooja', lang)}</label>
-            <select
-              value={poojaType}
-              onChange={(e) => setPoojaType(e.target.value)}
-              className="border border-cream-300 rounded-md px-3 py-2 min-w-[140px] bg-white text-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500"
-            >
-              <option value="">{t('allTypes', lang)}</option>
-              {POOJA_TYPES.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-sacred-700 mb-1">{t('language', lang)}</label>
-            <select
-              value={lang}
-              onChange={(e) => setLang(e.target.value as LangCode)}
-              className="border border-cream-300 rounded-md px-3 py-2 min-w-[180px] bg-white text-stone-800 focus:border-gold-500 focus:ring-1 focus:ring-gold-500"
-            >
-              {availableLanguages.map((l) => (
-                <option key={l.code} value={l.code}>{l.native}</option>
-              ))}
-            </select>
-          </div>
+              <button type="button" onClick={clearFilters} className="gold-link min-h-[44px] px-2 text-sm font-medium">
+                {t('clearFilters', lang)}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="sacred-card overflow-hidden">
