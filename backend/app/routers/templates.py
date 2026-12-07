@@ -4,7 +4,7 @@ Router for generating Sankalpam audio from templates.
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from typing import Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 import json
 
@@ -211,15 +211,9 @@ async def generate_audio_from_template(
             except (ValueError, TypeError) as e:
                 print(f"Could not resolve coordinates for panchang: {e}")
 
-        # Use provided date or current date
-        # For Sankalpam, we want the local date at the location, not UTC
-        # So we use naive datetime which represents local time
-        if request.date:
-            date = request.date
-        else:
-            # Use naive datetime (represents local system time)
-            # This ensures weekday calculation is correct for the user's location
-            date = datetime.now()
+        # Use provided date or now. The browser sends UTC (aware); get_all_variables turns it into
+        # the clock time at the selected place, so the server's own time zone never matters.
+        date = request.date or datetime.now(timezone.utc)
         
         # Gather all variables (pass template language for proper script generation)
         try:

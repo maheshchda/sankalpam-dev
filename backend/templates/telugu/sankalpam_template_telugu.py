@@ -2,65 +2,47 @@
 """
 Telugu generic Sankalpam template (same content as sankalpam_template_telugu.txt).
 
+Traditional order: invocation, time of Brahma, place, panchang of the moment, the karta
+(gotra, name, family), purpose, deity and closing. Every value comes from
+app.services.template_service.get_all_variables in the same words as the pooja page
+(app.services.sankalpa_text). Status: draft, needs a pandit's review (docs/sankalpam-accuracy.md).
+
 Loaded as Python so the text is always UTF-8 in source and importable without path/encoding issues.
 """
 
-SANKALPAM_TEMPLATE_TELUGU = """ఓం శ్రీమహాగణపతయే నమః ॥
+SANKALPAM_TEMPLATE_TELUGU = """{{invocation}}
 
-మమ ఉపాత్త సమస్త దురితక్షయ ద్వారా
-శ్రీపరమేశ్వర ప్రీత్యర్థమ్ ।
-
-అద్య శ్రీమద్ బ్రహ్మణః ద్వితీయ పారార్ధే
+మమోపాత్త సమస్త దురితక్షయ ద్వారా
+శ్రీ పరమేశ్వర ప్రీత్యర్థం
+శుభే శోభనే ముహూర్తే
+శ్రీ మహావిష్ణోరాజ్ఞయా ప్రవర్తమానస్య
+అద్య బ్రహ్మణః ద్వితీయ పరార్ధే
 శ్వేతవరాహ కల్పే
 వైవస్వత మన్వంతరే
-{{samvathsarE}} సంవత్సరే
-అష్టావింశతితే కలియుగే
-ప్రథమే పాదే
+అష్టావింశతితమే కలియుగే
+ప్రథమ పాదే
 
 {{geographical_reference}}
-{{current_location}} స్థానే
+{{location_city}} నగరే
 {{geographical_feature}}
 
-అస్మిన్ శుభే శుద్ధే
-{{rithou}} ఋతౌ
+అస్మిన్ వర్తమాన వ్యావహారిక చాంద్రమానేన
+శ్రీ {{samvathsarE}} సంవత్సరే
+{{ayanam}}
+{{rithou}}
 {{mAsE}} మాసే
 {{pakshE}} పక్షే
 {{thithou}} తిథౌ
-{{vAsara}} వారే
+{{vAsara}}
 {{nakshatra}} నక్షత్రే
 {{yoga}} యోగే
 {{karaNa}} కరణే
-{{ayanam}} అయనే ॥
+ఏవం గుణ విశేషణ విశిష్టాయాం శుభతిథౌ
 
-శుభే ముహూర్తే
-అహం {{user_name}}
-గోత్ర {{gotram}}
-{{birth_nakshatra}} నక్షత్రే
-{{birth_rashi}} రాశౌ
-
-జన్మస్థానం: {{birth_place}}
-జన్మసమయం: {{birth_time}}
-
-{{birth_city}} స్థానే
-{{birth_state}} రాష్ట్రే
-{{birth_country}} దేశే
-{{birth_date}} సంవత్సరే జన్మ ప్రాప్తవాన్
-
-ఇతి సంకల్ప కారణం:
+{{karta_lines}}
 {{sankalpa_intent}}
+ధర్మార్థ కామ మోక్ష చతుర్విధ ఫల పురుషార్థ సిద్ధ్యర్థం
 
-మమ పారివారిక సదస్యులు:
-{{family_members}}
-
-ఇత్యాది సకలపాపక్షయపూర్వకం
-అఖండమండలాకారం వ్యాప్తం యేన చరాచరం
-తత్పరమేశ్వరం ప్రణమ్య
-
-అస్యాం శుభతిథౌ
-{{pooja_name}} పూజనం కరిష్యే ।
-
-తత్సిద్ధ్యర్థం
-సంకల్పం కరోమి ॥
-
-శుభం భవతు ॥
+{{devata_preetyartham}}
+{{sankalpa_closing}}
 """
