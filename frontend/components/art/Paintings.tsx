@@ -10,6 +10,8 @@ export const PAINTINGS = {
   sageSevenChakras: { src: '/images/art/yoga-sage-seven-chakras.webp', width: 960, height: 960 },
   // Owner's pick of three poses (7 Dec 2026). Cut to the figure, so it can fill the height beside the buttons.
   sadhuVrikshasana: { src: '/images/art/yoga-sadhu-vrikshasana.webp', width: 475, height: 1280 },
+  // The same sadhu reading a granth (8 Dec 2026), beside today's panchang. Cut to the figure too.
+  sadhuReading: { src: '/images/art/yoga-sadhu-reading.webp', width: 640, height: 786 },
 } as const
 
 export type PaintingName = keyof typeof PAINTINGS

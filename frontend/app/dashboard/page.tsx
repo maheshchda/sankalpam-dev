@@ -23,7 +23,6 @@ import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
-import { Rishi } from '@/components/art/RishiArt'
 import { Painting } from '@/components/art/Paintings'
 import ChakraSection from '@/components/home/ChakraSection'
 import SevaSection from '@/components/home/SevaSection'
@@ -40,8 +39,8 @@ import { isFullyVerified } from '@/lib/verification'
  * circle in the banner, figures beside our things, "peace, happiness aur khushi";
  * docs/front-page-yoga-seva-plan.md). The figures are decoration: hidden from screen readers,
  * and left out on phones except the banner one.
- * The banner sage and the yoga sadhu are now ChatGPT paintings (owner, 7 Dec 2026); the reading
- * rishi is still the drawing until its painting comes (owner wants it changed too).
+ * The banner sage, the yoga sadhu and the reading sadhu are now ChatGPT paintings (owner, 7 and
+ * 8 Dec 2026), in place of the drawings.
  */
 
 interface FamilyMember {
@@ -288,8 +287,13 @@ export default function DashboardPage() {
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          <div aria-hidden="true" className="hidden items-center justify-center lg:flex">
-            <Rishi pose="reading" mat uid="reading" className="h-auto w-full max-w-[19rem]" />
+          {/* The same sadhu reading a granth, as tall as the panchang card beside him (placed
+              absolutely, like the tree-pose sadhu, so he never makes the row taller). */}
+          <div aria-hidden="true" className="relative hidden lg:block">
+            <Painting
+              name="sadhuReading"
+              className="absolute inset-0 h-full w-full object-contain object-bottom"
+            />
           </div>
 
           {/* Today's panchang */}
