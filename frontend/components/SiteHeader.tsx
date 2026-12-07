@@ -66,9 +66,10 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
         { href: '/profile', label: L.profile },
       ]
     : [
+        // "About Sankalpam" and "Invitations" stay out of the menu while those pages only say "Coming soon"
+        // (both are still linked from the footer). Add them back here when they have content.
         { href: '/', label: L.home },
         { href: '/pooja-calendar', label: L.poojas },
-        { href: '/about-sankalpam', label: L.about },
       ]
 
   const isActive = (href: string) =>
