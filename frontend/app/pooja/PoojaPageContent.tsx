@@ -91,19 +91,21 @@ const placeSelectStyles: StylesConfig<any, false> = {
 }
 
 // Available languages for Sankalpam (must match backend Language enum codes)
-const SANKALPAM_LANGUAGES: { code: string; label: string }[] = [
-  { code: 'sa', label: 'Sanskrit' },
-  { code: 'hi', label: 'Hindi' },
-  { code: 'te', label: 'Telugu' },
-  { code: 'ta', label: 'Tamil' },
-  { code: 'kn', label: 'Kannada' },
-  { code: 'ml', label: 'Malayalam' },
-  { code: 'en', label: 'English' },
-  { code: 'mr', label: 'Marathi' },
-  { code: 'gu', label: 'Gujarati' },
-  { code: 'bn', label: 'Bengali' },
-  { code: 'or', label: 'Oriya' },
-  { code: 'pa', label: 'Punjabi' },
+// `label` (English) must stay as it is: the profile's preferred_language is matched against it.
+// `native` is what people see, in the language's own script.
+const SANKALPAM_LANGUAGES: { code: string; label: string; native: string }[] = [
+  { code: 'sa', label: 'Sanskrit', native: 'संस्कृतम्' },
+  { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
+  { code: 'te', label: 'Telugu', native: 'తెలుగు' },
+  { code: 'ta', label: 'Tamil', native: 'தமிழ்' },
+  { code: 'kn', label: 'Kannada', native: 'ಕನ್ನಡ' },
+  { code: 'ml', label: 'Malayalam', native: 'മലയാളം' },
+  { code: 'en', label: 'English', native: 'English' },
+  { code: 'mr', label: 'Marathi', native: 'मराठी' },
+  { code: 'gu', label: 'Gujarati', native: 'ગુજરાતી' },
+  { code: 'bn', label: 'Bengali', native: 'বাংলা' },
+  { code: 'or', label: 'Oriya', native: 'ଓଡ଼ିଆ' },
+  { code: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
 ]
 
 // Map profile preferred_language (API returns enum value e.g. "telugu" or code "te") to dropdown code
@@ -148,37 +150,49 @@ const POOJA_PAGE_LABELS: Record<string, Record<string, string>> = {
   nakshatraLabel: { en: 'Birth star (nakshatra)', hi: 'जन्म नक्षत्र', te: 'జన్మ నక్షత్రం' },
   openProfile: { en: 'Open profile', hi: 'प्रोफ़ाइल खोलें', te: 'ప్రొఫైల్ తెరవండి' },
   choosePoojaFirst: { en: 'Choose a pooja above.', hi: 'ऊपर एक पूजा चुनें।', te: 'పైన ఒక పూజను ఎంచుకోండి.' },
-  goBackToCalendar: { en: 'Back to Pooja Calendar', te: 'వెనక్కి' },
-  logout: { en: 'Logout', te: 'లాగౌట్' },
-  getCurrentLocation: { en: 'Get current location', te: 'ప్రస్తుత స్థానం పొందండి' },
-  useApproxLocation: { en: 'Use approximate location', te: 'అంచనా స్థానం ఉపయోగించండి' },
-  selectCountry: { en: 'Select country...', te: 'దేశం ఎంచుకోండి...' },
-  selectState: { en: 'Select state...', te: 'రాష్ట్రం ఎంచుకోండి...' },
-  selectProvince: { en: 'Select province...', te: 'ప్రావిన్స్ ఎంచుకోండి...' },
-  selectRegion: { en: 'Select region...', te: 'ప్రాంతం ఎంచుకోండి...' },
-  selectCity: { en: 'Select city...', te: 'నగరం ఎంచుకోండి...' },
-  city: { en: 'City *', te: 'నగరం *' },
-  state: { en: 'State *', te: 'రాష్ట్రం *' },
-  province: { en: 'Province *', te: 'ప్రావిన్స్ *' },
-  stateProvince: { en: 'State / Province *', te: 'రాష్ట్రం / ప్రావిన్స్ *' },
-  country: { en: 'Country *', te: 'దేశం *' },
-  sankalpamLanguage: { en: 'Sankalpam Language', te: 'సంకల్పం భాష' },
-  languageDesc: { en: 'Choose the language in which the Sankalpam will be generated. This overrides your profile language for this pooja.', te: 'సంకల్పం ఏ భాషలో రూపొందించబడుతుందో ఎంచుకోండి. ఈ పూజకు మీ ప్రొఫైల్ భాషను ఇది ఓవర్రైడ్ చేస్తుంది.' },
-  language: { en: 'Language', te: 'భాష' },
-  selectAPooja: { en: 'Select a Pooja', te: 'పూజ ఎంచుకోండి' },
-  poojaListDesc: { en: 'Poojas listed below have a Sankalpam template in the selected language. Choose one to generate and play a personalized Sankalpam.', te: 'ఎంచుకున్న భాషలో సంకల్పం టెంప్లేట్ ఉన్న పూజలు క్రింద ఇవ్వబడ్డాయి. వ్యక్తిగత సంకల్పాన్ని రూపొందించడానికి మరియు ప్లే చేయడానికి ఒకటి ఎంచుకోండి.' },
+  goBackToCalendar: { en: 'Back to Pooja Calendar', hi: 'पूजा कैलेंडर पर वापस', te: 'వెనక్కి' },
+  logout: { en: 'Logout', hi: 'लॉग आउट', te: 'లాగౌట్' },
+  getCurrentLocation: { en: 'Use my current location', hi: 'मेरा अभी का स्थान लें', te: 'ప్రస్తుత స్థానం పొందండి' },
+  useApproxLocation: { en: 'Use approximate location', hi: 'अनुमानित स्थान लें', te: 'అంచనా స్థానం ఉపయోగించండి' },
+  selectCountry: { en: 'Select country...', hi: 'देश चुनें...', te: 'దేశం ఎంచుకోండి...' },
+  selectState: { en: 'Select state...', hi: 'राज्य चुनें...', te: 'రాష్ట్రం ఎంచుకోండి...' },
+  selectProvince: { en: 'Select province...', hi: 'प्रांत चुनें...', te: 'ప్రావిన్స్ ఎంచుకోండి...' },
+  selectRegion: { en: 'Select region...', hi: 'क्षेत्र चुनें...', te: 'ప్రాంతం ఎంచుకోండి...' },
+  selectCity: { en: 'Select city...', hi: 'शहर चुनें...', te: 'నగరం ఎంచుకోండి...' },
+  city: { en: 'City *', hi: 'शहर *', te: 'నగరం *' },
+  state: { en: 'State *', hi: 'राज्य *', te: 'రాష్ట్రం *' },
+  province: { en: 'Province *', hi: 'प्रांत *', te: 'ప్రావిన్స్ *' },
+  stateProvince: { en: 'State / Province *', hi: 'राज्य / प्रांत *', te: 'రాష్ట్రం / ప్రావిన్స్ *' },
+  country: { en: 'Country *', hi: 'देश *', te: 'దేశం *' },
+  sankalpamLanguage: { en: 'Language of the Sankalpam', hi: 'संकल्प की भाषा', te: 'సంకల్పం భాష' },
+  languageDesc: {
+    en: 'The Sankalpam will be read in this language. Your profile language stays the same.',
+    hi: 'संकल्प इसी भाषा में पढ़ा जाएगा। आपकी प्रोफ़ाइल की भाषा नहीं बदलेगी।',
+    te: 'సంకల్పం ఈ భాషలో చదవబడుతుంది. మీ ప్రొఫైల్ భాష మారదు.',
+  },
+  language: { en: 'Language', hi: 'भाषा', te: 'భాష' },
+  selectAPooja: { en: 'Choose a pooja', hi: 'पूजा चुनें', te: 'పూజ ఎంచుకోండి' },
+  poojaListDesc: {
+    en: 'These poojas are ready in the language you chose.',
+    hi: 'ये पूजाएँ आपकी चुनी हुई भाषा में तैयार हैं।',
+    te: 'ఈ పూజలు మీరు ఎంచుకున్న భాషలో సిద్ధంగా ఉన్నాయి.',
+  },
   selectLangFirst: { en: 'Select a language above to see available poojas.', te: 'అందుబాటులో ఉన్న పూజలను చూడడానికి పైన భాషను ఎంచుకోండి.' },
-  noPoojasForLang: { en: 'No poojas available for this language. Add template files under backend/templates/ for the selected language, or choose Sanskrit/Hindi.', te: 'ఈ భాషకు పూజలు అందుబాటులో లేవు. ఎంచుకున్న భాషకు backend/templates/ కింద టెంప్లేట్ ఫైల్‌లను జోడించండి, లేదా సంస్కృతం/హిందీ ఎంచుకోండి.' },
-  duration: { en: 'Duration', te: 'వ్యవధి' },
-  minutes: { en: 'minutes', te: 'నిమిషాలు' },
-  sankalpam: { en: 'Sankalpam', te: 'సంకల్పం' },
-  nearbyRiver: { en: 'Nearby River', te: 'దగ్గరి నది' },
-  generatingSankalpam: { en: 'Generating Sankalpam...', te: 'సంకల్పం రూపొందిస్తోంది...' },
-  playSankalpam: { en: 'Play Sankalpam', te: 'సంకల్పం ప్లే చేయండి' },
-  playing: { en: 'Playing...', te: 'ప్లే అవుతోంది...' },
-  pause: { en: 'Pause', te: 'విరామం' },
-  rewind: { en: 'Rewind', te: 'వెనుకకు' },
-  forward: { en: 'Forward', te: 'ముందుకు' },
+  noPoojasForLang: {
+    en: 'No pooja is ready in this language yet. Please choose another language above.',
+    hi: 'इस भाषा में अभी कोई पूजा तैयार नहीं है। कृपया ऊपर कोई दूसरी भाषा चुनें।',
+    te: 'ఈ భాషలో ఇంకా ఏ పూజా సిద్ధంగా లేదు. దయచేసి పైన మరో భాషను ఎంచుకోండి.',
+  },
+  duration: { en: 'Duration', hi: 'अवधि', te: 'వ్యవధి' },
+  minutes: { en: 'minutes', hi: 'मिनट', te: 'నిమిషాలు' },
+  sankalpam: { en: 'Sankalpam', hi: 'संकल्प', te: 'సంకల్పం' },
+  nearbyRiver: { en: 'Nearby river', hi: 'पास की नदी', te: 'దగ్గరి నది' },
+  generatingSankalpam: { en: 'Preparing your Sankalpam…', hi: 'आपका संकल्प तैयार हो रहा है…', te: 'మీ సంకల్పం సిద్ధమవుతోంది…' },
+  playSankalpam: { en: 'Play Sankalpam', hi: 'संकल्प चलाएँ', te: 'సంకల్పం ప్లే చేయండి' },
+  playing: { en: 'Playing...', hi: 'चल रहा है...', te: 'ప్లే అవుతోంది...' },
+  pause: { en: 'Pause', hi: 'रोकें', te: 'విరామం' },
+  rewind: { en: 'Back', hi: 'पीछे', te: 'వెనుకకు' },
+  forward: { en: 'Forward', hi: 'आगे', te: 'ముందుకు' },
   audioPreparing: {
     en: 'Preparing the audio. You can start reading meanwhile.',
     hi: 'आवाज़ तैयार हो रही है। तब तक आप पढ़ना शुरू कर सकते हैं।',
@@ -186,13 +200,17 @@ const POOJA_PAGE_LABELS: Record<string, Record<string, string>> = {
   },
   audioUnavailable: {
     en: 'Audio is not available right now. Press Play to read along line by line.',
-    hi: 'अभी आवाज़ उपलब्ध नहीं है। पंक्ति-दर-पंक्ति पढ़ने के लिए Play दबाएँ।',
-    te: 'ప్రస్తుతం ఆడియో అందుబాటులో లేదు. వరుసగా చదవడానికి Play నొక్కండి.',
+    hi: 'अभी आवाज़ उपलब्ध नहीं है। "संकल्प चलाएँ" दबाएँ, पंक्तियाँ एक-एक करके आगे बढ़ेंगी।',
+    te: 'ప్రస్తుతం ఆడియో అందుబాటులో లేదు. వరుసగా చదవడానికి ప్లే నొక్కండి.',
   },
-  profileIncompleteBadge: { en: 'Add gotra and nakshatra (or rashi) in your profile for the best experience', te: 'మంచి అనుభవానికి ప్రొఫైల్‌లో గోత్రం మరియు నక్షత్రం (లేదా రాశి) జోడించండి' },
-  gotraNakshatraSection: { en: 'Gotra & birth star', te: 'గోత్ర & నక్షత్ర నిర్ధారణ' },
-  editRitualDetails: { en: 'Edit for today', te: 'ఈ రోజు కోసం మార్చు' },
-  sankalpaIntentLabel: { en: 'Purpose (Telugu elaboration)', te: 'సంకల్ప ఉద్దేశం' },
+  profileIncompleteBadge: {
+    en: 'Add your gotra and birth star in your profile, so they are in your Sankalpam.',
+    hi: 'अपनी प्रोफ़ाइल में गोत्र और जन्म नक्षत्र जोड़ें, ताकि वे आपके संकल्प में आएँ।',
+    te: 'మంచి అనుభవానికి ప్రొఫైల్‌లో గోత్రం మరియు నక్షత్రం (లేదా రాశి) జోడించండి',
+  },
+  gotraNakshatraSection: { en: 'Gotra and birth star', hi: 'गोत्र और जन्म नक्षत्र', te: 'గోత్ర & నక్షత్ర నిర్ధారణ' },
+  editRitualDetails: { en: 'Edit for today', hi: 'आज के लिए बदलें', te: 'ఈ రోజు కోసం మార్చు' },
+  sankalpaIntentLabel: { en: 'Purpose of the Sankalpam', hi: 'संकल्प का उद्देश्य', te: 'సంకల్ప ఉద్దేశం' },
   intentGeneral: { en: 'General wellbeing', te: 'సాధారణ శ్రేయస్సు' },
   intentHealth: { en: 'Health & longevity', te: 'ఆరోగ్యం' },
   intentWealth: { en: 'Wealth', te: 'ఐశ్వర్యం' },
@@ -1358,9 +1376,9 @@ export function PoojaPageContent({
                 onChange={(e) => setSankalpamLanguageCode(e.target.value)}
                 className="sacred-input mt-4 max-w-sm"
               >
-                {SANKALPAM_LANGUAGES.map(({ code, label }) => (
+                {SANKALPAM_LANGUAGES.map(({ code, label, native }) => (
                   <option key={code} value={code}>
-                    {label}
+                    {native === label ? label : `${native} (${label})`}
                   </option>
                 ))}
               </select>
@@ -1432,6 +1450,8 @@ export function PoojaPageContent({
                     </fieldset>
                   )}
 
+                  {/* Only the Telugu sankalpam uses the purpose; elsewhere it would change nothing */}
+                  {L === 'te' && (
                   <div className="mt-5">
                     <label htmlFor="sankalpa-intent" className="block text-sm font-medium text-stone-700 mb-1">
                       {t('sankalpaIntentLabel', L)}
@@ -1449,6 +1469,7 @@ export function PoojaPageContent({
                       <option value="business">{t('intentBusiness', L)}</option>
                     </select>
                   </div>
+                  )}
 
                   {/* The "Preparation guide" and "Full materials list" pages are still empty, so no links to them yet */}
                   <div className="mt-5 rounded-lg border border-cream-300 bg-cream-50 p-4">
@@ -1496,9 +1517,9 @@ export function PoojaPageContent({
             </div>
 
             {sankalpamLoading && (
-              <div className="text-center mb-4">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-amber-600 mx-auto"></div>
-                <p className="mt-3 text-gray-600">{t('generatingSankalpam', sankalpamLanguageCode)}</p>
+              <div role="status" className="mb-4 flex flex-col items-center text-center">
+                <Loader2 className="h-10 w-10 animate-spin text-gold-600" aria-hidden="true" />
+                <p className="mt-3 text-stone-600">{t('generatingSankalpam', sankalpamLanguageCode)}</p>
               </div>
             )}
 
