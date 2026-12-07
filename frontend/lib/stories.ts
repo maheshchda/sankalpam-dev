@@ -33,6 +33,8 @@ export const STORIES: Story[] = [
     eyebrow: 'Know our heritage',
     title: 'Maa Ganga',
     art: 'ganga',
+    // ChatGPT picture (owner, 8 Dec 2026), shown with a "Sample image" label
+    samplePhoto: '/images/stories/story-ganga-ghat-sample.webp',
     paragraphs: [
       'For crores of people, Ganga is not just a river but a mother: Maa Ganga. She begins as the Bhagirathi at Gaumukh, at the foot of the Gangotri glacier in Uttarakhand, and takes the name Ganga at Devprayag, where the Bhagirathi meets the Alaknanda.',
       'The Ramayana tells how King Bhagiratha did long tapasya to bring her down from the heavens, so that the souls of his ancestors could be freed. Her fall was so strong that Lord Shiva caught her in his matted hair and let her flow gently onto the earth. Ganga Dussehra celebrates the day she came down.',

@@ -35,6 +35,8 @@ export const SEVA: SevaItem[] = [
     name: 'Anna Seva',
     text: 'Fresh, hot meals for people in need, served with respect at temples, ghats and on the street.',
     art: 'anna',
+    // ChatGPT picture (owner, 8 Dec 2026), shown with a "Sample image" label until we have our own photo
+    samplePhoto: '/images/seva/seva-anna-sample.webp',
   },
   {
     id: 'swachhta',
@@ -42,6 +44,7 @@ export const SEVA: SevaItem[] = [
     name: 'Swachhta Abhiyan',
     text: 'Cleaning ghats, temples and streets together, and keeping plastic and waste out of our rivers.',
     art: 'swachhta',
+    samplePhoto: '/images/seva/seva-swachhta-sample.webp',
   },
   {
     id: 'satsang',
@@ -49,5 +52,6 @@ export const SEVA: SevaItem[] = [
     name: 'Satsang',
     text: 'Free sessions on mantra, meditation and the meaning of our traditions, for better daily habits and a calmer mind.',
     art: 'satsang',
+    samplePhoto: '/images/seva/seva-satsang-sample.webp',
   },
 ]
