@@ -118,7 +118,7 @@ function getCurrentAddressStatePlaceholderKey(countryCode: string): keyof typeof
 }
 
 export default function ProfilePage() {
-  const { user, logout, refreshUser } = useAuth()
+  const { user, loading: authLoading, logout, refreshUser } = useAuth()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -186,8 +186,9 @@ export default function ProfilePage() {
   }, [])
 
   useEffect(() => {
-    if (!user && mounted) {
-      router.push('/login')
+    // Wait until the saved login has been checked (see family page)
+    if (!user && mounted && !authLoading) {
+      router.push('/login?returnUrl=/profile')
       return
     }
     if (user) {
@@ -226,7 +227,7 @@ export default function ProfilePage() {
         }
       }
     }
-  }, [user, mounted, router])
+  }, [user, mounted, authLoading, router])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({

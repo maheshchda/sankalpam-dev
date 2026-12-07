@@ -123,7 +123,7 @@ interface FamilyMember {
 }
 
 export default function FamilyPage() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const [members, setMembers] = useState<FamilyMember[]>([])
   const [extendedMembers, setExtendedMembers] = useState<FamilyMember[]>([])
@@ -193,12 +193,15 @@ export default function FamilyPage() {
   }, [members, editingId])
 
   useEffect(() => {
+    // Wait until the saved login has been checked, otherwise a page refresh
+    // would send a logged-in person to the login page.
+    if (authLoading) return
     if (!user) {
-      router.push('/login')
+      router.push('/login?returnUrl=/family')
     } else {
       fetchMembers()
     }
-  }, [user, router])
+  }, [user, authLoading, router])
 
   const fetchMembers = async () => {
     try {

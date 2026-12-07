@@ -17,7 +17,7 @@ interface SankalpamData {
 }
 
 export default function PlaybackPage() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
   const sessionId = searchParams.get('session_id')
@@ -30,8 +30,11 @@ export default function PlaybackPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
+    // Wait until the saved login has been checked (see family page)
+    if (authLoading) return
     if (!user) {
-      router.push('/login')
+      const back = '/playback' + (sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : '')
+      router.push(`/login?returnUrl=${encodeURIComponent(back)}`)
       return
     }
 
@@ -42,7 +45,7 @@ export default function PlaybackPage() {
     }
 
     generateSankalpam()
-  }, [sessionId, user, router])
+  }, [sessionId, user, authLoading, router])
 
   const generateSankalpam = async () => {
     try {
