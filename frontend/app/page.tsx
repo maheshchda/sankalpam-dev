@@ -5,6 +5,10 @@ import Link from 'next/link'
 import { ArrowRight, CalendarDays, Flame, Volume2, type LucideIcon } from 'lucide-react'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
+import { RishiInChakra } from '@/components/art/RishiArt'
+import ChakraSection from '@/components/home/ChakraSection'
+import SevaSection from '@/components/home/SevaSection'
+import StorySection from '@/components/home/StorySection'
 import { useAuth } from '@/lib/auth'
 
 type DeityCard = {
@@ -80,42 +84,43 @@ export default function Home() {
     <div className="page-bg flex flex-col">
       <SiteHeader />
 
-      {/* Hero: one sentence about the site, and one clear button to start */}
+      {/* Hero: one sentence about the site, one clear button to start, and a sage meditating inside
+          the chakra (owner, 7 Dec 2026). Above the words on phones, beside them on wide screens. */}
       <section className="relative overflow-hidden bg-gradient-to-b from-sacred-800 to-sacred-900 border-b border-gold-700/30">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-0 h-72 w-[40rem] max-w-full -translate-x-1/2 rounded-full bg-gold-500/10 blur-3xl"
         />
-        <div className="relative mx-auto max-w-3xl px-4 py-12 sm:py-16 text-center">
-          <p aria-hidden="true" className="text-4xl sm:text-5xl leading-none text-gold-400">
-            {'ॐ'}
-          </p>
-          <h1 className="mt-4 font-display text-3xl sm:text-4xl md:text-5xl font-bold text-gold-400 leading-tight text-balance">
-            Your Pooja, Step by Step
-          </h1>
-          <p className="mt-4 text-lg sm:text-xl text-cream-200 leading-relaxed">
-            Choose a pooja and follow along at home. We prepare the Sankalpam with your family&apos;s names, and read
-            it aloud for you.
-          </p>
-          <div className="mt-8 flex flex-col items-center gap-3">
-            <Link
-              href={startHref}
-              className="gold-btn min-h-[56px] sm:min-h-[56px] px-8 sm:px-10 text-lg shadow-lg shadow-black/30 focus-visible:ring-offset-sacred-900"
-            >
-              Start a Pooja
-              <ArrowRight className="h-5 w-5" aria-hidden="true" />
-            </Link>
-            {!loading && !user && (
-              <p className="text-base text-cream-300">
-                New here?{' '}
-                <Link
-                  href={`/register?returnUrl=${encodeURIComponent('/pooja')}`}
-                  className="font-medium text-gold-400 underline underline-offset-2 hover:text-gold-300"
-                >
-                  Create a free account
-                </Link>
-              </p>
-            )}
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-10 sm:py-14 lg:flex-row lg:justify-between lg:gap-10 lg:py-6">
+          <RishiInChakra uid="home-hero" className="h-48 w-auto sm:h-60 lg:order-last lg:h-[25rem] lg:shrink-0" />
+          <div className="max-w-2xl text-center lg:text-left">
+            <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-gold-400 leading-tight text-balance">
+              Your Pooja, Step by Step
+            </h1>
+            <p className="mt-4 text-lg sm:text-xl text-cream-200 leading-relaxed">
+              Choose a pooja and follow along at home. We prepare the Sankalpam with your family&apos;s names, and read
+              it aloud for you.
+            </p>
+            <div className="mt-8 flex flex-col items-center gap-3 lg:items-start">
+              <Link
+                href={startHref}
+                className="gold-btn min-h-[56px] sm:min-h-[56px] px-8 sm:px-10 text-lg shadow-lg shadow-black/30 focus-visible:ring-offset-sacred-900"
+              >
+                Start a Pooja
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </Link>
+              {!loading && !user && (
+                <p className="text-base text-cream-300">
+                  New here?{' '}
+                  <Link
+                    href={`/register?returnUrl=${encodeURIComponent('/pooja')}`}
+                    className="font-medium text-gold-400 underline underline-offset-2 hover:text-gold-300"
+                  >
+                    Create a free account
+                  </Link>
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -158,8 +163,12 @@ export default function Home() {
           </ul>
         </section>
 
+        <ChakraSection />
+        <SevaSection />
+        <StorySection />
+
         {/* Deities: small, even tiles. Not links, so no hover effect that suggests a tap. */}
-        <section aria-labelledby="deities-heading">
+        <section aria-labelledby="deities-heading" className="mt-16 sm:mt-20">
           <h2 id="deities-heading" className="font-display text-2xl sm:text-3xl font-bold text-sacred-800 text-center">
             Deities
           </h2>
