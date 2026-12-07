@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useMemo, type ReactNode } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { isFullyVerified, isNotVerifiedError, verifyHref } from '@/lib/verification'
+import { isIdList, isString, readDraft, saveDraft } from '@/lib/formDraft'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
@@ -328,6 +329,24 @@ function matchesIncludedPooja(name: string, includedPooja: 'ganesha' | 'lakshmi'
   return true
 }
 
+/** What this page keeps in the tab, so Back or a reload does not lose it (see lib/formDraft.ts) */
+type PoojaDraft = {
+  /** The profile values the place and language were based on; if the profile changed since, the profile wins */
+  profileStamp: string
+  location: { city: string; state: string; country: string; latitude: string; longitude: string }
+  countryCode: string
+  stateCode: string
+  language: string
+  chosenPoojaId: number | null
+  participantIds: number[] | null
+  intent: string
+  showGotraNakEdit: boolean
+  gotra: string
+  nakshatra: string
+}
+
+const SANKALPA_INTENTS = ['general', 'health', 'wealth', 'papam', 'business']
+
 export function PoojaPageContent({
   includedPooja = null,
   filterPoojaSlug = null,
@@ -423,6 +442,26 @@ export function PoojaPageContent({
   const [nakshatraOverride, setNakshatraOverride] = useState('')
   const familyHydratedRef = useRef(false)
 
+  // What was filled in earlier in this tab (Back, or a reload after the page got stuck)
+  const draftRef = useRef<Partial<PoojaDraft> | null>(null)
+  const draftReadRef = useRef(false)
+  const profileStampRef = useRef('')
+  const draftKey = user ? `pooja:${user.id}` : ''
+
+  useEffect(() => {
+    if (!draftKey || draftReadRef.current) return
+    draftReadRef.current = true
+    const d = readDraft<PoojaDraft>(draftKey)
+    draftRef.current = d
+    if (!d) return
+    if (isString(d.intent) && SANKALPA_INTENTS.includes(d.intent)) setSankalpaIntent(d.intent)
+    if (typeof d.showGotraNakEdit === 'boolean') setShowGotraNakEdit(d.showGotraNakEdit)
+    if (isString(d.gotra)) setGotraOverride(d.gotra)
+    if (isString(d.nakshatra)) setNakshatraOverride(d.nakshatra)
+    // Kept only if that pooja is still in the list once it loads (see fetchPoojas)
+    if (typeof d.chosenPoojaId === 'number') setChosenPoojaId(d.chosenPoojaId)
+  }, [draftKey])
+
   // Fetch latest user profile when Pooja page loads so we have current Country, State, City
   useEffect(() => {
     if (authLoading || !user) return
@@ -456,6 +495,12 @@ export function PoojaPageContent({
       setParticipantIds([])
       return
     }
+    const saved = draftRef.current?.participantIds
+    if (isIdList(saved)) {
+      const ids = new Set(familyMembers.map((m) => m.id))
+      setParticipantIds(saved.filter((id) => ids.has(id)))
+      return
+    }
     setParticipantIds(familyMembers.filter((m) => !m.is_deceased).map((m) => m.id))
   }, [familyMembers])
 
@@ -477,6 +522,26 @@ export function PoojaPageContent({
     const state = currentState || birthState
     const country = currentCountry || birthCountry
     const prefLang = userProfileForLocation.preferred_language
+
+    // Filled in earlier in this tab, and the profile has not changed since: keep what they chose
+    const stamp = JSON.stringify([currentCity, currentState, currentCountry, birthCity, birthState, birthCountry, prefLang || ''])
+    profileStampRef.current = stamp
+    const d = draftRef.current
+    if (d && d.profileStamp === stamp && d.location && typeof d.location === 'object') {
+      const loc = d.location
+      setLocation({
+        city: isString(loc.city) ? loc.city : '',
+        state: isString(loc.state) ? loc.state : '',
+        country: isString(loc.country) ? loc.country : '',
+        latitude: isString(loc.latitude) ? loc.latitude : '',
+        longitude: isString(loc.longitude) ? loc.longitude : '',
+      })
+      setSelectedCountryCode(isString(d.countryCode) ? d.countryCode : '')
+      setSelectedStateCode(isString(d.stateCode) ? d.stateCode : '')
+      setSankalpamLanguageCode(isString(d.language) && d.language ? d.language : preferredLanguageToCode(prefLang) || 'en')
+      setProfileChecked(true)
+      return
+    }
 
     if (country || state || city) {
       let countryCode = ''
@@ -530,6 +595,39 @@ export function PoojaPageContent({
       if (match) setSelectedStateCode(match.isoCode)
     }
   }, [location.state, selectedCountryCode, selectedStateCode])
+
+  // Keep what is filled in, so Back or a reload does not make them fill it in again
+  useEffect(() => {
+    if (!draftKey || !profileChecked) return
+    const savedIds = draftRef.current?.participantIds
+    saveDraft<PoojaDraft>(draftKey, {
+      profileStamp: profileStampRef.current,
+      location,
+      countryCode: selectedCountryCode,
+      stateCode: selectedStateCode,
+      language: sankalpamLanguageCode,
+      chosenPoojaId,
+      // Family list not loaded yet: keep the earlier choice instead of forgetting it
+      participantIds: participantIds ?? (isIdList(savedIds) ? savedIds : null),
+      intent: sankalpaIntent,
+      showGotraNakEdit,
+      gotra: gotraOverride,
+      nakshatra: nakshatraOverride,
+    })
+  }, [
+    draftKey,
+    profileChecked,
+    location,
+    selectedCountryCode,
+    selectedStateCode,
+    sankalpamLanguageCode,
+    chosenPoojaId,
+    participantIds,
+    sankalpaIntent,
+    showGotraNakEdit,
+    gotraOverride,
+    nakshatraOverride,
+  ])
 
   // Not logged in: send to login, and come back to this same pooja (login page tells them why) afterwards
   useEffect(() => {
