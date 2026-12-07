@@ -7,12 +7,23 @@ import { SEVA, type SevaArt } from '@/lib/seva'
  * Our seva and what donations will do (owner, 7 Dec 2026: "achievement dikha sakte hain,
  * kyunki ye donation ke liye hai"). Only real numbers are ever shown (see lib/seva.ts).
  * No donate button yet: money is taken only after the trust is registered (RULEBOOK Section 11).
+ * Picture: our real photo if there is one, else a made-up photo with a "Sample image" label, else the
+ * drawing.
  */
 
 const ART: Record<SevaArt, (p: { className?: string }) => JSX.Element> = {
   anna: AnnaSevaArt,
   swachhta: SwachhtaArt,
   satsang: SatsangArt,
+}
+
+/** On a made-up photo, so nobody takes it for a real one (RULEBOOK Section 11) */
+export function SampleLabel() {
+  return (
+    <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-0.5 text-xs font-medium text-white">
+      Sample image
+    </span>
+  )
 }
 
 export default function SevaSection() {
@@ -34,12 +45,19 @@ export default function SevaSection() {
           const Art = ART[s.art]
           return (
             <li key={s.id} className="sacred-card flex flex-col overflow-hidden">
-              <div className="aspect-[4/3] w-full bg-cream-200">
-                {s.photo ? (
-                  <img src={s.photo} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+              <div className="relative aspect-[4/3] w-full bg-cream-200">
+                {s.photo || s.samplePhoto ? (
+                  <img
+                    src={s.photo || s.samplePhoto}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                 ) : (
                   <Art className="h-full w-full" />
                 )}
+                {!s.photo && s.samplePhoto && <SampleLabel />}
               </div>
               <div className="flex flex-1 flex-col p-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-gold-700">{s.name}</p>

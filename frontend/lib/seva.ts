@@ -4,6 +4,10 @@
  * Nothing here may be made up (RULEBOOK Sections 3 and 11). Until a seva has really happened,
  * leave `done` out and the card says "Starting soon". When it happens, fill in `done` with the
  * real numbers, and put a real photo in `photo` (graphics/INBOX -> public/images/seva/...webp).
+ *
+ * Until then a card may show a made-up photo (ChatGPT, owner 8 Dec 2026: "bilkul jo real lage") in
+ * `samplePhoto`. It always carries a "Sample image" label, so nobody takes it for our own seva
+ * (RULEBOOK Section 11). Never put a made-up picture in `photo`.
  */
 
 export type SevaArt = 'anna' | 'swachhta' | 'satsang'
@@ -18,6 +22,8 @@ export interface SevaItem {
   art: SevaArt
   /** a real photo of our own seva, e.g. '/images/seva/anna-seva-haridwar-2027.webp' */
   photo?: string
+  /** a made-up photo that shows what this seva looks like, shown with a "Sample image" label */
+  samplePhoto?: string
   /** what was really done, e.g. { figure: '1,250', unit: 'meals served', where: 'Haridwar', when: 'March 2027' } */
   done?: { figure: string; unit: string; where?: string; when?: string }
 }

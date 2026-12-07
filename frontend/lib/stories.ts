@@ -17,6 +17,11 @@ export interface Story {
   photo?: string
   /** what the photo shows, for people who cannot see it */
   photoAlt?: string
+  /**
+   * a made-up photo (ChatGPT, owner 8 Dec 2026: "bilkul jo real lage"), shown with a "Sample image"
+   * label until the owner chooses a real photo for `photo`
+   */
+  samplePhoto?: string
   paragraphs: string[]
   facts: { label: string; value: string }[]
   source: string

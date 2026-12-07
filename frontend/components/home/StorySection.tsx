@@ -1,10 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 import GangaArt from '@/components/art/GangaArt'
+import { SampleLabel } from '@/components/home/SevaSection'
 import { STORIES, type StoryArt } from '@/lib/stories'
 
 /**
  * A big picture first, then the story and a few facts (owner, 7 Dec 2026: jaise Maa Ganga).
  * The text and its source live in lib/stories.ts.
+ * Picture: the owner's real photo if there is one, else a made-up photo with a "Sample image" label,
+ * else the drawing.
  */
 
 const ART: Record<StoryArt, (p: { className?: string }) => JSX.Element> = {
@@ -18,7 +21,7 @@ export default function StorySection() {
         const Art = ART[s.art]
         return (
           <section key={s.id} aria-labelledby={`story-${s.id}`} className="mt-16 sm:mt-20">
-            <div className="overflow-hidden rounded-2xl bg-cream-200 shadow-lg ring-1 ring-gold-500/30">
+            <div className="relative overflow-hidden rounded-2xl bg-cream-200 shadow-lg ring-1 ring-gold-500/30">
               {s.photo ? (
                 <img
                   src={s.photo}
@@ -27,9 +30,18 @@ export default function StorySection() {
                   decoding="async"
                   className="aspect-video h-auto w-full object-cover"
                 />
+              ) : s.samplePhoto ? (
+                <img
+                  src={s.samplePhoto}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-video h-auto w-full object-cover"
+                />
               ) : (
                 <Art className="block aspect-video h-auto w-full" />
               )}
+              {!s.photo && s.samplePhoto && <SampleLabel />}
             </div>
 
             <div className="mt-6 grid gap-6 lg:grid-cols-3 lg:gap-10">
