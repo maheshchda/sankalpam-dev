@@ -108,9 +108,11 @@ class FamilyMemberBase(BaseModel):
     birth_nakshatra: Optional[str] = Field(None, max_length=50)  # Janma Nakshatra (Birth Star)
     birth_rashi: Optional[str] = Field(None, max_length=50)  # Janma Raasi (Birth Zodiac Sign)
     birth_pada: Optional[str] = Field(None, max_length=10)  # Janma Pada (1–4)
-    birth_city: str = Field(..., min_length=1, max_length=100)
-    birth_state: str = Field(..., min_length=1, max_length=100)
-    birth_country: str = Field(..., min_length=1, max_length=100)
+    # Optional (owner, 7 Dec 2026): most people do not know where a grandparent was born.
+    # Saved as "" when not given, because the database column does not allow empty (NULL).
+    birth_city: str = Field("", max_length=100)
+    birth_state: str = Field("", max_length=100)
+    birth_country: str = Field("", max_length=100)
     is_married: bool = False
     is_deceased: bool = False
     date_of_death: Optional[date] = None
@@ -125,6 +127,11 @@ class FamilyMemberBase(BaseModel):
     death_vara: Optional[str] = Field(None, max_length=50)
     death_yoga: Optional[str] = Field(None, max_length=100)
     death_karana: Optional[str] = Field(None, max_length=100)
+
+    @field_validator("birth_city", "birth_state", "birth_country", mode="before")
+    @classmethod
+    def _place_or_empty(cls, v):
+        return (v or "").strip() if isinstance(v, str) or v is None else v
 
 class FamilyMemberCreate(FamilyMemberBase):
     unique_id: Optional[str] = Field(None, max_length=15)   # caller-supplied; auto-generated if blank
