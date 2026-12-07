@@ -99,7 +99,7 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
             </span>
           </Link>
 
-          {/* While login is being checked, show no buttons, so a logged-in person never sees "Login" flash */}
+          {/* While login is being checked, show no desktop links, so a logged-in person never sees "Login" flash */}
           {!loading && (
             <>
               <nav aria-label="Main menu" className="hidden lg:flex items-center gap-1">
@@ -128,19 +128,20 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
                   </>
                 )}
               </nav>
-
-              <button
-                type="button"
-                onClick={() => setOpen((v) => !v)}
-                aria-expanded={open}
-                aria-controls="site-menu"
-                className="lg:hidden nav-link shrink-0 border border-gold-600/40"
-              >
-                {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-                <span>{open ? L.close : L.menu}</span>
-              </button>
             </>
           )}
+
+          {/* Always drawn (even before the page has fully loaded on a slow connection), so the header never looks empty on a phone */}
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="site-menu"
+            className="lg:hidden nav-link shrink-0 border border-gold-600/40"
+          >
+            {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+            <span>{open ? L.close : L.menu}</span>
+          </button>
         </div>
       </div>
 
