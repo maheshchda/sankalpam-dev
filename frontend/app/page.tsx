@@ -90,7 +90,7 @@ export default function Home() {
           <p aria-hidden="true" className="text-4xl sm:text-5xl leading-none text-gold-400">
             {'ॐ'}
           </p>
-          <h1 className="mt-4 font-cinzel text-3xl sm:text-4xl md:text-5xl font-bold text-gold-400 leading-tight">
+          <h1 className="mt-4 font-cinzel text-3xl sm:text-4xl md:text-5xl font-bold text-gold-400 leading-tight text-balance">
             Your Pooja, Step by Step
           </h1>
           <p className="mt-4 text-lg sm:text-xl text-cream-200 leading-relaxed">
