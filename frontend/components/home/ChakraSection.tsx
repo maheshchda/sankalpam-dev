@@ -1,12 +1,14 @@
 import Link from 'next/link'
 import { CircleDotDashed } from 'lucide-react'
-import ChakraFigure, { CHAKRAS, CHAKRA_BOX_HEIGHT } from '@/components/art/ChakraFigure'
+import { CHAKRAS } from '@/components/art/ChakraFigure'
+import { CHAKRA_POINT_TOP, Painting } from '@/components/art/Paintings'
 
 /**
  * A sage in the middle with his seven chakras, and their names beside him (owner, 7 Dec 2026).
  * Wide screens: names on both sides, each at the height of its point, joined by a dotted line.
  * Phones: the figure, then the list. One list for both, so it is read once.
  * No healing claims (RULEBOOK Sections 3 and 9).
+ * The sage is a ChatGPT painting (owner, 7 Dec 2026); the names sit at the heights of its points.
  */
 export default function ChakraSection() {
   return (
@@ -23,7 +25,10 @@ export default function ChakraSection() {
       </div>
 
       <div className="relative mt-8 lg:h-[30rem]">
-        <ChakraFigure className="mx-auto h-auto w-full max-w-[19rem] sm:max-w-sm lg:absolute lg:left-1/2 lg:top-0 lg:h-[30rem] lg:w-auto lg:max-w-none lg:-translate-x-1/2" />
+        <Painting
+          name="sageSevenChakras"
+          className="mx-auto h-auto w-full max-w-[19rem] sm:max-w-sm lg:absolute lg:left-1/2 lg:top-0 lg:h-[30rem] lg:w-[30rem] lg:max-w-none lg:-translate-x-1/2"
+        />
         <ol className="mx-auto mt-6 grid max-w-3xl gap-3 sm:grid-cols-2 lg:mt-0 lg:block lg:max-w-none">
           {CHAKRAS.map((c, i) => {
             const left = i % 2 === 0
@@ -31,7 +36,7 @@ export default function ChakraSection() {
               <li
                 key={c.id}
                 // `top` only matters on wide screens, where the item is placed beside its point
-                style={{ top: `${((c.y / CHAKRA_BOX_HEIGHT) * 100).toFixed(2)}%` }}
+                style={{ top: `${CHAKRA_POINT_TOP[c.id]}%` }}
                 className={`flex items-center gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-gold-500/25 lg:absolute lg:w-[13rem] lg:-translate-y-1/2 lg:bg-transparent lg:p-0 lg:shadow-none lg:ring-0 ${
                   left ? 'lg:right-[calc(50%+15rem)] lg:flex-row-reverse lg:text-right' : 'lg:left-[calc(50%+15rem)]'
                 }`}

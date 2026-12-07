@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { ArrowRight, CalendarDays, Flame, Volume2, type LucideIcon } from 'lucide-react'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
-import { RishiInChakra } from '@/components/art/RishiArt'
+import { Painting } from '@/components/art/Paintings'
 import ChakraSection from '@/components/home/ChakraSection'
 import SevaSection from '@/components/home/SevaSection'
 import StorySection from '@/components/home/StorySection'
@@ -92,7 +92,11 @@ export default function Home() {
           className="pointer-events-none absolute left-1/2 top-0 h-72 w-[40rem] max-w-full -translate-x-1/2 rounded-full bg-gold-500/10 blur-3xl"
         />
         <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-10 sm:py-14 lg:flex-row lg:justify-between lg:gap-10 lg:py-6">
-          <RishiInChakra uid="home-hero" className="h-48 w-auto sm:h-60 lg:order-last lg:h-[25rem] lg:shrink-0" />
+          <Painting
+            name="sageInChakra"
+            eager
+            className="h-48 w-48 sm:h-60 sm:w-60 lg:order-last lg:my-4 lg:h-[23rem] lg:w-[23rem] lg:shrink-0"
+          />
           <div className="max-w-2xl text-center lg:text-left">
             <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-gold-400 leading-tight text-balance">
               Your Pooja, Step by Step

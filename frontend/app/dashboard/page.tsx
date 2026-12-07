@@ -23,7 +23,8 @@ import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
-import { Rishi, RishiInChakra } from '@/components/art/RishiArt'
+import { Rishi } from '@/components/art/RishiArt'
+import { Painting } from '@/components/art/Paintings'
 import ChakraSection from '@/components/home/ChakraSection'
 import SevaSection from '@/components/home/SevaSection'
 import StorySection from '@/components/home/StorySection'
@@ -39,6 +40,8 @@ import { isFullyVerified } from '@/lib/verification'
  * circle in the banner, figures beside our things, "peace, happiness aur khushi";
  * docs/front-page-yoga-seva-plan.md). The figures are decoration: hidden from screen readers,
  * and left out on phones except the banner one.
+ * The banner sage and the yoga sadhu are now ChatGPT paintings (owner, 7 Dec 2026); the reading
+ * rishi is still the drawing until its painting comes (owner wants it changed too).
  */
 
 interface FamilyMember {
@@ -216,10 +219,11 @@ export default function DashboardPage() {
                 </Link>
               </div>
             </div>
-            {/* A sage in meditation inside the turning chakra: above the words on phones, beside them on wide screens */}
-            <RishiInChakra
-              uid="hero"
-              className="order-first mb-3 h-48 w-auto self-center sm:h-56 lg:order-none lg:-mb-12 lg:-mt-6 lg:h-[21rem] lg:shrink-0 lg:self-end"
+            {/* A sage in meditation inside the chakra: above the words on phones, beside them on wide screens */}
+            <Painting
+              name="sageInChakra"
+              eager
+              className="order-first mb-4 h-48 w-48 self-center sm:h-56 sm:w-56 lg:order-none lg:-my-4 lg:h-[19rem] lg:w-[19rem] lg:shrink-0"
             />
           </div>
         </section>
@@ -272,9 +276,14 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          {/* Beside our things, only a figure: no card, no background (owner, 7 Dec 2026) */}
-          <div aria-hidden="true" className="hidden items-end justify-center lg:flex">
-            <Rishi pose="namaste" mat uid="namaste" className="h-auto w-full max-w-[19rem]" />
+          {/* Beside our things, only a figure: no card, no background. A sadhu in the tree pose, as tall
+              as the buttons beside him (owner, 7 Dec 2026: "thoda sa bada… poore mein cover ho jaye").
+              Placed absolutely, so the picture follows the height of the buttons and never sets it. */}
+          <div aria-hidden="true" className="relative hidden lg:block">
+            <Painting
+              name="sadhuVrikshasana"
+              className="absolute inset-0 h-full w-full object-contain object-bottom"
+            />
           </div>
         </div>
 
