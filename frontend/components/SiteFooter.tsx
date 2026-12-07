@@ -28,6 +28,8 @@ export default function SiteFooter() {
         <p className="text-center text-xs text-cream-300/40">
           &copy; {new Date().getFullYear()} Pooja Sankalpam. All rights reserved.
         </p>
+        {/* Owner, 7 Dec 2026: this line goes at the very bottom of the page */}
+        <p className="mt-2 text-center text-sm text-cream-300/70">Sankalp Sankalpam by pushmycart.com</p>
       </div>
     </footer>
   )
