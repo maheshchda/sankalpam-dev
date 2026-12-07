@@ -41,8 +41,12 @@ export default function MantrasPage() {
               Open the Jap Mala
             </Link>
           </div>
-          {/* Hanuman ji in meditation (owner's idea, 8 Dec 2026). Decoration, from tablet size up. */}
-          <Painting name="hanumanDhyana" className="hidden h-40 w-40 shrink-0 sm:block lg:-my-4 lg:h-52 lg:w-52" />
+          {/* Hanuman ji in meditation (owner's idea, 8 Dec 2026; made larger the same day: "bahut chhote
+              dikh rahe hain"). Decoration, from tablet size up. */}
+          <Painting
+            name="hanumanDhyana"
+            className="hidden h-48 w-48 shrink-0 sm:block lg:-mb-4 lg:-mt-8 lg:h-72 lg:w-72"
+          />
         </div>
 
         {mantras.length === 0 ? (

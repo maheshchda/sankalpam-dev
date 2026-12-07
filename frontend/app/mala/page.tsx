@@ -282,9 +282,14 @@ export default function MalaPage() {
         )}
 
         <div className="relative mt-6 flex flex-col items-center">
-          {/* Hanuman ji dancing in bhakti (owner's idea, 8 Dec 2026), in the empty space to the right of
-              the mala, level with its bottom. Placed absolutely, so nothing moves; large screens only. */}
-          <Painting name="hanumanBhaktiDance" className="absolute right-0 top-[19rem] hidden h-32 w-32 lg:block" />
+          {/* Hanuman ji dancing in bhakti (owner's idea, 8 Dec 2026; made larger the same day: "bahut
+              chhote dikh rahe hain"), to the right of the mala and level with its bottom (the mala is
+              442px tall here). He reaches out past the column into the page's side margin. Placed
+              absolutely, so nothing moves; large screens only. */}
+          <Painting
+            name="hanumanBhaktiDance"
+            className="absolute -right-24 top-[13.5rem] hidden h-56 w-56 lg:block xl:-right-40 xl:top-[9.5rem] xl:h-72 xl:w-72"
+          />
           <button
             ref={malaRef}
             type="button"

@@ -14,8 +14,9 @@ export const PAINTINGS = {
   sadhuReading: { src: '/images/art/yoga-sadhu-reading.webp', width: 640, height: 786 },
   // Made from the owner's ideas (8 Dec 2026): Hanuman ji in meditation (Mantras page) and dancing in
   // bhakti (Jap Mala page). Deity images stay square (graphics/README.md).
-  hanumanDhyana: { src: '/images/art/deity-hanuman-dhyana.webp', width: 512, height: 512 },
-  hanumanBhaktiDance: { src: '/images/art/deity-hanuman-bhakti-dance.webp', width: 512, height: 512 },
+  // v2: ChatGPT's second try (8 Dec 2026), shown larger.
+  hanumanDhyana: { src: '/images/art/deity-hanuman-dhyana-v2.webp', width: 640, height: 640 },
+  hanumanBhaktiDance: { src: '/images/art/deity-hanuman-bhakti-dance-v2.webp', width: 640, height: 640 },
   // Hanuman ji with folded hands (owner, 8 Dec 2026: "front banner me"). The picture ends at the
   // arms, so it always stands on the banner's bottom edge and never floats.
   hanumanPrayer: { src: '/images/art/deity-hanuman-prayer.webp', width: 768, height: 768 },
