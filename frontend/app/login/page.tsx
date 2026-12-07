@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
+import { safeReturnUrl } from '@/lib/safeReturnUrl'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
 
@@ -15,7 +16,7 @@ export default function LoginPage() {
   const { login } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const returnUrl = searchParams.get('returnUrl')
+  const returnUrl = safeReturnUrl(searchParams.get('returnUrl'))
 
   useEffect(() => {
     setMounted(true)
@@ -28,7 +29,7 @@ export default function LoginPage() {
     try {
       const loggedInUser = await login(username, password)
       toast.success('Login successful!')
-      if (returnUrl && returnUrl.startsWith('/')) {
+      if (returnUrl) {
         router.push(returnUrl)
       } else if (loggedInUser?.is_admin) {
         router.push('/admin')

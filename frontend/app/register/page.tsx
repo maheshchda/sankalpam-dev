@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
+import { safeReturnUrl } from '@/lib/safeReturnUrl'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
 
@@ -26,7 +27,7 @@ const inputCls = 'mt-1 block w-full rounded-md border-cream-300 bg-white shadow-
 export default function RegisterPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const returnUrl = searchParams.get('returnUrl')
+  const returnUrl = safeReturnUrl(searchParams.get('returnUrl'))
   const { register, login } = useAuth()
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
@@ -60,7 +61,7 @@ export default function RegisterPage() {
       try {
         const loggedInUser = await login(formData.username, formData.password)
         toast.success('Logged in successfully!')
-        if (returnUrl && returnUrl.startsWith('/')) {
+        if (returnUrl) {
           router.push(returnUrl)
         } else if (loggedInUser?.is_admin) {
           router.push('/admin')
