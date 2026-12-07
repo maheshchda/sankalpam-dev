@@ -44,6 +44,8 @@ export interface SelfInfo {
 type Selected = { kind: 'member'; member: TreeMember; label: string } | { kind: 'self' }
 
 const ADD_HREF = '/family'
+/** An empty box opens the step-by-step questions at that person (owner, 7 Dec 2026) */
+const askHref = (relation: string) => `/family-tree/questions?ask=${encodeURIComponent(relation)}`
 
 // ─── Small pieces ─────────────────────────────────────────────────────────────
 
@@ -123,11 +125,23 @@ function RelationLine({ label, sa, stack, muted }: { label: string; sa?: string;
   )
 }
 
-function EmptySlot({ label, spoken, sa, stack }: { label: string; spoken: string; sa?: string; stack?: boolean }) {
+function EmptySlot({
+  label,
+  spoken,
+  sa,
+  stack,
+  relation,
+}: {
+  label: string
+  spoken: string
+  sa?: string
+  stack?: boolean
+  relation?: string
+}) {
   return (
     <Link
-      href={ADD_HREF}
-      aria-label={`${spoken}: not added yet. Add on the Family page`}
+      href={relation ? askHref(relation) : ADD_HREF}
+      aria-label={`${spoken}: not added yet. Add the name`}
       className="block min-h-[44px] rounded-xl border-2 border-dashed border-cream-300 px-2.5 py-2.5 text-left sm:px-3 transition-colors duration-200 hover:border-gold-500 hover:bg-white/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
     >
       <RelationLine label={label} sa={sa} stack={stack} muted />
@@ -147,7 +161,7 @@ function SlotView({
   // These sit in the narrow "Father's side" / "Mother's side" columns: short label, Sanskrit on its own line
   const info = relationInfo(slot.relation)
   const label = info.short || info.en
-  if (slot.people.length === 0) return <EmptySlot label={label} spoken={info.en} sa={info.sa} stack />
+  if (slot.people.length === 0) return <EmptySlot label={label} spoken={info.en} sa={info.sa} stack relation={slot.relation} />
   return (
     <div className="flex flex-col gap-2">
       {slot.people.map((m) => (

@@ -69,9 +69,14 @@ export default function FamilyTreePage() {
                 the generations after you. Tap a name to see their details.
               </p>
             </div>
-            <Link href="/family" className="gold-btn shrink-0">
-              Add or change family
-            </Link>
+            <div className="flex shrink-0 flex-col gap-2">
+              <Link href="/family-tree/questions" className="gold-btn">
+                Fill in step by step
+              </Link>
+              <Link href="/family" className="outline-btn">
+                Add or change family
+              </Link>
+            </div>
           </div>
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-1 border-t border-cream-300 pt-3 text-sm text-stone-600">
             {user.gotram && (
@@ -105,11 +110,11 @@ export default function FamilyTreePage() {
           <div className="sacred-card p-2 sm:p-6">
             {members.length === 0 && (
               <p className="mb-5 rounded-xl bg-gold-500/10 px-4 py-3 text-center text-base text-stone-700">
-                Nobody added yet. Tap <strong>+ Add</strong> on any box, or{' '}
-                <Link href="/family" className="gold-link font-semibold">
-                  go to the Family page
+                Nobody added yet.{' '}
+                <Link href="/family-tree/questions" className="gold-link font-semibold">
+                  Answer a few questions
                 </Link>
-                , to start your tree.
+                , one name at a time, or tap <strong>+ Add</strong> on any box.
               </p>
             )}
             <VanshavaliTree
