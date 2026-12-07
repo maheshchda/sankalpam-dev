@@ -1,7 +1,6 @@
 'use client'
 
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, CalendarDays, Flame, Volume2, type LucideIcon } from 'lucide-react'
 import SiteHeader from '@/components/SiteHeader'
@@ -10,24 +9,29 @@ import { useAuth } from '@/lib/auth'
 
 type DeityCard = {
   name: string
-  image: string
+  /** A real picture of the deity. Left out where we only have a placeholder drawing. */
+  image?: string
 }
 
+// Same order every time, with Ganesha first, as is the custom.
+// Deities without a real picture yet show a plain Om tile. The old placeholder drawings
+// (coloured circles with a "P" and the name written inside) are still in /images/deities/*.svg;
+// put a picture back here when the owner sends the matching set of deity graphics.
 const DEITY_CARDS: DeityCard[] = [
   { name: 'Ganesha', image: '/images/deities/ganesha.png' },
   { name: 'Lakshmi', image: '/images/deities/lakshmi.png' },
   { name: 'Saraswati', image: '/images/deities/saraswati.jpg' },
-  { name: 'Shiva', image: '/images/deities/shiva.svg' },
-  { name: 'Durga', image: '/images/deities/durga.svg' },
+  { name: 'Shiva' },
+  { name: 'Durga' },
   { name: 'Venkateswara', image: '/images/deities/venkateswara.png' },
-  { name: 'Subramanya', image: '/images/deities/subramanya.svg' },
-  { name: 'Dattatreya', image: '/images/deities/dattatreya.svg' },
-  { name: 'Gorakhnath', image: '/images/deities/gorakhnath.svg' },
-  { name: 'Sri Rama', image: '/images/deities/rama.svg' },
-  { name: 'Sri Krishna', image: '/images/deities/krishna.svg' },
+  { name: 'Subramanya' },
+  { name: 'Dattatreya' },
+  { name: 'Gorakhnath' },
+  { name: 'Sri Rama' },
+  { name: 'Sri Krishna' },
   { name: 'Hanuman', image: '/images/deities/hanuman.png' },
-  { name: 'Vishnu', image: '/images/deities/vishnu.svg' },
-  { name: 'Khatu Shyam Ji', image: '/images/deities/khatushyam.svg' },
+  { name: 'Vishnu' },
+  { name: 'Khatu Shyam Ji' },
 ]
 
 type Feature = {
@@ -65,28 +69,12 @@ const FEATURES: Feature[] = [
   },
 ]
 
-function shuffle<T>(list: T[]): T[] {
-  const arr = [...list]
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const temp = arr[i]
-    arr[i] = arr[j]
-    arr[j] = temp
-  }
-  return arr
-}
-
 export default function Home() {
   const { user, loading } = useAuth()
-  const [cards, setCards] = useState<DeityCard[]>(DEITY_CARDS)
 
   // Doing a pooja needs an account (the Sankalpam uses your family's names).
   // Logged-out visitors go to login first and come straight back to the pooja list.
   const startHref = loading || user ? '/pooja' : `/login?returnUrl=${encodeURIComponent('/pooja')}`
-
-  useEffect(() => {
-    setCards(shuffle(DEITY_CARDS))
-  }, [])
 
   return (
     <div className="page-bg flex flex-col">
@@ -170,24 +158,39 @@ export default function Home() {
           </ul>
         </section>
 
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {cards.map((deity) => (
-            <article
-              key={deity.name}
-              className="sacred-card overflow-hidden hover:shadow-xl transition-shadow"
-            >
-              <div className="h-56 w-full bg-cream-100 flex items-center justify-center">
-                <img
-                  src={deity.image}
-                  alt={deity.name}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <div className="p-4 bg-cream-100">
-                <p className="font-cinzel text-lg font-bold text-sacred-700">{deity.name}</p>
-              </div>
-            </article>
-          ))}
+        {/* Deities: small, even tiles. Not links, so no hover effect that suggests a tap. */}
+        <section aria-labelledby="deities-heading">
+          <h2 id="deities-heading" className="font-cinzel text-2xl sm:text-3xl font-bold text-sacred-800 text-center">
+            Deities
+          </h2>
+          <div className="gold-divider mx-auto max-w-xs" />
+          <ul className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-3 sm:gap-4">
+            {DEITY_CARDS.map((deity) => (
+              <li key={deity.name} className="sacred-card overflow-hidden">
+                <div className="aspect-square w-full bg-cream-50 flex items-center justify-center">
+                  {deity.image ? (
+                    <img
+                      src={deity.image}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="h-2/3 w-2/3 rounded-full bg-gradient-to-br from-gold-300/30 to-gold-600/25 ring-1 ring-gold-500/40 flex items-center justify-center text-5xl text-gold-700"
+                    >
+                      {'ॐ'}
+                    </span>
+                  )}
+                </div>
+                <p className="px-2 py-2.5 text-center font-cinzel text-base font-bold text-sacred-700 border-t border-cream-300">
+                  {deity.name}
+                </p>
+              </li>
+            ))}
+          </ul>
         </section>
       </main>
 
