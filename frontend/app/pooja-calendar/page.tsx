@@ -101,6 +101,9 @@ const T: Record<string, Partial<Record<LangCode, string>>> = {
   /** Nav link to /pooja (full list) — not the same as clicking a calendar row */
   browseAllPoojas: { en: 'Browse all poojas', hi: 'सभी पूजा देखें', te: 'అన్ని పూజలను చూడండి', ta: 'அனைத்து பூஜைகளும்', mr: 'सर्व पूजा पहा', bn: 'সব পূজা ব্রাউজ করুন', gu: 'બધી પૂજાઓ જુઓ', kn: 'ಎಲ್ಲಾ ಪೂಜೆಗಳನ್ನು ನೋಡಿ', ml: 'എല്ലാ പൂജകളും', pa: 'ਸਾਰੀਆਂ ਪੂਜਾਵਾਂ', or: 'ସମସ୍ତ ପୂଜା', ur: 'تمام پوجا', sa: 'सर्वाः पूजाः' },
   logout: { en: 'Logout', hi: 'लॉग आउट', te: 'లాగౌట్', ta: 'வெளியேறு', mr: 'लॉग आउट', bn: 'লগ আউট', gu: 'લૉગ આઉટ', kn: 'ಲಾಗ್ ಔಟ್', ml: 'ലോഗ് ഔട്ട്', pa: 'ਲੌਗ ਆਉਟ', or: 'ଲଗ୍ ଆଉଟ୍', ur: 'لاگ آؤٹ', sa: 'बहिर्गमनम्' },
+  /** Profile icon menu in the header. Other languages fall back to English until a speaker checks them. */
+  yourProfile: { en: 'Your profile', hi: 'आपकी प्रोफ़ाइल', te: 'మీ ప్రొఫైల్' },
+  settings: { en: 'Settings', hi: 'सेटिंग्स', te: 'సెట్టింగ్‌లు' },
   apiNotFound: { en: 'API not found. Is the backend running?', hi: 'API नहीं मिला। क्या बैकएंड चल रहा है?', te: 'API దొరకలేదు. బ్యాకెండ్ పని చేస్తోందా?', ta: 'API காணப்படவில்லை. பின்னணி இயங்குகிறதா?', mr: 'API आढळली नाही. बॅकएंड चालू आहे का?', bn: 'API পাওয়া যায়নি। ব্যাকএন্ড চলছে কি?', gu: 'API મળ્યો નથી. શું બેકએન્ડ ચાલી રહ્યું છે?', kn: 'API ಸಿಗಲಿಲ್ಲ. ಬ್ಯಾಕ್‌ಎಂಡ್ ಚಾಲನೆಯಲ್ಲಿದೆಯೇ?', ml: 'API കണ്ടെത്തിയില്ല. ബാക്ക്എൻഡ് പ്രവർത്തിക്കുന്നുണ്ടോ?', pa: 'API ਨਹੀਂ ਮਿਲੀ। ਕੀ ਬੈਕਐਂਡ ਚੱਲ ਰਿਹਾ ਹੈ?', or: 'API ମିଳିଲା ନାହିଁ। ବ୍ୟାକଏଣ୍ଡ ଚାଲୁଛି କି?', ur: 'API نہیں ملی۔ کیا بیک اینڈ چل رہا ہے؟', sa: 'API न प्राप्ता। पृष्ठतः प्रचलति वा?' },
   openPooja: { en: 'Open Pooja', hi: 'पूजा खोलें', te: 'పూజ తెరవండి', ta: 'பூஜையைத் திற', mr: 'पूजा उघडा', bn: 'পূজা খুলুন', gu: 'પૂજા ખોલો', kn: 'ಪೂಜೆ ತೆರೆಯಿರಿ', ml: 'പൂജ തുറക്കുക', pa: 'ਪੂਜਾ ਖੋਲੋ', or: 'ପୂଜା ଖୋଲନ୍ତୁ', ur: 'پوجا کھولیں', sa: 'पूजां उद्घाटयतु' },
   filters: { en: 'Filters', hi: 'फ़िल्टर', te: 'ఫిల్టర్లు', ta: 'வடிப்பான்கள்', mr: 'फिल्टर', bn: 'ফিল্টার', gu: 'ફિલ્ટર', kn: 'ಫಿಲ್ಟರ್‌ಗಳು', ml: 'ഫിൽട്ടറുകൾ', pa: 'ਫਿਲਟਰ', or: 'ଫିଲ୍ଟର', ur: 'فلٹرز' },
@@ -376,7 +379,14 @@ export default function PoojaCalendarPage() {
 
   return (
     <div className="page-bg">
-      <SiteHeader labels={{ poojas: t('pageTitle', lang), logout: t('logout', lang) }} />
+      <SiteHeader
+        labels={{
+          poojas: t('pageTitle', lang),
+          logout: t('logout', lang),
+          yourProfile: t('yourProfile', lang),
+          settings: t('settings', lang),
+        }}
+      />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">

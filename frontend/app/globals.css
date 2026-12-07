@@ -255,6 +255,8 @@ body {
   to   { opacity: 0; transform: translateY(-6px); }
 }
 .toast-in  { animation: toast-in 0.32s var(--ease-out-soft) both; }
+/* Profile menu under the round icon in the header: same soft drop */
+.account-menu { animation: toast-in 0.18s var(--ease-out-soft) both; }
 .toast-out { animation: toast-out 0.22s ease-in both; }
 
 /* Buttons sink a hair when pressed, so a tap feels answered */
@@ -266,6 +268,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .sacred-header + *,
+  .account-menu,
   .toast-in,
   .toast-out {
     animation-duration: 0.01ms !important;

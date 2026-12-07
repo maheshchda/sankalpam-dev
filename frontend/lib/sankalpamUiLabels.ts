@@ -60,6 +60,8 @@ const GENERIC_SANKALPAM_LABELS = {
   appName: { en: 'Sankalpam', te: 'సంకల్పం' },
   backToDashboard: { en: 'Back to Dashboard', te: 'డాష్‌బోర్డ్‌కు తిరిగి' },
   logout: { en: 'Logout', te: 'లాగౌట్' },
+  yourProfile: { en: 'Your profile', te: 'మీ ప్రొఫైల్' },
+  settings: { en: 'Settings', te: 'సెట్టింగ్‌లు' },
   pageTitle: { en: 'Generic Sankalpam', te: 'సాధారణ సంకల్పం' },
   pageIntro: {
     en: 'Generate a personalized Sankalpam from the default template for your chosen language. No separate template pick is needed.',

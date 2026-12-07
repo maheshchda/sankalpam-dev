@@ -154,6 +154,8 @@ const POOJA_PAGE_LABELS: Record<string, Record<string, string>> = {
   choosePoojaFirst: { en: 'Choose a pooja above.', hi: 'ऊपर एक पूजा चुनें।', te: 'పైన ఒక పూజను ఎంచుకోండి.' },
   goBackToCalendar: { en: 'Back to Pooja Calendar', hi: 'पूजा कैलेंडर पर वापस', te: 'వెనక్కి' },
   logout: { en: 'Logout', hi: 'लॉग आउट', te: 'లాగౌట్' },
+  yourProfile: { en: 'Your profile', hi: 'आपकी प्रोफ़ाइल', te: 'మీ ప్రొఫైల్' },
+  settings: { en: 'Settings', hi: 'सेटिंग्स', te: 'సెట్టింగ్‌లు' },
   getCurrentLocation: { en: 'Use my current location', hi: 'मेरा अभी का स्थान लें', te: 'ప్రస్తుత స్థానం పొందండి' },
   useApproxLocation: { en: 'Use approximate location', hi: 'अनुमानित स्थान लें', te: 'అంచనా స్థానం ఉపయోగించండి' },
   selectCountry: { en: 'Select country...', hi: 'देश चुनें...', te: 'దేశం ఎంచుకోండి...' },
@@ -1178,7 +1180,7 @@ export function PoojaPageContent({
 
   return (
     <div className="page-bg">
-      <SiteHeader labels={{ logout: t('logout', L) }} />
+      <SiteHeader labels={{ logout: t('logout', L), yourProfile: t('yourProfile', L), settings: t('settings', L) }} />
 
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
         {fromCalendar && (

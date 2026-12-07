@@ -747,7 +747,13 @@ export default function SankalpamPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100">
-      <SiteHeader labels={{ logout: t('logout', sankalpamLanguageCode) }} />
+      <SiteHeader
+        labels={{
+          logout: t('logout', sankalpamLanguageCode),
+          yourProfile: t('yourProfile', sankalpamLanguageCode),
+          settings: t('settings', sankalpamLanguageCode),
+        }}
+      />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-white rounded-lg shadow p-6 mb-6">
