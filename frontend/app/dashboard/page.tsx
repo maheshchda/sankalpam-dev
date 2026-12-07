@@ -39,8 +39,9 @@ import { isFullyVerified } from '@/lib/verification'
  * circle in the banner, figures beside our things, "peace, happiness aur khushi";
  * docs/front-page-yoga-seva-plan.md). The figures are decoration: hidden from screen readers,
  * and left out on phones except the banner one.
- * The banner sage, the yoga sadhu and the reading sadhu are now ChatGPT paintings (owner, 7 and
- * 8 Dec 2026), in place of the drawings.
+ * The yoga sadhu and the reading sadhu are now ChatGPT paintings (owner, 7 and 8 Dec 2026), in
+ * place of the drawings. The banner shows Hanuman ji with folded hands (owner, 8 Dec 2026), in
+ * place of the sage in the chakra.
  */
 
 interface FamilyMember {
@@ -218,11 +219,13 @@ export default function DashboardPage() {
                 </Link>
               </div>
             </div>
-            {/* A sage in meditation inside the chakra: above the words on phones, beside them on wide screens */}
+            {/* Hanuman ji with folded hands (owner, 8 Dec 2026: "front banner me"; it was the sage in the
+                chakra). The picture ends at his arms, so the negative bottom margin takes it down to the
+                banner's edge: below the buttons on phones, beside the words on wide screens. */}
             <Painting
-              name="sageInChakra"
+              name="hanumanPrayer"
               eager
-              className="order-first mb-4 h-48 w-48 self-center sm:h-56 sm:w-56 lg:order-none lg:-my-4 lg:h-[19rem] lg:w-[19rem] lg:shrink-0"
+              className="-mb-8 mt-6 h-56 w-56 self-center sm:-mb-12 sm:h-64 sm:w-64 lg:mt-0 lg:h-[20rem] lg:w-[20rem] lg:shrink-0 lg:self-end"
             />
           </div>
         </section>

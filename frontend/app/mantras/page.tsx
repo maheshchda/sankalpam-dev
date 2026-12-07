@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronRight, CircleDotDashed } from 'lucide-react'
 import SiteHeader from '@/components/SiteHeader'
+import { Painting } from '@/components/art/Paintings'
 import { DEITY_LABEL, SHOW_DRAFTS, STATUS_TEXT, visibleMantras } from '@/lib/mantras'
 
 /**
@@ -29,14 +30,20 @@ export default function MantrasPage() {
     <div className="page-bg">
       <SiteHeader />
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-        <h1 className="font-display text-3xl font-bold text-sacred-800 sm:text-4xl">Mantras</h1>
-        <p className="mt-2 max-w-2xl text-stone-600">
-          Each mantra in its original Sanskrit, with Roman and Telugu script, what it means, and when to chant it.
-        </p>
-        <Link href="/mala" className="outline-btn mt-4">
-          <CircleDotDashed className="h-5 w-5" aria-hidden="true" />
-          Open the Jap Mala
-        </Link>
+        <div className="flex items-center justify-between gap-6">
+          <div className="min-w-0">
+            <h1 className="font-display text-3xl font-bold text-sacred-800 sm:text-4xl">Mantras</h1>
+            <p className="mt-2 max-w-2xl text-stone-600">
+              Each mantra in its original Sanskrit, with Roman and Telugu script, what it means, and when to chant it.
+            </p>
+            <Link href="/mala" className="outline-btn mt-4">
+              <CircleDotDashed className="h-5 w-5" aria-hidden="true" />
+              Open the Jap Mala
+            </Link>
+          </div>
+          {/* Hanuman ji in meditation (owner's idea, 8 Dec 2026). Decoration, from tablet size up. */}
+          <Painting name="hanumanDhyana" className="hidden h-40 w-40 shrink-0 sm:block lg:-my-4 lg:h-52 lg:w-52" />
+        </div>
 
         {mantras.length === 0 ? (
           <div className="sacred-card mt-8 p-6 text-center">

@@ -84,8 +84,10 @@ export default function Home() {
     <div className="page-bg flex flex-col">
       <SiteHeader />
 
-      {/* Hero: one sentence about the site, one clear button to start, and a sage meditating inside
-          the chakra (owner, 7 Dec 2026). Above the words on phones, beside them on wide screens. */}
+      {/* Hero: one sentence about the site, one clear button to start, and Hanuman ji with folded hands
+          (owner, 8 Dec 2026: "front banner me"; it was the sage in the chakra, 7 Dec). The picture ends
+          at his arms, so it stands on the bottom edge of the hero: below the words on phones, beside
+          them on wide screens. */}
       <section className="relative overflow-hidden bg-gradient-to-b from-sacred-800 to-sacred-900 border-b border-gold-700/30">
         <div
           aria-hidden="true"
@@ -93,9 +95,9 @@ export default function Home() {
         />
         <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-10 sm:py-14 lg:flex-row lg:justify-between lg:gap-10 lg:py-6">
           <Painting
-            name="sageInChakra"
+            name="hanumanPrayer"
             eager
-            className="h-48 w-48 sm:h-60 sm:w-60 lg:order-last lg:my-4 lg:h-[23rem] lg:w-[23rem] lg:shrink-0"
+            className="order-last -mb-10 mt-2 h-56 w-56 sm:-mb-14 sm:h-64 sm:w-64 lg:-mb-6 lg:mt-4 lg:h-[24rem] lg:w-[24rem] lg:shrink-0 lg:self-end"
           />
           <div className="max-w-2xl text-center lg:text-left">
             <h1 className="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-gold-400 leading-tight text-balance">

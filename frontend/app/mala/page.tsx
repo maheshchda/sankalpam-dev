@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { BookOpen, Minus, RotateCcw } from 'lucide-react'
 import SiteHeader from '@/components/SiteHeader'
 import RudrakshaMala from '@/components/RudrakshaMala'
+import { Painting } from '@/components/art/Paintings'
 import { STATUS_TEXT, findMantra, visibleMantras } from '@/lib/mantras'
 import {
   DEFAULT_JAPA,
@@ -280,7 +281,10 @@ export default function MalaPage() {
           </section>
         )}
 
-        <div className="mt-6 flex flex-col items-center">
+        <div className="relative mt-6 flex flex-col items-center">
+          {/* Hanuman ji dancing in bhakti (owner's idea, 8 Dec 2026), in the empty space to the right of
+              the mala, level with its bottom. Placed absolutely, so nothing moves; large screens only. */}
+          <Painting name="hanumanBhaktiDance" className="absolute right-0 top-[19rem] hidden h-32 w-32 lg:block" />
           <button
             ref={malaRef}
             type="button"
