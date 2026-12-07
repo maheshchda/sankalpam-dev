@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth'
 import { safeReturnUrl } from '@/lib/safeReturnUrl'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
+import AuthShell from '@/components/AuthShell'
 
 export default function LoginPage() {
   const [username, setUsername] = useState('')
@@ -56,19 +57,15 @@ export default function LoginPage() {
 
   if (!mounted) {
     return (
-      <div className="page-bg flex items-center justify-center">
-        <p className="font-cinzel text-sacred-700 text-xl">Loading...</p>
-      </div>
+      <AuthShell>
+        <p className="text-center font-cinzel text-sacred-700 text-xl">Loading...</p>
+      </AuthShell>
     )
   }
 
   return (
-    <div className="page-bg flex flex-col items-center justify-center py-16 px-4">
-      <div className="w-full max-w-md">
+    <AuthShell>
         <div className="text-center mb-8">
-          <div className="mx-auto h-16 w-16 rounded-full bg-sacred-800 flex items-center justify-center mb-4">
-            <span className="font-cinzel text-gold-400 font-bold text-lg">PS</span>
-          </div>
           <h2 className="font-cinzel text-3xl font-bold text-sacred-800">
             Sign In
           </h2>
@@ -182,7 +179,6 @@ export default function LoginPage() {
             </div>
           </form>
         </div>
-      </div>
-    </div>
+    </AuthShell>
   )
 }

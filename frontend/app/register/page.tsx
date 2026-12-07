@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth'
 import { safeReturnUrl } from '@/lib/safeReturnUrl'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
+import AuthShell from '@/components/AuthShell'
 
 const LANGUAGES = [
   { value: 'hindi', label: 'Hindi' },
@@ -87,12 +88,8 @@ export default function RegisterPage() {
   )
 
   return (
-    <div className="page-bg py-12 px-4">
-      <div className="max-w-2xl mx-auto">
+    <AuthShell wide>
         <div className="text-center mb-8">
-          <div className="mx-auto h-14 w-14 rounded-full bg-sacred-800 flex items-center justify-center mb-3">
-            <span className="font-cinzel text-gold-400 font-bold">PS</span>
-          </div>
           <h2 className="font-cinzel text-3xl font-bold text-sacred-800">Create Your Account</h2>
           <p className="text-stone-500 mt-2">Join the Pooja Sankalpam community</p>
         </div>
@@ -201,7 +198,6 @@ export default function RegisterPage() {
             </div>
           </form>
         </div>
-      </div>
-    </div>
+    </AuthShell>
   )
 }

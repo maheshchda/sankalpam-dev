@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
 import api from '@/lib/api'
+import AuthShell from '@/components/AuthShell'
 
 const inputCls = 'block w-full rounded-md border border-stone-400 bg-white shadow-sm min-h-[44px] px-3 py-2 text-base focus:border-gold-500 focus:ring-gold-500 focus:ring-1 placeholder-stone-400 text-stone-800'
 
@@ -12,16 +13,9 @@ const inputCls = 'block w-full rounded-md border border-stone-400 bg-white shado
 // (Inside the page it was a new component each render, so the inputs lost focus.)
 function Wrapper({ children }: { children: React.ReactNode }) {
   return (
-    <div className="page-bg flex flex-col items-center justify-center py-16 px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="mx-auto h-14 w-14 rounded-full bg-sacred-800 flex items-center justify-center mb-3">
-            <span className="font-cinzel text-gold-400 font-bold">PS</span>
-          </div>
-        </div>
-        <div className="sacred-card p-8">{children}</div>
-      </div>
-    </div>
+    <AuthShell>
+      <div className="sacred-card p-8">{children}</div>
+    </AuthShell>
   )
 }
 
@@ -60,9 +54,9 @@ export default function ResetPasswordPage() {
 
   if (!mounted) {
     return (
-      <div className="page-bg flex items-center justify-center">
-        <p className="font-cinzel text-sacred-700 text-xl">Loading...</p>
-      </div>
+      <AuthShell>
+        <p className="text-center font-cinzel text-sacred-700 text-xl">Loading...</p>
+      </AuthShell>
     )
   }
 

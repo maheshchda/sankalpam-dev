@@ -75,6 +75,10 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/')
 
+  // On the login page, don't offer a "Login" button that goes to the same page (same for Register)
+  const onLogin = pathname === '/login'
+  const onRegister = pathname === '/register'
+
   const handleLogout = () => {
     setOpen(false)
     logout()
@@ -120,12 +124,16 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
                   </button>
                 ) : (
                   <>
-                    <Link href="/register" className="nav-link ml-2">
-                      {L.register}
-                    </Link>
-                    <Link href="/login" className="gold-btn sm:min-h-[44px] sm:py-2 ml-1">
-                      {L.login}
-                    </Link>
+                    {!onRegister && (
+                      <Link href="/register" className="nav-link ml-2">
+                        {L.register}
+                      </Link>
+                    )}
+                    {!onLogin && (
+                      <Link href="/login" className="gold-btn sm:min-h-[44px] sm:py-2 ml-1">
+                        {L.login}
+                      </Link>
+                    )}
                   </>
                 )}
               </nav>
@@ -166,12 +174,16 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
               </button>
             ) : (
               <div className="flex gap-3 pb-1">
-                <Link href="/login" className="gold-btn flex-1">
-                  {L.login}
-                </Link>
-                <Link href="/register" className="outline-btn flex-1">
-                  {L.register}
-                </Link>
+                {!onLogin && (
+                  <Link href="/login" className="gold-btn flex-1">
+                    {L.login}
+                  </Link>
+                )}
+                {!onRegister && (
+                  <Link href="/register" className={onLogin ? 'gold-btn flex-1' : 'outline-btn flex-1'}>
+                    {L.register}
+                  </Link>
+                )}
               </div>
             )}
           </div>

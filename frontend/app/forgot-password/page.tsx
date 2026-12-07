@@ -5,21 +5,15 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
 import api from '@/lib/api'
+import AuthShell from '@/components/AuthShell'
 
 // Defined outside the page so React keeps the same input on every keystroke.
 // (Inside the page it was a new component each render, so the input lost focus.)
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div className="page-bg flex flex-col items-center justify-center py-16 px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="mx-auto h-14 w-14 rounded-full bg-sacred-800 flex items-center justify-center mb-3">
-            <span className="font-cinzel text-gold-400 font-bold">PS</span>
-          </div>
-        </div>
-        <div className="sacred-card p-8">{children}</div>
-      </div>
-    </div>
+    <AuthShell>
+      <div className="sacred-card p-8">{children}</div>
+    </AuthShell>
   )
 }
 
@@ -54,9 +48,9 @@ export default function ForgotPasswordPage() {
 
   if (!mounted) {
     return (
-      <div className="page-bg flex items-center justify-center">
-        <p className="font-cinzel text-sacred-700 text-xl">Loading...</p>
-      </div>
+      <AuthShell>
+        <p className="text-center font-cinzel text-sacred-700 text-xl">Loading...</p>
+      </AuthShell>
     )
   }
 

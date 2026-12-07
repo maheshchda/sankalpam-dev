@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
+import AuthShell from '@/components/AuthShell'
 
 export default function VerifyPage() {
   const { user, refreshUser } = useAuth()
@@ -57,15 +58,11 @@ export default function VerifyPage() {
     }
   }
 
-  const inputCls = 'w-full px-3 py-2 rounded-md border border-cream-300 bg-white text-stone-800 focus:outline-none focus:ring-1 focus:ring-gold-500 focus:border-gold-500'
+  const inputCls = 'block w-full rounded-md border border-stone-400 bg-white shadow-sm min-h-[44px] px-3 py-2 text-base text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-1 focus:ring-gold-500 focus:border-gold-500'
 
   return (
-    <div className="page-bg flex flex-col items-center justify-center py-16 px-4">
-      <div className="w-full max-w-md">
+    <AuthShell>
         <div className="text-center mb-8">
-          <div className="mx-auto h-14 w-14 rounded-full bg-sacred-800 flex items-center justify-center mb-3">
-            <span className="font-cinzel text-gold-400 font-bold">PS</span>
-          </div>
           <h2 className="font-cinzel text-3xl font-bold text-sacred-800">Verify Account</h2>
           <p className="text-stone-500 mt-2">Complete your account verification</p>
         </div>
@@ -108,7 +105,6 @@ export default function VerifyPage() {
             </form>
           </div>
         </div>
-      </div>
-    </div>
+    </AuthShell>
   )
 }
