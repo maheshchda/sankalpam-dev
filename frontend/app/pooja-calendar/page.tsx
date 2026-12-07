@@ -504,7 +504,31 @@ export default function PoojaCalendarPage() {
               {state ? t('noRows', lang) : t('selectStateToView', lang)}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            {/* Phones: one card per pooja, with a big button */}
+            <ul className="md:hidden divide-y divide-cream-200">
+              {entries.map((entry) => {
+                const target = `${getLinkedPoojaPath(entry.row)}?from=calendar`
+                const poojaPath = user ? target : `/login?returnUrl=${encodeURIComponent(target)}`
+                const status = getOpenStatus(entry.row, poojaAvailability)
+                return (
+                  <li key={entry.key} className="p-4">
+                    <p className={`text-base font-semibold ${status === 'soon' ? 'text-stone-500' : 'text-stone-800'}`}>{entry.name}</p>
+                    {entry.localName && <p className="mt-0.5 text-sm text-stone-500">{entry.localName}</p>}
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+                      <FreqChips freqs={entry.freqs} />
+                      {entry.date && <span className="text-sm text-stone-700">{entry.date}</span>}
+                      {/* Not ready yet: a small label here, so only real buttons are big */}
+                      {status !== 'open' && <OpenPoojaAction status={status} href={poojaPath} lang={lang} />}
+                    </div>
+                    {status === 'open' && <OpenPoojaAction status={status} href={poojaPath} lang={lang} className="mt-3 w-full" />}
+                  </li>
+                )
+              })}
+            </ul>
+
+            {/* Tablets and computers: a table */}
+            <div className="hidden md:block overflow-x-auto">
               <table className="min-w-full divide-y divide-cream-300">
                 <thead className="bg-sacred-800">
                   <tr>
@@ -554,6 +578,7 @@ export default function PoojaCalendarPage() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       </div>
@@ -589,20 +614,18 @@ function OpenPoojaAction({
 }) {
   if (status === 'open') {
     return (
-      <Link href={href} onClick={(e) => e.stopPropagation()} className={`gold-btn sm:min-h-[44px] sm:py-2 text-sm ${className}`}>
+      <Link href={href} onClick={(e) => e.stopPropagation()} className={`gold-btn md:min-h-[44px] md:py-2 md:text-sm ${className}`}>
         {t('openPooja', lang)}
       </Link>
     )
   }
   if (status === 'checking') {
     // While we check which poojas are ready, show nothing that could flash "Coming Soon"
-    return <span className={`inline-flex min-h-[44px] items-center justify-center px-4 text-sm text-stone-400 ${className}`}>{t('loading', lang)}</span>
+    return <span className={`inline-flex items-center px-1 text-xs text-stone-400 ${className}`}>{t('loading', lang)}</span>
   }
+  // Not a button: just a quiet label
   return (
-    <span
-      className={`inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-stone-100 px-4 text-sm font-semibold text-stone-500 ${className}`}
-      aria-disabled="true"
-    >
+    <span className={`inline-flex items-center rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-500 ${className}`}>
       {t('comingSoon', lang)}
     </span>
   )
