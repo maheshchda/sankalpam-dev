@@ -89,18 +89,14 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
     <header className="sacred-header">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-3">
+          {/* The logo is just the name, in the heading font: no icon, no tagline (owner, 7 Dec 2026) */}
           <Link
             href={user ? '/dashboard' : '/'}
-            className="flex items-center gap-3 min-w-0 group rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+            aria-label="Sankalpam, home"
+            className="min-w-0 rounded-lg px-1 -mx-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
           >
-            <span className="h-10 w-10 rounded-full bg-gold-500 text-sacred-900 font-display font-bold flex items-center justify-center text-sm shrink-0 group-hover:bg-gold-400 transition-colors">
-              PS
-            </span>
-            <span className="min-w-0">
-              <span className="block font-display text-lg sm:text-xl font-bold text-gold-400 leading-tight tracking-wide truncate">
-                Pooja Sankalpam
-              </span>
-              <span className="hidden xl:block text-xs text-cream-300/70">Your personal assistant for Poojas</span>
+            <span className="block font-display text-2xl sm:text-[1.7rem] font-semibold text-gold-400 leading-none tracking-[0.01em] transition-colors duration-300 hover:text-gold-300">
+              Sankalpam
             </span>
           </Link>
 
