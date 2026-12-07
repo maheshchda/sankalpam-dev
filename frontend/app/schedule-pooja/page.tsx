@@ -104,7 +104,7 @@ export default function SchedulePoojaPage() {
   const router = useRouter()
 
   useEffect(() => {
-    if (!authLoading && !user) router.push('/login?next=/schedule-pooja')
+    if (!authLoading && !user) router.push('/login?returnUrl=/schedule-pooja')
   }, [user, authLoading, router])
 
   // ── Pooja & date ────────────────────────────────────────────────────────
