@@ -27,7 +27,7 @@ interface Template {
 }
 
 export default function AdminPage() {
-  const { user, logout } = useAuth()
+  const { user, loading: authLoading, logout } = useAuth()
   const router = useRouter()
   const [poojas, setPoojas] = useState<Pooja[]>([])
   const [templates, setTemplates] = useState<Template[]>([])
@@ -48,8 +48,10 @@ export default function AdminPage() {
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null)
 
   useEffect(() => {
+    // Wait for the saved login to load first, or a page refresh sends admins to /login
+    if (authLoading) return
     if (!user) {
-      router.push('/login')
+      router.push('/login?returnUrl=/admin')
     } else if (!user.is_admin) {
       toast.error('Admin access required')
       router.push('/dashboard')
@@ -57,7 +59,7 @@ export default function AdminPage() {
       fetchPoojas()
       fetchTemplates()
     }
-  }, [user, router])
+  }, [user, authLoading, router])
 
   const fetchPoojas = async () => {
     try {
