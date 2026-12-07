@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, CalendarDays, Flame, Volume2, type LucideIcon } from 'lucide-react'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
 import { useAuth } from '@/lib/auth'
@@ -28,6 +28,41 @@ const DEITY_CARDS: DeityCard[] = [
   { name: 'Hanuman', image: '/images/deities/hanuman.png' },
   { name: 'Vishnu', image: '/images/deities/vishnu.svg' },
   { name: 'Khatu Shyam Ji', image: '/images/deities/khatushyam.svg' },
+]
+
+type Feature = {
+  title: string
+  text: string
+  href: string
+  icon: LucideIcon
+  /** True when the page needs an account. Visitors are sent to login first and come back. */
+  needsLogin: boolean
+}
+
+// The three main things the site does. Only link to pages that work today.
+// (A mantra library is planned; until it exists, "listen" means the Sankalpam audio.)
+const FEATURES: Feature[] = [
+  {
+    title: 'Do a Pooja',
+    text: 'Pick a pooja and we guide you through it, step by step.',
+    href: '/pooja',
+    icon: Flame,
+    needsLogin: true,
+  },
+  {
+    title: 'Hear your Sankalpam',
+    text: "Get a Sankalpam made with your family's names, read aloud for you.",
+    href: '/sankalpam?autoGenerate=1',
+    icon: Volume2,
+    needsLogin: true,
+  },
+  {
+    title: 'Pooja Calendar',
+    text: 'See which poojas and festivals are coming up, and on which date.',
+    href: '/pooja-calendar',
+    icon: CalendarDays,
+    needsLogin: false,
+  },
 ]
 
 function shuffle<T>(list: T[]): T[] {
@@ -98,6 +133,43 @@ export default function Home() {
       </section>
 
       <main className="mx-auto max-w-7xl w-full px-4 py-10 flex-1">
+        {/* The three main things you can do, as big cards that are easy to tap */}
+        <section aria-labelledby="features-heading" className="mx-auto max-w-5xl mb-12 sm:mb-14">
+          <h2 id="features-heading" className="font-cinzel text-2xl sm:text-3xl font-bold text-sacred-800 text-center">
+            What you can do here
+          </h2>
+          <div className="gold-divider mx-auto max-w-xs" />
+          <ul className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+            {FEATURES.map((f) => {
+              const Icon = f.icon
+              const href = f.needsLogin && !loading && !user ? `/login?returnUrl=${encodeURIComponent(f.href)}` : f.href
+              return (
+                <li key={f.href}>
+                  <Link
+                    href={href}
+                    className="group sacred-card h-full flex md:flex-col items-start gap-4 p-5 sm:p-6 transition hover:shadow-lg hover:-translate-y-0.5 hover:ring-gold-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-600"
+                  >
+                    <span className="shrink-0 h-14 w-14 rounded-full bg-gold-500/15 ring-1 ring-gold-500/40 text-gold-700 flex items-center justify-center">
+                      <Icon className="h-7 w-7" aria-hidden="true" />
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-cinzel text-xl font-bold text-sacred-800">{f.title}</span>
+                      <span className="block mt-1 text-base text-stone-600 leading-relaxed">{f.text}</span>
+                      {f.needsLogin && !loading && !user && (
+                        <span className="block mt-2 text-sm text-stone-500">Needs a free account</span>
+                      )}
+                      <span className="mt-3 inline-flex items-center gap-1 font-semibold text-gold-700 group-hover:text-gold-600">
+                        Open
+                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+
         <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {cards.map((deity) => (
             <article
