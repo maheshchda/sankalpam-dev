@@ -244,6 +244,17 @@ class SankalpamRequest(BaseModel):
     # One-off overrides for this ritual (does not update profile)
     override_gotram: Optional[str] = None
     override_birth_nakshatra: Optional[str] = None
+    # False = return the text right away and make the audio later with POST /session/{id}/audio
+    # (the pooja page does this so people can start reading in a second or two). Default True keeps
+    # older callers (playback page, mobile app) working as before.
+    with_audio: bool = True
+
+class SankalpamAudioRequest(BaseModel):
+    language_code: Optional[str] = None  # same code as the generate request, e.g. 'te', 'hi'
+
+class SankalpamAudioResponse(BaseModel):
+    session_id: int
+    sankalpam_audio_url: Optional[str] = None  # None when text-to-speech failed
 
 class SankalpamResponse(BaseModel):
     sankalpam_text: str

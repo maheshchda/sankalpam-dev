@@ -5,7 +5,7 @@ from typing import Optional
 
 from app.database import get_db
 from app.models import User, PoojaSession, FamilyMember, Language
-from app.schemas import SankalpamRequest, SankalpamResponse
+from app.schemas import SankalpamRequest, SankalpamResponse, SankalpamAudioRequest, SankalpamAudioResponse
 from app.dependencies import get_current_active_user
 from app.config import settings
 from app.services.location_service import get_nearby_geographical_features
@@ -14,6 +14,36 @@ from app.services.tts_service import text_to_speech
 from app.services.sankalpa_family_builder import filter_family_participants, profile_ready_for_sankalpa
 
 router = APIRouter()
+
+
+def _resolve_language(language_code: Optional[str], user: User) -> tuple:
+    """(value, code) for the sankalpam: the request's language first, then the profile, then Sanskrit."""
+    if language_code and language_code.strip():
+        try:
+            lang_enum = Language.from_code(language_code.strip())
+            return lang_enum.value, lang_enum.code
+        except (ValueError, KeyError):
+            pass
+    pref = getattr(user, "preferred_language", None)
+    if pref is not None:
+        return pref.value, pref.code
+    return "sanskrit", "sa"
+
+
+async def _make_audio_url(text: str, lang_value: str) -> Optional[str]:
+    """Text-to-speech for a sankalpam; None (and a log line) if it fails, so the text still works."""
+    try:
+        audio_path = await text_to_speech(
+            text=text,
+            language=lang_value,
+            slow=False,
+        )
+        if audio_path:
+            return f"/audio/{Path(audio_path).name}"
+    except Exception as e:
+        print(f"[Sankalpam] TTS failed (audio will be unavailable): {e}")
+    return None
+
 
 @router.post("/generate", response_model=SankalpamResponse)
 async def generate_sankalpam_for_pooja(
@@ -56,27 +86,7 @@ async def generate_sankalpam_for_pooja(
     family_members = filter_family_participants(all_family, request.participant_member_ids)
 
     # Language: request (pooja page dropdown) overrides user profile
-    if request.language_code and request.language_code.strip():
-        try:
-            lang_enum = Language.from_code(request.language_code.strip())
-            lang_value = lang_enum.value
-            lang_code = lang_enum.code
-        except (ValueError, KeyError):
-            pref = getattr(current_user, "preferred_language", None)
-            if pref is not None:
-                lang_value = pref.value
-                lang_code = pref.code
-            else:
-                lang_value = "sanskrit"
-                lang_code = "sa"
-    else:
-        pref = getattr(current_user, "preferred_language", None)
-        if pref is not None:
-            lang_value = pref.value
-            lang_code = pref.code
-        else:
-            lang_value = "sanskrit"
-            lang_code = "sa"
+    lang_value, lang_code = _resolve_language(request.language_code, current_user)
     force_telugu = lang_code == "te"
 
     sankalpam_text, highlight_names = await generate_sankalpam(
@@ -140,19 +150,13 @@ async def generate_sankalpam_for_pooja(
     session.sankalpam_text = sankalpam_text
     session.status = "ready"
 
-    # Generate audio (TTS) so playback is hearable; skip on failure so text still works
+    # Generate audio (TTS) so playback is hearable; skip on failure so text still works.
+    # With with_audio=False the caller asks for it afterwards (POST /session/{id}/audio).
     sankalpam_audio_url = None
-    try:
-        audio_path = await text_to_speech(
-            text=sankalpam_text,
-            language=lang_value,
-            slow=False,
-        )
-        if audio_path:
-            sankalpam_audio_url = f"/audio/{Path(audio_path).name}"
-            session.sankalpam_audio_url = sankalpam_audio_url
-    except Exception as e:
-        print(f"[Sankalpam] TTS failed (audio will be unavailable): {e}")
+    if request.with_audio:
+        sankalpam_audio_url = await _make_audio_url(sankalpam_text, lang_value)
+    # Never keep audio of an older text for this session
+    session.sankalpam_audio_url = sankalpam_audio_url
 
     db.commit()
 
@@ -165,3 +169,33 @@ async def generate_sankalpam_for_pooja(
         highlight_names=highlight_names or [],
     )
 
+
+@router.post("/session/{session_id}/audio", response_model=SankalpamAudioResponse)
+async def generate_sankalpam_audio(
+    session_id: int,
+    request: SankalpamAudioRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Make the audio for a sankalpam whose text was made with with_audio=False."""
+    session = db.query(PoojaSession).filter(
+        PoojaSession.id == session_id,
+        PoojaSession.user_id == current_user.id
+    ).first()
+    if not session:
+        raise HTTPException(status_code=404, detail="Pooja session not found")
+    if not session.sankalpam_text:
+        raise HTTPException(status_code=400, detail="Sankalpam text has not been made yet")
+    if session.sankalpam_audio_url:
+        return SankalpamAudioResponse(session_id=session.id, sankalpam_audio_url=session.sankalpam_audio_url)
+
+    lang_value, _ = _resolve_language(request.language_code, current_user)
+    text = session.sankalpam_text
+    sankalpam_audio_url = await _make_audio_url(text, lang_value)
+
+    # Save it only if the text was not replaced while the audio was being made
+    db.refresh(session)
+    if sankalpam_audio_url and session.sankalpam_text == text:
+        session.sankalpam_audio_url = sankalpam_audio_url
+        db.commit()
+    return SankalpamAudioResponse(session_id=session.id, sankalpam_audio_url=sankalpam_audio_url)
