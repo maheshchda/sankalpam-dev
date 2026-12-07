@@ -408,7 +408,6 @@ export default function PoojaCalendarPage() {
                 <tbody className="divide-y divide-cream-200">
                   {rows.map((row, i) => {
                     const poojaPath = `${getLinkedPoojaPath(row)}?from=calendar`
-                    const rowSlug = resolveCalendarRowSlug(row)
                     const stopRowNav = (e: MouseEvent) => e.stopPropagation()
                     const openEnabled = isCalendarOpenPoojaEnabled(row, poojaAvailability)
                     return (
@@ -449,32 +448,9 @@ export default function PoojaCalendarPage() {
                               {t('comingSoon', lang)}
                             </span>
                           )}
-                          <Link
-                            href={
-                              rowSlug ? `/pooja-readiness/${encodeURIComponent(rowSlug)}?from=calendar` : '#'
-                            }
-                            onClick={stopRowNav}
-                            className={`px-2 py-1 text-xs rounded ${
-                              rowSlug
-                                ? 'bg-sacred-700 text-cream-100 hover:bg-sacred-600'
-                                : 'bg-stone-300 text-stone-500 pointer-events-none cursor-not-allowed'
-                            }`}
-                            aria-disabled={!rowSlug}
-                          >
-                            Readiness Info
-                          </Link>
-                          <Link
-                            href={rowSlug ? `/pooja-items/${encodeURIComponent(rowSlug)}?from=calendar` : '#'}
-                            onClick={stopRowNav}
-                            className={`px-2 py-1 text-xs rounded ${
-                              rowSlug
-                                ? 'bg-sacred-600 text-cream-100 hover:bg-sacred-500'
-                                : 'bg-stone-300 text-stone-500 pointer-events-none cursor-not-allowed'
-                            }`}
-                            aria-disabled={!rowSlug}
-                          >
-                            Items List
-                          </Link>
+                          {/* "Readiness Info" and "Items List" buttons removed for now: both pages only say
+                              "being prepared". The pages still exist at /pooja-readiness/<pooja> and
+                              /pooja-items/<pooja>; bring the buttons back once they have real content. */}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-sm text-stone-600">{row.freq}</td>
