@@ -283,8 +283,8 @@ export default function DashboardPage() {
               as the buttons beside him (owner, 7 Dec 2026: "thoda sa bada… poore mein cover ho jaye").
               Placed absolutely, so the picture follows the height of the buttons and never sets it. */}
           <div aria-hidden="true" className="relative hidden lg:block">
-            {/* a warm glow and drifting motes behind him (owner, 8 Dec 2026: "still bhi na lage") */}
-            <FloatingAura className="absolute inset-0" glowAt="50% 55%" />
+            {/* No glow behind this one: he is tall and narrow, so it showed as a pale box (owner,
+                8 Dec 2026: "yoga wale pe achha nahi lag raha, baaki theek hai") */}
             <Painting
               name="sadhuVrikshasana"
               className="absolute inset-0 h-full w-full object-contain object-bottom"
