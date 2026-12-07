@@ -9,6 +9,10 @@ import SiteHeader from '@/components/SiteHeader'
 import Select from 'react-select'
 import { Country, State, City } from 'country-state-city'
 import FamilyTree from '@/components/FamilyTree'
+import Link from 'next/link'
+import { ChevronDown } from 'lucide-react'
+import { relationInfo } from '@/lib/vanshavali'
+import { genderForRelation, usuallySharesSurname } from '@/lib/familyQuestions'
 
 const NAKSHATRAS = [
   'Ashwini',
@@ -56,9 +60,6 @@ const RAASIS = [
 ]
 
 const PADAS = ['1', '2', '3', '4']
-
-const isGrandRelation = (relation: string) =>
-  relation.startsWith('Grand') || relation.startsWith('Great Grand')
 
 const UNIQUE_RELATIONS = new Set([
   'Wife', 'Father', 'Mother',
@@ -131,6 +132,11 @@ export default function FamilyPage() {
   const [lookupLoading, setLookupLoading] = useState(false)
   const [showForm, setShowForm] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
+  // Light form (owner, 7 Dec 2026): birth details and the Unique ID box stay folded until wanted
+  const [showMore, setShowMore] = useState(false)
+  const [showLink, setShowLink] = useState(false)
+  // True while the surname box holds the suggestion (your surname), so changing the relation can update it
+  const [surnameAuto, setSurnameAuto] = useState(false)
 
   // Death location cascading dropdown codes
   const [deathCountryCode, setDeathCountryCode] = useState('')
@@ -165,7 +171,7 @@ export default function FamilyPage() {
     birth_pada: '',
     birth_city: '',
     birth_state: '',
-    birth_country: 'India',
+    birth_country: '',
     is_married: false,
     is_deceased: false,
     date_of_death: '',
@@ -289,6 +295,9 @@ export default function FamilyPage() {
       setEditingId(null)
       setDeathCountryCode('')
       setDeathStateCode('')
+      setShowMore(false)
+      setShowLink(false)
+      setSurnameAuto(false)
       setFormData({
         name: '',
         last_name: '',
@@ -304,7 +313,7 @@ export default function FamilyPage() {
         birth_pada: '',
         birth_city: '',
         birth_state: '',
-        birth_country: 'India',
+        birth_country: '',
         is_married: false,
         is_deceased: false,
         date_of_death: '',
@@ -340,6 +349,9 @@ export default function FamilyPage() {
   const startEdit = (member: FamilyMember) => {
     setEditingId(member.id)
     setShowForm(true)
+    setSurnameAuto(false)
+    const place = [member.birth_city, member.birth_state, member.birth_country].some((p) => p && p !== '—')
+    setShowMore(!!(member.date_of_birth || member.birth_time || member.birth_nakshatra || member.birth_rashi || member.birth_pada || place))
     // Scroll form into view after React has rendered it
     setTimeout(() => {
       formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -391,6 +403,21 @@ export default function FamilyPage() {
     })
   }
 
+  // Picking the relation fills in what it already tells us: the gender, and (when adding) a surname suggestion
+  const onRelationChange = (relation: string) => {
+    const own = ((user as any)?.last_name || '').trim()
+    const surnameIsOurs = formData.last_name === '' || (surnameAuto && formData.last_name === own)
+    const suggest = !editingId && own && surnameIsOurs
+    const nextLast = suggest ? (usuallySharesSurname(relation) ? own : '') : formData.last_name
+    setFormData({
+      ...formData,
+      relation,
+      gender: genderForRelation(relation) ?? formData.gender,
+      last_name: nextLast,
+    })
+    setSurnameAuto(!!suggest && nextLast === own && nextLast !== '')
+  }
+
   if (loading) {
     return <div className="page-bg flex items-center justify-center">
       <p className="font-display text-sacred-700 text-xl">Loading...</p>
@@ -426,10 +453,26 @@ export default function FamilyPage() {
             </button>
           </div>
 
+          <Link
+            href="/family-tree/questions"
+            className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-gold-500/40 bg-gold-500/10 px-4 py-3 text-base text-sacred-800 transition-colors hover:bg-gold-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+          >
+            <span>
+              <strong className="font-semibold">Don&apos;t know all the names?</strong> Answer a few questions, one name at a time:
+              your father, grandfather, great-grandfather, and your mother&apos;s side.
+            </span>
+            <span aria-hidden="true" className="text-xl text-gold-700">→</span>
+          </Link>
+
           {showForm && (
             <form ref={formRef} onSubmit={handleSubmit} className="mb-6 border-b pb-6 space-y-4">
 
-              {/* ── Unique ID section ── */}
+              <p className="rounded-lg bg-cream-100 px-4 py-3 text-base text-stone-700">
+                Only the <strong>name</strong> and <strong>relation</strong> are needed. Add the rest only if you know it.
+              </p>
+
+              {/* ── Unique ID section (folded when adding, so the form starts simple) ── */}
+              {editingId || showLink || formData.unique_id ? (
               <div className="bg-gold-500/10 border border-gold-500/30 rounded-lg p-4 space-y-2">
                 <p className="text-sm font-semibold text-sacred-700">Unique ID</p>
 
@@ -459,6 +502,7 @@ export default function FamilyPage() {
                     <div className="flex gap-2">
                       <input
                         type="text"
+                        aria-label="Unique ID"
                         placeholder="PS-XXXXXXXX  or  leave blank to auto-generate"
                         value={formData.unique_id}
                         onChange={e => setFormData({ ...formData, unique_id: e.target.value.toUpperCase() })}
@@ -482,170 +526,207 @@ export default function FamilyPage() {
                   </>
                 )}
               </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowLink(true)}
+                  className="gold-link inline-flex min-h-[44px] items-center text-left text-base font-medium"
+                >
+                  Already on Sankalpam? Link them with their Unique ID
+                </button>
+              )}
 
               {/* ── Name row ── */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">First Name *</label>
+                  <label className="block text-sm font-medium text-gray-700" htmlFor="fm-name">First Name *</label>
                   <input
+                    id="fm-name"
                     type="text"
                     required
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                    className="sacred-input mt-1"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Last Name / Family Name</label>
+                  <label className="block text-sm font-medium text-gray-700" htmlFor="fm-last-name">Last Name / Family Name</label>
                   <input
+                    id="fm-last-name"
                     type="text"
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
+                    className="sacred-input mt-1"
                     value={formData.last_name}
-                    onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({ ...formData, last_name: e.target.value })
+                      setSurnameAuto(false)
+                    }}
                     placeholder="e.g. Sharma, Reddy, Iyer"
                   />
+                  {surnameAuto && formData.last_name && (
+                    <p className="mt-1 text-sm text-stone-500">Your surname, filled in. Change it if it is different.</p>
+                  )}
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700">Relation *</label>
+                  <label className="block text-sm font-medium text-gray-700" htmlFor="fm-relation">Relation *</label>
                   <select
+                    id="fm-relation"
                     required
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
+                    className="sacred-input mt-1"
                     value={formData.relation}
-                    onChange={(e) => setFormData({ ...formData, relation: e.target.value })}
+                    onChange={(e) => onRelationChange(e.target.value)}
                   >
                     <option value="">— Select Relation —</option>
                     {RELATIONS.map((r) => {
                       const isDisabled = UNIQUE_RELATIONS.has(r) && usedUniqueRelations.has(r)
                       return (
                         <option key={r} value={r} disabled={isDisabled}>
-                          {r}{isDisabled ? ' (already added)' : ''}
+                          {relationInfo(r).en}{isDisabled ? ' (already added)' : ''}
                         </option>
                       )
                     })}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Gender *</label>
-                  <select
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-                    value={formData.gender}
-                    onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                  >
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">
-                    Date of Birth
-                    {isGrandRelation(formData.relation)
-                      ? <span className="ml-1 text-xs text-gray-400 font-normal">(optional)</span>
-                      : <span className="ml-1 text-red-500">*</span>
-                    }
-                  </label>
-                  <input
-                    type="date"
-                    required={!isGrandRelation(formData.relation)}
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
-                    value={formData.date_of_birth}
-                    onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
+                {/* The relation already says the gender (Father = male), so it is only asked when it does not */}
+                {formData.relation && !genderForRelation(formData.relation) && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700" htmlFor="fm-gender">Gender *</label>
+                    <select
+                      id="fm-gender"
+                      className="sacred-input mt-1"
+                      value={formData.gender}
+                      onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
+                    >
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Birth details are optional (owner, 7 Dec 2026): most people do not know them for grandparents */}
+              <div className="rounded-lg border border-cream-300 bg-white">
+                <button
+                  type="button"
+                  onClick={() => setShowMore((v) => !v)}
+                  aria-expanded={showMore}
+                  aria-controls="member-more-details"
+                  className="flex w-full min-h-[48px] items-center justify-between gap-3 rounded-lg px-4 py-2 text-left hover:bg-cream-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+                >
+                  <span className="text-base font-medium text-sacred-700">
+                    More details <span className="font-normal text-stone-500">(optional): birth date, time, place, nakshatra</span>
+                  </span>
+                  <ChevronDown
+                    className={`h-5 w-5 shrink-0 text-stone-500 transition-transform duration-200 ${showMore ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
                   />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">
-                    Time of Birth (24hr)
-                    {isGrandRelation(formData.relation)
-                      ? <span className="ml-1 text-xs text-gray-400 font-normal">(optional)</span>
-                      : <span className="ml-1 text-red-500">*</span>
-                    }
-                  </label>
-                  <input
-                    type="time"
-                    required={!isGrandRelation(formData.relation)}
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
-                    value={formData.birth_time}
-                    onChange={(e) => setFormData({ ...formData, birth_time: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Janma Nakshatra (Birth Star)</label>
-                  <select
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
-                    value={formData.birth_nakshatra}
-                    onChange={(e) => setFormData({ ...formData, birth_nakshatra: e.target.value })}
-                  >
-                    <option value="">Select Nakshatra (optional)</option>
-                    {NAKSHATRAS.map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Janma Raasi (Birth Zodiac Sign)</label>
-                  <select
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
-                    value={formData.birth_rashi}
-                    onChange={(e) => setFormData({ ...formData, birth_rashi: e.target.value })}
-                  >
-                    <option value="">Select Raasi (optional)</option>
-                    {RAASIS.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Janma Pada (1–4)</label>
-                  <select
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
-                    value={formData.birth_pada}
-                    onChange={(e) => setFormData({ ...formData, birth_pada: e.target.value })}
-                  >
-                    <option value="">Select Pada (optional)</option>
-                    {PADAS.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Birth City *</label>
-                  <input
-                    type="text"
-                    required
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-                    value={formData.birth_city}
-                    onChange={(e) => setFormData({ ...formData, birth_city: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Birth State *</label>
-                  <input
-                    type="text"
-                    required
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-                    value={formData.birth_state}
-                    onChange={(e) => setFormData({ ...formData, birth_state: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Birth Country *</label>
-                  <input
-                    type="text"
-                    required
-                    className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-                    value={formData.birth_country}
-                    onChange={(e) => setFormData({ ...formData, birth_country: e.target.value })}
-                  />
-                </div>
+                </button>
+                {showMore && (
+                  <div id="member-more-details" className="grid grid-cols-1 gap-4 border-t border-cream-300 p-4 md:grid-cols-2">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700" htmlFor="fm-dob">Date of Birth</label>
+                      <input
+                        id="fm-dob"
+                        type="date"
+                        className="sacred-input mt-1"
+                        value={formData.date_of_birth}
+                        max={new Date().toISOString().split('T')[0]}
+                        onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700" htmlFor="fm-birth-time">Time of Birth (24hr)</label>
+                      <input
+                        id="fm-birth-time"
+                        type="time"
+                        className="sacred-input mt-1"
+                        value={formData.birth_time}
+                        onChange={(e) => setFormData({ ...formData, birth_time: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700" htmlFor="fm-nakshatra">Janma Nakshatra (Birth Star)</label>
+                      <select
+                        id="fm-nakshatra"
+                        className="sacred-input mt-1"
+                        value={formData.birth_nakshatra}
+                        onChange={(e) => setFormData({ ...formData, birth_nakshatra: e.target.value })}
+                      >
+                        <option value="">Select Nakshatra</option>
+                        {NAKSHATRAS.map((n) => (
+                          <option key={n} value={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700" htmlFor="fm-rashi">Janma Raasi (Birth Zodiac Sign)</label>
+                      <select
+                        id="fm-rashi"
+                        className="sacred-input mt-1"
+                        value={formData.birth_rashi}
+                        onChange={(e) => setFormData({ ...formData, birth_rashi: e.target.value })}
+                      >
+                        <option value="">Select Raasi</option>
+                        {RAASIS.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700" htmlFor="fm-pada">Janma Pada (1–4)</label>
+                      <select
+                        id="fm-pada"
+                        className="sacred-input mt-1"
+                        value={formData.birth_pada}
+                        onChange={(e) => setFormData({ ...formData, birth_pada: e.target.value })}
+                      >
+                        <option value="">Select Pada</option>
+                        {PADAS.map((p) => (
+                          <option key={p} value={p}>
+                            {p}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700" htmlFor="fm-birth-city">Birth City</label>
+                      <input
+                        id="fm-birth-city"
+                        type="text"
+                        className="sacred-input mt-1"
+                        value={formData.birth_city}
+                        onChange={(e) => setFormData({ ...formData, birth_city: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700" htmlFor="fm-birth-state">Birth State</label>
+                      <input
+                        id="fm-birth-state"
+                        type="text"
+                        className="sacred-input mt-1"
+                        value={formData.birth_state}
+                        onChange={(e) => setFormData({ ...formData, birth_state: e.target.value })}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700" htmlFor="fm-birth-country">Birth Country</label>
+                      <input
+                        id="fm-birth-country"
+                        type="text"
+                        className="sacred-input mt-1"
+                        value={formData.birth_country}
+                        onChange={(e) => setFormData({ ...formData, birth_country: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Married & Deceased */}
@@ -699,7 +780,7 @@ export default function FamilyPage() {
                         </label>
                         <input
                           type="date"
-                          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
+                          className="sacred-input mt-1"
                           value={formData.date_of_death}
                           max={new Date().toISOString().split('T')[0]}
                           onChange={(e) => setFormData({ ...formData, date_of_death: e.target.value })}
@@ -712,7 +793,7 @@ export default function FamilyPage() {
                         </label>
                         <input
                           type="time"
-                          className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
+                          className="sacred-input mt-1"
                           value={formData.time_of_death}
                           onChange={(e) => setFormData({ ...formData, time_of_death: e.target.value })}
                         />
@@ -866,10 +947,12 @@ export default function FamilyPage() {
                         </span>
                       )}
                     </div>
-                    <p className="text-stone-600 text-sm">{member.relation} • {member.gender}</p>
+                    <p className="text-stone-600 text-sm">{relationInfo(member.relation).en}</p>
                     {member.date_of_birth && (
                       <p className="text-sm text-stone-500">
-                        Born: {new Date(member.date_of_birth).toLocaleDateString()} in {member.birth_city}, {member.birth_state}
+                        Born: {new Date(member.date_of_birth).toLocaleDateString()}
+                        {[member.birth_city, member.birth_state].some((p) => p && p !== '—') &&
+                          ` in ${[member.birth_city, member.birth_state].filter((p) => p && p !== '—').join(', ')}`}
                       </p>
                     )}
                     {member.is_deceased && (
