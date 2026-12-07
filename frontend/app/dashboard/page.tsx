@@ -56,6 +56,11 @@ interface TodayPanchang {
   durmuhurta?: {
     durmuhurta_windows?: string[]
     rahu_kala_window?: string
+    sunrise?: string
+    sunset?: string
+    /** 'sunrise': worked out from the place's real sunrise; 'approximate': no place known */
+    timing_basis?: 'sunrise' | 'approximate'
+    place?: string
   }
 }
 
@@ -323,6 +328,21 @@ export default function DashboardPage() {
                     </div>
                   )}
                 </dl>
+                {p.durmuhurta?.timing_basis === 'sunrise' && p.durmuhurta.sunrise && p.durmuhurta.sunset && (
+                  <p className="mt-3 text-sm text-stone-600">
+                    For {p.durmuhurta.place || 'your place'}: sunrise {to12h(p.durmuhurta.sunrise)}, sunset{' '}
+                    {to12h(p.durmuhurta.sunset)}.
+                  </p>
+                )}
+                {p.durmuhurta?.timing_basis === 'approximate' && (
+                  <p className="mt-3 text-sm text-stone-600">
+                    These times are approximate.{' '}
+                    <Link href="/profile?edit=1" className="gold-link">
+                      Add your city
+                    </Link>{' '}
+                    to see them for your own sunrise.
+                  </p>
+                )}
                 <p className="mt-4 text-xs text-stone-500">This is guidance, not a guarantee.</p>
               </>
             )}
