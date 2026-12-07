@@ -75,6 +75,9 @@ function renderLineWithNameHighlights(line: string, names: string[]): ReactNode 
   return <>{parts}</>
 }
 
+// Audio files are served by the API server
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+
 // Same look as the site's other inputs: 44px high, clear border, gold focus ring
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const placeSelectStyles: StylesConfig<any, false> = {
@@ -176,7 +179,16 @@ const POOJA_PAGE_LABELS: Record<string, Record<string, string>> = {
   pause: { en: 'Pause', te: 'విరామం' },
   rewind: { en: 'Rewind', te: 'వెనుకకు' },
   forward: { en: 'Forward', te: 'ముందుకు' },
-  audioUnavailable: { en: 'Audio generation in progress or unavailable. Visual playback only.', te: 'ఆడియో రూపొందణ ప్రగతిలో లేదా అందుబాటులో లేదు. విజువల్ ప్లేబ్యాక్ మాత్రమే.' },
+  audioPreparing: {
+    en: 'Preparing the audio. You can start reading meanwhile.',
+    hi: 'आवाज़ तैयार हो रही है। तब तक आप पढ़ना शुरू कर सकते हैं।',
+    te: 'ఆడియో సిద్ధమవుతోంది. ఈలోగా మీరు చదవడం ప్రారంభించవచ్చు.',
+  },
+  audioUnavailable: {
+    en: 'Audio is not available right now. Press Play to read along line by line.',
+    hi: 'अभी आवाज़ उपलब्ध नहीं है। पंक्ति-दर-पंक्ति पढ़ने के लिए Play दबाएँ।',
+    te: 'ప్రస్తుతం ఆడియో అందుబాటులో లేదు. వరుసగా చదవడానికి Play నొక్కండి.',
+  },
   profileIncompleteBadge: { en: 'Add gotra and nakshatra (or rashi) in your profile for the best experience', te: 'మంచి అనుభవానికి ప్రొఫైల్‌లో గోత్రం మరియు నక్షత్రం (లేదా రాశి) జోడించండి' },
   gotraNakshatraSection: { en: 'Gotra & birth star', te: 'గోత్ర & నక్షత్ర నిర్ధారణ' },
   editRitualDetails: { en: 'Edit for today', te: 'ఈ రోజు కోసం మార్చు' },
@@ -348,6 +360,10 @@ export function PoojaPageContent({
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentLine, setCurrentLine] = useState(0)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  // The text comes back in 1-2 s; the audio takes 10-20 s more and is made separately
+  const [audioState, setAudioState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
+  // Bumped on every new Start or language change, so a late answer for an older sankalpam is ignored
+  const generationIdRef = useRef(0)
   const [playbackCurrentTime, setPlaybackCurrentTime] = useState(0)
   const [playbackDuration, setPlaybackDuration] = useState(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -492,6 +508,10 @@ export function PoojaPageContent({
   useEffect(() => {
     // Wait for the profile, so the list is fetched once, in the profile's language
     if (!authLoading && user && profileChecked) {
+      generationIdRef.current++
+      stopVisualPlayback()
+      setSankalpamLoading(false)
+      setAudioState('idle')
       if (sankalpamLanguageCode) {
         fetchPoojas(sankalpamLanguageCode)
         setSelectedPooja(null)
@@ -772,7 +792,8 @@ export function PoojaPageContent({
     })
   }
 
-  const generateSankalpam = async (sessionId: number) => {
+  const generateSankalpam = async (sessionId: number, genId: number) => {
+    let textReady = false
     try {
       setSankalpamLoading(true)
 
@@ -786,9 +807,6 @@ export function PoojaPageContent({
         setSankalpamLoading(false)
         return
       }
-
-      // Ensure session exists (will raise if not found)
-      await api.get(`/api/pooja/session/${sessionId}`)
 
       // Generate sankalpam for this session, location, and selected language
       // Send browser timezone so Panchang (tithi, nakshatra, yoga, karana) is correct for user's location
@@ -808,35 +826,77 @@ export function PoojaPageContent({
           showGotraNakEdit && gotraOverride.trim() ? gotraOverride.trim() : undefined,
         override_birth_nakshatra:
           showGotraNakEdit && nakshatraOverride.trim() ? nakshatraOverride.trim() : undefined,
+        // Show the text at once; the audio is asked for below
+        with_audio: false,
       })
+      if (genId !== generationIdRef.current) return
 
       const sankalpamData: SankalpamData = response.data
       setSankalpam(sankalpamData)
+      textReady = true
 
+      // An older server makes the audio together with the text: use it as it is
       if (sankalpamData.sankalpam_audio_url) {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-        setAudioUrl(`${baseUrl}${sankalpamData.sankalpam_audio_url}`)
+        setAudioUrl(`${API_BASE_URL}${sankalpamData.sankalpam_audio_url}`)
+        setAudioState('ready')
+        textReady = false
       } else {
         setAudioUrl(null)
       }
     } catch (error: any) {
+      if (genId !== generationIdRef.current) return
       console.error('Error generating sankalpam:', error)
       toast.error(error.response?.data?.detail || 'Failed to generate sankalpam')
       setSankalpam(null)
       setAudioUrl(null)
     } finally {
-      setSankalpamLoading(false)
-      setIsPlaying(false)
-      setCurrentLine(0)
-      setPlaybackCurrentTime(0)
-      setPlaybackDuration(0)
+      if (genId === generationIdRef.current) {
+        setSankalpamLoading(false)
+        setIsPlaying(false)
+        setCurrentLine(0)
+        setPlaybackCurrentTime(0)
+        setPlaybackDuration(0)
+      }
+    }
+    if (textReady) void loadAudio(sessionId, genId)
+  }
+
+  // Ask the server to make the audio for a sankalpam whose text is already on screen
+  const loadAudio = async (sessionId: number, genId: number) => {
+    setAudioState('loading')
+    try {
+      const response = await api.post(`/api/sankalpam/session/${sessionId}/audio`, {
+        language_code: sankalpamLanguageCode || undefined,
+      })
+      if (genId !== generationIdRef.current) return
+      const url = response.data?.sankalpam_audio_url
+      if (url) {
+        setAudioUrl(`${API_BASE_URL}${url}`)
+        setAudioState('ready')
+      } else {
+        setAudioState('failed')
+      }
+    } catch (error) {
+      if (genId !== generationIdRef.current) return
+      console.error('Error making sankalpam audio:', error)
+      setAudioState('failed')
+    }
+  }
+
+  const stopVisualPlayback = () => {
+    if (visualIntervalRef.current) {
+      clearInterval(visualIntervalRef.current)
+      visualIntervalRef.current = null
     }
   }
 
   const handleSelectPooja = async (pooja: Pooja) => {
+    const genId = ++generationIdRef.current
+    stopVisualPlayback()
     setSelectedPooja(pooja)
     setSankalpam(null)
     setAudioUrl(null)
+    setAudioState('idle')
     setIsPlaying(false)
     setCurrentLine(0)
     setPlaybackCurrentTime(0)
@@ -853,6 +913,8 @@ export function PoojaPageContent({
         return
       }
 
+      // Busy from the first click, so a second click does not start a second session
+      setSankalpamLoading(true)
       const response = await api.post('/api/pooja/session', {
         pooja_id: pooja.id,
         location_city: city,
@@ -862,8 +924,11 @@ export function PoojaPageContent({
         longitude: location.longitude || null,
       })
 
-      await generateSankalpam(response.data.id)
+      if (genId !== generationIdRef.current) return
+      await generateSankalpam(response.data.id, genId)
     } catch (error: any) {
+      if (genId !== generationIdRef.current) return
+      setSankalpamLoading(false)
       toast.error(error.response?.data?.detail || 'Failed to start pooja session')
     }
   }
@@ -1501,7 +1566,7 @@ export function PoojaPageContent({
                     <button
                       type="button"
                       onClick={handleRewind}
-                      disabled={!sankalpam}
+                      disabled={!sankalpam || audioState === 'loading'}
                       className="p-3 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
                       title={t('rewind', sankalpamLanguageCode)}
                     >
@@ -1525,7 +1590,7 @@ export function PoojaPageContent({
                       <button
                         type="button"
                         onClick={handlePlay}
-                        disabled={!sankalpam}
+                        disabled={!sankalpam || audioState === 'loading'}
                         className="p-4 rounded-full bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50 text-lg font-medium flex items-center gap-2"
                       >
                         <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 20 20">
@@ -1538,7 +1603,7 @@ export function PoojaPageContent({
                     <button
                       type="button"
                       onClick={handleForward}
-                      disabled={!sankalpam}
+                      disabled={!sankalpam || audioState === 'loading'}
                       className="p-3 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
                       title={t('forward', sankalpamLanguageCode)}
                     >
@@ -1548,11 +1613,15 @@ export function PoojaPageContent({
                     </button>
                   </div>
 
-                  {!audioUrl && (
-                    <p className="text-sm text-gray-500 mt-2 text-center">
-                      {t('audioUnavailable', sankalpamLanguageCode)}
-                    </p>
-                  )}
+                  <p role="status" className="mt-3 flex min-h-[1.5rem] items-center justify-center gap-2 text-center text-sm text-stone-600">
+                    {audioState === 'loading' && (
+                      <>
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-gold-600" aria-hidden="true" />
+                        {t('audioPreparing', sankalpamLanguageCode)}
+                      </>
+                    )}
+                    {audioState === 'failed' && t('audioUnavailable', sankalpamLanguageCode)}
+                  </p>
                 </div>
 
                 <div className="bg-amber-50 rounded-lg p-6 min-h-[300px] max-h-[600px] overflow-y-auto">
