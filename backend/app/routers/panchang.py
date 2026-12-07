@@ -357,7 +357,8 @@ async def get_today_panchang(
         language="en",
     )
     if not panchang:
-        panchang = _fallback_panchang_for_today(now)
+        # `now` already holds the clock time at the place (UTC + offset), so pass it without tzinfo
+        panchang = _fallback_panchang_for_today(now.replace(tzinfo=None), timezone_offset, lat, lon)
 
     weekday           = now.strftime("%A")
     tithi             = panchang.get("tithi", "")
