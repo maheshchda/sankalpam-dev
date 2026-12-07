@@ -310,7 +310,7 @@ export default function VerifyPage() {
           ) : !user.phone ? (
             <p className="mt-3 text-stone-700">
               Please add your phone number first.{' '}
-              <Link href="/profile" className="gold-link underline">
+              <Link href="/profile?edit=1" className="gold-link underline">
                 Open profile
               </Link>
             </p>
@@ -363,7 +363,7 @@ export default function VerifyPage() {
                 </button>
                 <p className="mt-3 text-sm text-stone-600">
                   Wrong number?{' '}
-                  <Link href="/profile" className="gold-link underline">
+                  <Link href="/profile?edit=1" className="gold-link underline">
                     Change it in your profile
                   </Link>
                 </p>

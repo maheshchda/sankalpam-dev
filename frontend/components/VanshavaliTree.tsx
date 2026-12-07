@@ -335,7 +335,7 @@ function DetailsDialog({
           <Row label="Pada" value={self.birth_pada} />
           <Row label="Your ID" value={self.unique_id} />
         </dl>
-        <Link href="/profile" className="outline-btn mt-5 w-full">
+        <Link href="/profile?edit=1" className="outline-btn mt-5 w-full">
           Edit in your profile
         </Link>
       </>

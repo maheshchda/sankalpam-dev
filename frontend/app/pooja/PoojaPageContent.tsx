@@ -1476,7 +1476,7 @@ export function PoojaPageContent({
                 {!isSankalpaProfileReady(user) && (
                   <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
                     {t('profileIncompleteBadge', L)}{' '}
-                    <Link href="/profile" className="gold-link">
+                    <Link href="/profile?edit=1" className="gold-link">
                       {t('openProfile', L)}
                     </Link>
                   </p>
