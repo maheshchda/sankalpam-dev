@@ -1,18 +1,11 @@
-import SiteHeader from '@/components/SiteHeader'
-import SiteFooter from '@/components/SiteFooter'
+import ComingSoonPage from '@/components/ComingSoonPage'
 
+// Content still to come (owner to provide). Until then: a plain message and ways to carry on.
 export default function AboutUsPage() {
   return (
-    <div className="page-bg flex flex-col">
-      <SiteHeader />
-      <main className="flex-1 flex items-center justify-center px-4 py-16">
-        <div className="sacred-card max-w-3xl w-full p-10 text-center">
-          <h1 className="font-cinzel text-3xl font-bold text-sacred-800">About Us</h1>
-          <div className="gold-divider mx-auto max-w-xs my-4" />
-          <p className="text-stone-600">Placeholder page. You can add your About Us content here.</p>
-        </div>
-      </main>
-      <SiteFooter />
-    </div>
+    <ComingSoonPage
+      title="About Us"
+      message="This page about who runs Pooja Sankalpam, and why, is being written. It will be here soon."
+    />
   )
 }
