@@ -343,6 +343,7 @@ export default function PanchangTicker({ visible = true, locationToggleSlotRef, 
             display: inline-flex;
             white-space: nowrap;
             animation: ticker-scroll 60s linear infinite;
+            will-change: transform;
           }
           .ticker-track.paused { animation-play-state: paused; }
         `}</style>
@@ -521,6 +522,7 @@ export default function PanchangTicker({ visible = true, locationToggleSlotRef, 
           display: inline-flex;
           white-space: nowrap;
           animation: ticker-scroll 60s linear infinite;
+            will-change: transform;
         }
         .ticker-track.paused { animation-play-state: paused; }
       `}</style>

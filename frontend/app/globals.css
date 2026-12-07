@@ -70,7 +70,7 @@ body {
 
   /* Main action. Solid gold with dark text: about 8.6:1 contrast. */
   .gold-btn {
-    @apply rounded-[10px] px-5 py-2.5 sm:px-6 sm:py-3 min-h-[44px] sm:min-h-[48px] font-bold touch-manipulation inline-flex items-center justify-center gap-2 transition-colors duration-200
+    @apply rounded-[10px] px-5 py-2.5 sm:px-6 sm:py-3 min-h-[44px] sm:min-h-[48px] font-bold touch-manipulation inline-flex items-center justify-center gap-2 transition duration-200 ease-out
       bg-gold-500 text-sacred-900 shadow-sm hover:bg-gold-400 disabled:hover:bg-gold-500
       focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-600 focus-visible:ring-offset-2
       disabled:opacity-60 disabled:cursor-not-allowed;
@@ -78,7 +78,7 @@ body {
 
   /* Other actions. White with a maroon border. */
   .outline-btn {
-    @apply rounded-[10px] px-5 py-2.5 sm:px-6 sm:py-3 min-h-[44px] sm:min-h-[48px] font-semibold touch-manipulation inline-flex items-center justify-center gap-2 transition-colors duration-200
+    @apply rounded-[10px] px-5 py-2.5 sm:px-6 sm:py-3 min-h-[44px] sm:min-h-[48px] font-semibold touch-manipulation inline-flex items-center justify-center gap-2 transition duration-200 ease-out
       bg-white text-sacred-700 border-2 border-sacred-500/60 hover:bg-cream-200 disabled:hover:bg-white hover:border-sacred-500
       focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-600 focus-visible:ring-offset-2
       disabled:opacity-60 disabled:cursor-not-allowed;
@@ -86,7 +86,7 @@ body {
 
   /* Strong action on light backgrounds. Solid maroon. */
   .sacred-btn {
-    @apply rounded-[10px] px-5 py-2.5 min-h-[44px] font-semibold touch-manipulation inline-flex items-center justify-center gap-2 transition-colors duration-200
+    @apply rounded-[10px] px-5 py-2.5 min-h-[44px] font-semibold touch-manipulation inline-flex items-center justify-center gap-2 transition duration-200 ease-out
       bg-sacred-700 hover:bg-sacred-600 text-cream-100
       focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2
       disabled:opacity-60 disabled:cursor-not-allowed;
@@ -218,5 +218,56 @@ body {
   /* Admin sidebar link */
   .admin-nav-item {
     @apply text-cream-200 hover:bg-sacred-700 hover:text-cream-50 transition-colors;
+  }
+}
+
+/* ── Motion: one calm style across the site ───────────────────────────
+   Short (about 0.4 s), eases out, moves only a few pixels. Nothing bounces,
+   zooms or spins for show. People who ask their phone for less motion get none. */
+:root {
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A page fades in gently when it opens: the block right after the header */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+.sacred-header + * {
+  animation: page-enter 0.42s var(--ease-out-soft) both;
+}
+
+/* Toast messages: fade and rise a little, instead of the default bounce */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-6px); }
+}
+.toast-in  { animation: toast-in 0.32s var(--ease-out-soft) both; }
+.toast-out { animation: toast-out 0.22s ease-in both; }
+
+/* Buttons sink a hair when pressed, so a tap feels answered */
+.gold-btn:not(:disabled):active,
+.outline-btn:not(:disabled):active,
+.sacred-btn:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sacred-header + *,
+  .toast-in,
+  .toast-out {
+    animation-duration: 0.01ms !important;
+  }
+  .gold-btn:active,
+  .outline-btn:active,
+  .sacred-btn:active {
+    transform: none;
+  }
+  html {
+    scroll-behavior: auto;
   }
 }
