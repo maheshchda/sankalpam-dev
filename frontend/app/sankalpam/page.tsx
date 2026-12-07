@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import SankalpamLines from '@/components/SankalpamLines'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { isIdList, isString, readDraft, saveDraft } from '@/lib/formDraft'
@@ -545,7 +545,10 @@ export default function SankalpamPage() {
       setTimeout(() => {
         const playbackSection = document.getElementById('sankalpam-playback')
         if (playbackSection) {
-          playbackSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          playbackSection.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'start',
+          })
         }
       }, 100)
 
@@ -670,7 +673,10 @@ export default function SankalpamPage() {
         setTimeout(() => {
           const playbackSection = document.getElementById('sankalpam-playback')
           if (playbackSection) {
-            playbackSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            playbackSection.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'start',
+          })
           }
         }, 100)
       }
@@ -1105,32 +1111,11 @@ export default function SankalpamPage() {
               </div>
             </div>
 
-            <div className="bg-amber-50/50 rounded-lg p-6 min-h-[300px] max-h-[600px] overflow-y-auto border border-amber-100">
-              <AnimatePresence mode="wait">
-                {generatedSankalpam.text
-                  .split('\n')
-                  .filter((line) => line.trim())
-                  .map((line, index) => (
-                    <motion.div
-                      key={index}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{
-                        opacity: currentLine === index ? 1 : 0.5,
-                        y: 0,
-                        scale: currentLine === index ? 1.02 : 1,
-                      }}
-                      transition={{ duration: 0.3 }}
-                      className={`mb-3 text-lg ${
-                        currentLine === index
-                          ? 'text-amber-950 font-semibold bg-amber-100 border border-amber-200 p-3 rounded-lg'
-                          : 'text-stone-600'
-                      }`}
-                    >
-                      {line}
-                    </motion.div>
-                  ))}
-              </AnimatePresence>
-            </div>
+            <SankalpamLines
+              lines={generatedSankalpam.text.split('\n').filter((line) => line.trim())}
+              currentLine={currentLine}
+              isPlaying={isPlaying}
+            />
 
             <div className="mt-6 text-center">
               <button

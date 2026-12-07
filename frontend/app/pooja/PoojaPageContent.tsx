@@ -10,7 +10,7 @@ import { toast } from 'react-toastify'
 import Link from 'next/link'
 import SiteHeader from '@/components/SiteHeader'
 import { getPoojaSlug, poojaSlugMatchesFilter } from '@/lib/poojaSlugs'
-import { motion, AnimatePresence } from 'framer-motion'
+import SankalpamLines from '@/components/SankalpamLines'
 import Select, { type StylesConfig } from 'react-select'
 import { Check, Globe, Loader2, LocateFixed, MapPin, ShieldCheck } from 'lucide-react'
 import { Country, State, City } from 'country-state-city'
@@ -1783,32 +1783,12 @@ export function PoojaPageContent({
                   </p>
                 </div>
 
-                <div className="bg-amber-50 rounded-lg p-6 min-h-[300px] max-h-[600px] overflow-y-auto">
-                  <AnimatePresence mode="wait">
-                    {sankalpam.sankalpam_text
-                      .split('\n')
-                      .filter(line => line.trim())
-                      .map((line, index) => (
-                        <motion.div
-                          key={index}
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{
-                            opacity: currentLine === index ? 1 : 0.5,
-                            y: 0,
-                            scale: currentLine === index ? 1.05 : 1,
-                          }}
-                          transition={{ duration: 0.5 }}
-                          className={`mb-3 text-lg ${
-                            currentLine === index
-                              ? 'text-amber-900 font-semibold bg-amber-200 p-2 rounded'
-                              : 'text-gray-700'
-                          }`}
-                        >
-                          {renderLineWithNameHighlights(line, sankalpam.highlight_names || [])}
-                        </motion.div>
-                      ))}
-                  </AnimatePresence>
-                </div>
+                <SankalpamLines
+                  lines={sankalpam.sankalpam_text.split('\n').filter((line) => line.trim())}
+                  currentLine={currentLine}
+                  isPlaying={isPlaying}
+                  renderLine={(line) => renderLineWithNameHighlights(line, sankalpam.highlight_names || [])}
+                />
               </>
             )}
           </section>

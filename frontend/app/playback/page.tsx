@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
-import { motion, AnimatePresence } from 'framer-motion'
+import SankalpamLines from '@/components/SankalpamLines'
 import Link from 'next/link'
 import SiteHeader from '@/components/SiteHeader'
 
@@ -185,25 +185,7 @@ export default function PlaybackPage() {
             {!audioUrl && <p className="text-sm text-stone-500 mt-2">Audio generation in progress... Visual playback available</p>}
           </div>
 
-          <div className="bg-cream-200 rounded-lg p-6 min-h-[400px]">
-            <AnimatePresence mode="wait">
-              {lines.map((line, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: currentLine === index ? 1 : 0.5, y: 0, scale: currentLine === index ? 1.05 : 1 }}
-                  transition={{ duration: 0.5 }}
-                  className={`mb-4 text-lg ${
-                    currentLine === index
-                      ? 'text-sacred-800 font-semibold bg-gold-500/20 border border-gold-500/30 p-2 rounded'
-                      : 'text-stone-600'
-                  }`}
-                >
-                  {line}
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
+          <SankalpamLines lines={lines} currentLine={currentLine} isPlaying={isPlaying} />
 
           <div className="mt-6 text-center">
             <button onClick={() => router.push('/pooja')} className="px-4 py-2 bg-cream-200 text-stone-700 rounded-md hover:bg-cream-300 border border-cream-300">
