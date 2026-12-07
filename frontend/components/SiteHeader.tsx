@@ -17,6 +17,7 @@ export type HeaderLabels = {
   poojas: string
   schedule: string
   family: string
+  familyTree: string
   profile: string
   about: string
   login: string
@@ -31,6 +32,7 @@ const DEFAULT_LABELS: HeaderLabels = {
   poojas: 'Pooja Calendar',
   schedule: 'Schedule Pooja',
   family: 'Family',
+  familyTree: 'Family Tree',
   profile: 'Profile',
   about: 'About Sankalpam',
   login: 'Login',
@@ -63,6 +65,7 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
         { href: '/pooja-calendar', label: L.poojas },
         { href: '/schedule-pooja', label: L.schedule },
         { href: '/family', label: L.family },
+        { href: '/family-tree', label: L.familyTree },
         { href: '/profile', label: L.profile },
       ]
     : [
