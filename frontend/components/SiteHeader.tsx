@@ -20,6 +20,8 @@ export type HeaderLabels = {
   schedule: string
   family: string
   familyTree: string
+  mantras: string
+  japMala: string
   profile: string
   yourProfile: string
   settings: string
@@ -38,6 +40,8 @@ const DEFAULT_LABELS: HeaderLabels = {
   schedule: 'Schedule Pooja',
   family: 'Family',
   familyTree: 'Family Tree',
+  mantras: 'Mantras',
+  japMala: 'Jap Mala',
   profile: 'Profile',
   yourProfile: 'Your profile',
   settings: 'Settings',
@@ -108,12 +112,16 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
         { href: '/schedule-pooja', label: L.schedule },
         { href: '/family', label: L.family },
         { href: '/family-tree', label: L.familyTree },
+        { href: '/mantras', label: L.mantras },
+        { href: '/mala', label: L.japMala },
       ]
     : [
         // "About Sankalpam" and "Invitations" stay out of the menu while those pages only say "Coming soon"
         // (both are still linked from the footer). Add them back here when they have content.
         { href: '/', label: L.home },
         { href: '/pooja-calendar', label: L.poojas },
+        { href: '/mantras', label: L.mantras },
+        { href: '/mala', label: L.japMala },
       ]
 
   const isActive = (href: string) =>
@@ -207,7 +215,8 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
                   >
                     {initials || <UserRound className="h-5 w-5" />}
                   </span>
-                  <span className="hidden lg:inline max-w-[9rem] truncate text-[15px] font-medium text-cream-100">
+                  {/* The name shows from 1280px; at 1024px the seven menu links need the room */}
+                  <span className="hidden xl:inline max-w-[9rem] truncate text-[15px] font-medium text-cream-100">
                     {user.first_name || user.username}
                   </span>
                   <ChevronDown

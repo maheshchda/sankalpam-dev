@@ -9,9 +9,11 @@ import {
   CalendarPlus,
   CheckCircle2,
   ChevronRight,
+  CircleDotDashed,
   Clock,
   Flame,
   Network,
+  ScrollText,
   ShieldCheck,
   UserPlus,
   UserRound,
@@ -84,6 +86,8 @@ function windowTo12h(w?: string): string {
 const TILES = [
   { href: '/pooja', icon: Flame, title: 'Do a Pooja', text: 'Step by step, in your language' },
   { href: '/sankalpam?autoGenerate=1', icon: AudioLines, title: 'Hear your Sankalpam', text: "Read and listen, with today's details" },
+  { href: '/mala', icon: CircleDotDashed, title: 'Jap Mala', text: 'Count your jaap, bead by bead' },
+  { href: '/mantras', icon: ScrollText, title: 'Mantras', text: 'Words, meaning, when to chant' },
   { href: '/pooja-calendar', icon: CalendarDays, title: 'Pooja Calendar', text: 'Poojas for each day' },
   { href: '/schedule-pooja', icon: CalendarPlus, title: 'Schedule a Pooja', text: 'Pick a date, invite family' },
   { href: '/family-tree', icon: Network, title: 'Family Tree', text: 'Your family across generations' },
@@ -257,7 +261,7 @@ export default function DashboardPage() {
             <h2 id="actions-title" className="font-display text-2xl font-semibold text-sacred-800">
               What would you like to do?
             </h2>
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
               {TILES.map(({ href, icon: Icon, title, text }) => (
                 <Link
                   key={href}
