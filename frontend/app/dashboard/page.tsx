@@ -73,7 +73,7 @@ export default function DashboardPage() {
           <div className="sacred-card p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="font-cinzel text-xl font-bold text-sacred-700">Family Members</h2>
-              <Link href="/family" className="btn-glossy btn-glossy-green text-sm">Manage</Link>
+              <Link href="/family" className="outline-btn sm:min-h-[44px] sm:py-2 text-sm">Manage</Link>
             </div>
             {familyMembers.length === 0 ? (
               <p className="text-stone-500">No family members added yet.</p>
@@ -92,16 +92,16 @@ export default function DashboardPage() {
           <div className="sacred-card p-6">
             <h2 className="font-cinzel text-xl font-bold text-sacred-700 mb-4">Quick Actions</h2>
             <div className="space-y-3">
-              <Link href="/family" className="btn-glossy btn-glossy-green block text-center">
+              <Link href="/family" className="outline-btn w-full">
                 Add Family Member
               </Link>
-              <Link href="/schedule-pooja" className="btn-glossy btn-glossy-orange block text-center">
+              <Link href="/schedule-pooja" className="gold-btn w-full">
                 🪔 Schedule a Pooja
               </Link>
-              <Link href="/pooja-calendar" className="btn-glossy btn-glossy-blue block text-center">
+              <Link href="/pooja-calendar" className="outline-btn w-full">
                 Pooja Calendar
               </Link>
-              <Link href="/sankalpam?autoGenerate=1" className="btn-glossy btn-glossy-purple block text-center">
+              <Link href="/sankalpam?autoGenerate=1" className="outline-btn w-full">
                 Generic Sankalpam
               </Link>
             </div>
