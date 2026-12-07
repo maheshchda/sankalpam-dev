@@ -6,6 +6,7 @@ import { Providers } from './providers'
 import ToastProvider from '../components/ToastProvider'
 import ExtensionCompatibility from '../components/ExtensionCompatibility'
 import PanchangTickerShell from '../components/PanchangTickerShell'
+import { TEXT_SIZE_BOOT_SCRIPT } from '../lib/textSize'
 
 // Body text: Inter. Headings and the logo: Playfair Display (a calm, classic serif).
 // Hindi and Telugu letters come from Noto; those files load only on pages that show those letters.
@@ -47,7 +48,12 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: the text-size script below may set data-text-size on <html> before React loads
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Apply the saved text size (Settings) before the first paint */}
+        <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT_SCRIPT }} />
+      </head>
       <body
         className={`${inter.variable} ${playfair.variable} ${notoDevanagari.variable} ${notoTelugu.variable} font-sans`}
       >

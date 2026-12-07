@@ -20,6 +20,14 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Text size from Settings (lib/textSize.ts). Tailwind sizes are in rem, so the whole page grows. */
+html[data-text-size='large'] {
+  font-size: 112.5%;
+}
+html[data-text-size='xlarge'] {
+  font-size: 125%;
+}
+
 body {
   background-color: var(--cream-100);
   color: #2d1f10;
