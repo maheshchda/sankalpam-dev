@@ -47,7 +47,7 @@ _ISO_TO_SCHEME = {
 
 # (dweepa HK, varsha HK) — locative, matches frontend CONTINENT_WISE_DWEEPA_VARSHA_SOURCE
 _DWEEPA_VARSHA_HK: dict[ContinentDweepaKey, Tuple[str, str]] = {
-    ContinentDweepaKey.ASIA_INDIA: ("jambudvIpe", "bhAratavarSe bhAratakhaNDe"),
+    ContinentDweepaKey.ASIA_INDIA: ("jambUdvIpe", "bharatavarSe bharatakhaNDe meroH dakSiNa digbhAge"),
     ContinentDweepaKey.NORTH_AMERICA: ("puSkaradvIpe", "ramyakavarSe"),
     ContinentDweepaKey.SOUTH_AMERICA: ("plakSadvIpe", "kuSavarSe"),
     ContinentDweepaKey.AFRICA: ("krauJcadvIpe", "rAmaNakavarSe"),

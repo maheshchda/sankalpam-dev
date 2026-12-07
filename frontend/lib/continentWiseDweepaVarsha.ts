@@ -88,8 +88,8 @@ const CONTINENT_WISE_DWEEPA_VARSHA_SOURCE: ReadonlyArray<{
   {
     continentKey: 'ASIA_INDIA',
     continentLabelEn: 'Asia / Indian subcontinent',
-    dweepaLocativeHk: 'jambudvIpe',
-    varshaLocativeHk: 'bhAratavarSe bhAratakhaNDe',
+    dweepaLocativeHk: 'jambUdvIpe',
+    varshaLocativeHk: 'bharatavarSe bharatakhaNDe meroH dakSiNa digbhAge',
   },
   {
     continentKey: 'NORTH_AMERICA',
