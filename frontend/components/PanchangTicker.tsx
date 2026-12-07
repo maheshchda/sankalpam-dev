@@ -327,7 +327,11 @@ export default function PanchangTicker({ visible = true, locationToggleSlotRef, 
       <span key="l1" className="text-slate-600 mr-4">•</span>,
       <span key="l2" className="text-slate-500 mr-4">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })}</span>,
     ]
-    const loadingAll = [...loadingNodes, ...loadingNodes]
+    // The strip is drawn twice for the endless scroll, so each copy needs its own keys (a-/b-)
+    const loadingAll = [
+      ...loadingNodes.map((n) => React.cloneElement(n, { key: `a-${n.key}` })),
+      ...loadingNodes.map((n) => React.cloneElement(n, { key: `b-${n.key}` })),
+    ]
     return (
       <>
         <style>{`
