@@ -314,8 +314,9 @@ async def get_nearby_geographical_features(
                     result["ocean"] = "Pacific Ocean"
                     # Don't set primary_feature here - let template_service handle translation
     
-    # Final fallback - only if nothing was found
-    if not result["primary_feature"]:
+    # Final fallback - only if nothing was found (a river, sea, ocean or mountain found above wins;
+    # before, India always got "Ganga" here even when the Godavari or Krishna had been found)
+    if not result["primary_feature"] and not any(result.get(k) for k in ("river", "sea", "ocean", "mountain")):
         if country and country.lower() == "india":
             result["primary_feature"] = "Ganga nadi tere"
         else:
