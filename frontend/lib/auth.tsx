@@ -4,7 +4,7 @@ import { createContext, useContext, useState, useEffect, ReactNode } from 'react
 import api from './api'
 import { clearAllDrafts } from './formDraft'
 
-interface User {
+export interface User {
   id: number
   unique_id?: string
   username: string
