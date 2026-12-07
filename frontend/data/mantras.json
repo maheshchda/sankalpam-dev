@@ -1,0 +1,300 @@
+[
+  {
+    "id": "om",
+    "deity": "om",
+    "type": "pranava",
+    "order": 1,
+    "name": {
+      "en": "Om (Pranava)",
+      "hi": "ॐ (प्रणव)"
+    },
+    "moolpath": "ॐ",
+    "transliteration": {
+      "en": "Om",
+      "hi": "ॐ",
+      "te": "ఓం"
+    },
+    "meaning": {
+      "en": "Om is the sacred sound that stands for the whole of creation and for Brahman, the one reality behind it.",
+      "hi": "ॐ वह पवित्र ध्वनि है जो पूरी सृष्टि और उसके पीछे के एक सत्य (ब्रह्म) का प्रतीक है।"
+    },
+    "when": {
+      "en": "Any time, sitting quietly. Often at the start and end of meditation or pooja.",
+      "hi": "किसी भी समय, शांत बैठकर। अक्सर ध्यान या पूजा के शुरू और अंत में।"
+    },
+    "count": [
+      11,
+      21,
+      108
+    ],
+    "source": "Mandukya Upanishad 1 (ओमित्येतदक्षरमिदं सर्वम्); Bhagavad Gita 8.13",
+    "reviewed_by": "",
+    "status": "draft",
+    "audio": {
+      "chant": "",
+      "meaning": {}
+    }
+  },
+  {
+    "id": "gayatri-mantra",
+    "deity": "savitr",
+    "type": "gayatri",
+    "order": 2,
+    "name": {
+      "en": "Gayatri Mantra",
+      "hi": "गायत्री मंत्र"
+    },
+    "moolpath": "ॐ भूर्भुवः स्वः ।\nतत्सवितुर्वरेण्यं\nभर्गो देवस्य धीमहि ।\nधियो यो नः प्रचोदयात् ॥",
+    "transliteration": {
+      "en": "Om Bhur Bhuvah Svah.\nTat Savitur Varenyam\nBhargo Devasya Dhimahi.\nDhiyo Yo Nah Prachodayat.",
+      "hi": "ॐ भूर्भुवः स्वः ।\nतत्सवितुर्वरेण्यं\nभर्गो देवस्य धीमहि ।\nधियो यो नः प्रचोदयात् ॥",
+      "te": "ఓం భూర్భువః స్వః ।\nతత్సవితుర్వరేణ్యం\nభర్గో దేవస్య ధీమహి ।\nధియో యో నః ప్రచోదయాత్ ॥"
+    },
+    "meaning": {
+      "en": "We meditate on the adorable radiance of the divine Savitr, the Sun as the source of life. May he inspire our minds.",
+      "hi": "हम सविता देव (जीवन के स्रोत सूर्य) के श्रेष्ठ तेज का ध्यान करते हैं। वे हमारी बुद्धि को प्रेरित करें।"
+    },
+    "when": {
+      "en": "At sunrise, noon and sunset (sandhya), after bathing.",
+      "hi": "सूर्योदय, दोपहर और सूर्यास्त (संध्या) के समय, स्नान के बाद।"
+    },
+    "count": [
+      10,
+      28,
+      108
+    ],
+    "note": {
+      "en": "In many families the Gayatri is chanted after upanayana, at the sandhya times. Follow your own family tradition.",
+      "hi": "कई परिवारों में गायत्री का जप उपनयन के बाद, संध्या के समय किया जाता है। अपने परिवार की परंपरा मानें।"
+    },
+    "source": "Rigveda 3.62.10 (rishi Vishvamitra); with \"ॐ भूर्भुवः स्वः\" as in Shukla Yajurveda 36.3",
+    "reviewed_by": "",
+    "status": "draft",
+    "audio": {
+      "chant": "",
+      "meaning": {}
+    }
+  },
+  {
+    "id": "mahamrityunjaya-mantra",
+    "deity": "shiva",
+    "type": "vedic-mantra",
+    "order": 3,
+    "name": {
+      "en": "Mahamrityunjaya Mantra",
+      "hi": "महामृत्युंजय मंत्र"
+    },
+    "moolpath": "ॐ त्र्यम्बकं यजामहे\nसुगन्धिं पुष्टिवर्धनम् ।\nउर्वारुकमिव बन्धनान्\nमृत्योर्मुक्षीय माऽमृतात् ॥",
+    "transliteration": {
+      "en": "Om Tryambakam Yajamahe\nSugandhim Pushtivardhanam.\nUrvarukamiva Bandhanan\nMrityor Mukshiya Mamritat.",
+      "hi": "ॐ त्र्यम्बकं यजामहे\nसुगन्धिं पुष्टिवर्धनम् ।\nउर्वारुकमिव बन्धनान्\nमृत्योर्मुक्षीय माऽमृतात् ॥",
+      "te": "ఓం త్ర్యమ్బకం యజామహే\nసుగన్ధిం పుష్టివర్ధనమ్ ।\nఉర్వారుకమివ బన్ధనాన్\nమృత్యోర్ముక్షీయ మాఽమృతాత్ ॥"
+    },
+    "meaning": {
+      "en": "We worship the three-eyed one (Shiva), who is fragrant and nourishes all. As a ripe cucumber is freed from its vine, may he free us from the bond of death, and not from immortality.",
+      "hi": "हम तीन नेत्रों वाले शिव की पूजा करते हैं, जो सुगंधित हैं और सबका पोषण करते हैं। जैसे पकी हुई ककड़ी अपनी बेल से छूट जाती है, वैसे ही वे हमें मृत्यु के बंधन से मुक्त करें, अमरता से नहीं।"
+    },
+    "when": {
+      "en": "In the morning; many people also chant it on Mondays and in the month of Shravan.",
+      "hi": "सुबह; बहुत लोग सोमवार और श्रावण मास में भी जपते हैं।"
+    },
+    "count": [
+      11,
+      21,
+      108
+    ],
+    "source": "Rigveda 7.59.12 (rishi Vasishtha); also Shukla Yajurveda 3.60",
+    "reviewed_by": "",
+    "status": "draft",
+    "audio": {
+      "chant": "",
+      "meaning": {}
+    }
+  },
+  {
+    "id": "om-namah-shivaya",
+    "deity": "shiva",
+    "type": "panchakshari",
+    "order": 4,
+    "name": {
+      "en": "Om Namah Shivaya",
+      "hi": "ॐ नमः शिवाय"
+    },
+    "moolpath": "ॐ नमः शिवाय",
+    "transliteration": {
+      "en": "Om Namah Shivaya",
+      "hi": "ॐ नमः शिवाय",
+      "te": "ఓం నమః శివాయ"
+    },
+    "meaning": {
+      "en": "Om, salutations to Shiva, the auspicious one.",
+      "hi": "ॐ, कल्याणकारी शिव को नमस्कार।"
+    },
+    "when": {
+      "en": "Any time. Especially on Mondays, Pradosham and Maha Shivaratri.",
+      "hi": "किसी भी समय। विशेषकर सोमवार, प्रदोष और महाशिवरात्रि पर।"
+    },
+    "count": [
+      11,
+      21,
+      108
+    ],
+    "source": "Panchakshari mantra; \"नमः शिवाय\" from Sri Rudram (Krishna Yajurveda, Taittiriya Samhita 4.5.8)",
+    "reviewed_by": "",
+    "status": "draft",
+    "audio": {
+      "chant": "",
+      "meaning": {}
+    }
+  },
+  {
+    "id": "om-gam-ganapataye-namah",
+    "deity": "ganesha",
+    "type": "beej-mantra",
+    "order": 5,
+    "name": {
+      "en": "Om Gam Ganapataye Namah",
+      "hi": "ॐ गं गणपतये नमः"
+    },
+    "moolpath": "ॐ गं गणपतये नमः",
+    "transliteration": {
+      "en": "Om Gam Ganapataye Namah",
+      "hi": "ॐ गं गणपतये नमः",
+      "te": "ఓం గం గణపతయే నమః"
+    },
+    "meaning": {
+      "en": "Salutations to Lord Ganapati. 'Gam' is the seed (beej) sound of Ganesha.",
+      "hi": "हे गणपति, आपको नमस्कार है। 'गं' गणेश जी का बीज मंत्र है।"
+    },
+    "when": {
+      "en": "In the morning after bathing, or before starting any auspicious work.",
+      "hi": "सुबह स्नान के बाद, या किसी भी शुभ कार्य को शुरू करने से पहले।"
+    },
+    "count": [
+      11,
+      21,
+      108
+    ],
+    "source": "The beej \"गं\" as given in the Ganapati Atharvashirsha; mantra as used in Ganapati worship (pandit ji to confirm)",
+    "reviewed_by": "",
+    "status": "draft",
+    "audio": {
+      "chant": "",
+      "meaning": {}
+    }
+  },
+  {
+    "id": "om-namo-narayanaya",
+    "deity": "vishnu",
+    "type": "ashtakshari",
+    "order": 6,
+    "name": {
+      "en": "Om Namo Narayanaya",
+      "hi": "ॐ नमो नारायणाय"
+    },
+    "moolpath": "ॐ नमो नारायणाय",
+    "transliteration": {
+      "en": "Om Namo Narayanaya",
+      "hi": "ॐ नमो नारायणाय",
+      "te": "ఓం నమో నారాయణాయ"
+    },
+    "meaning": {
+      "en": "Om, salutations to Narayana (Vishnu), the refuge of all beings.",
+      "hi": "ॐ, सब प्राणियों के आश्रय नारायण (विष्णु) को नमस्कार।"
+    },
+    "when": {
+      "en": "Any time. Especially on Ekadashi.",
+      "hi": "किसी भी समय। विशेषकर एकादशी पर।"
+    },
+    "count": [
+      11,
+      21,
+      108
+    ],
+    "note": {
+      "en": "In the Sri Vaishnava tradition this is the Tirumantram.",
+      "hi": "श्री वैष्णव परंपरा में इसे तिरुमंत्र कहते हैं।"
+    },
+    "source": "Ashtakshari mantra, Narayana Upanishad (Krishna Yajurveda)",
+    "reviewed_by": "",
+    "status": "draft",
+    "audio": {
+      "chant": "",
+      "meaning": {}
+    }
+  },
+  {
+    "id": "om-namo-bhagavate-vasudevaya",
+    "deity": "krishna",
+    "type": "dvadashakshari",
+    "order": 7,
+    "name": {
+      "en": "Om Namo Bhagavate Vasudevaya",
+      "hi": "ॐ नमो भगवते वासुदेवाय"
+    },
+    "moolpath": "ॐ नमो भगवते वासुदेवाय",
+    "transliteration": {
+      "en": "Om Namo Bhagavate Vasudevaya",
+      "hi": "ॐ नमो भगवते वासुदेवाय",
+      "te": "ఓం నమో భగవతే వాసుదేవాయ"
+    },
+    "meaning": {
+      "en": "Om, salutations to Bhagavan Vasudeva (Krishna).",
+      "hi": "ॐ, भगवान वासुदेव (श्रीकृष्ण) को नमस्कार।"
+    },
+    "when": {
+      "en": "Any time. Especially on Ekadashi and Janmashtami.",
+      "hi": "किसी भी समय। विशेषकर एकादशी और जन्माष्टमी पर।"
+    },
+    "count": [
+      11,
+      21,
+      108
+    ],
+    "source": "Dvadashakshari mantra; opening words of the Bhagavata Purana (1.1.1)",
+    "reviewed_by": "",
+    "status": "draft",
+    "audio": {
+      "chant": "",
+      "meaning": {}
+    }
+  },
+  {
+    "id": "hare-rama-hare-krishna",
+    "deity": "krishna",
+    "type": "maha-mantra",
+    "order": 8,
+    "name": {
+      "en": "Hare Rama Hare Krishna (Maha Mantra)",
+      "hi": "हरे राम हरे कृष्ण (महामंत्र)"
+    },
+    "moolpath": "हरे राम हरे राम\nराम राम हरे हरे ।\nहरे कृष्ण हरे कृष्ण\nकृष्ण कृष्ण हरे हरे ॥",
+    "transliteration": {
+      "en": "Hare Rama Hare Rama\nRama Rama Hare Hare.\nHare Krishna Hare Krishna\nKrishna Krishna Hare Hare.",
+      "hi": "हरे राम हरे राम\nराम राम हरे हरे ।\nहरे कृष्ण हरे कृष्ण\nकृष्ण कृष्ण हरे हरे ॥",
+      "te": "హరే రామ హరే రామ\nరామ రామ హరే హరే ।\nహరే కృష్ణ హరే కృష్ణ\nకృష్ణ కృష్ణ హరే హరే ॥"
+    },
+    "meaning": {
+      "en": "A calling of the divine names: Hare, Rama and Krishna.",
+      "hi": "भगवान के नामों (हरे, राम, कृष्ण) का स्मरण और पुकार।"
+    },
+    "when": {
+      "en": "Any time, aloud or softly.",
+      "hi": "किसी भी समय, ज़ोर से या धीरे।"
+    },
+    "count": [
+      108
+    ],
+    "note": {
+      "en": "The Upanishad gives it starting with \"Hare Rama\". Many Vaishnava traditions chant it starting with \"Hare Krishna\". Both are correct in their tradition.",
+      "hi": "उपनिषद में यह \"हरे राम\" से शुरू होता है। कई वैष्णव परंपराओं में \"हरे कृष्ण\" से शुरू करते हैं। अपनी-अपनी परंपरा में दोनों सही हैं।"
+    },
+    "source": "Kali-Santarana Upanishad",
+    "reviewed_by": "",
+    "status": "draft",
+    "audio": {
+      "chant": "",
+      "meaning": {}
+    }
+  }
+]
