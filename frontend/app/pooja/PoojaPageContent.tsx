@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 import { getPoojaSlug, poojaSlugMatchesFilter } from '@/lib/poojaSlugs'
 import { motion, AnimatePresence } from 'framer-motion'
 import Select from 'react-select'
@@ -103,7 +103,7 @@ function preferredLanguageToCode(preferred: string | undefined): string {
 const POOJA_PAGE_LABELS: Record<string, Record<string, string>> = {
   appName: { en: 'Sankalpam', te: 'సంకల్పం' },
   backToDashboard: { en: 'Back to Dashboard', te: 'డాష్‌బోర్డ్‌కు తిరిగి' },
-  goBackToCalendar: { en: 'Go Back', te: 'వెనక్కి' },
+  goBackToCalendar: { en: 'Back to Pooja Calendar', te: 'వెనక్కి' },
   logout: { en: 'Logout', te: 'లాగౌట్' },
   location: { en: 'Location', te: 'స్థానం' },
   getCurrentLocation: { en: 'Get current location', te: 'ప్రస్తుత స్థానం పొందండి' },
@@ -333,7 +333,7 @@ export function PoojaPageContent({
     setFromCalendar(fromQuery)
   }, [fromCalendarProp, searchParams])
   const effectivePoojaSlug = filterPoojaSlug ?? poojaSlugFromUrl
-  const { user, loading: authLoading, logout } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const router = useRouter()
 
   const [poojas, setPoojas] = useState<Pooja[]>([])
@@ -966,40 +966,14 @@ export function PoojaPageContent({
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100">
-      <nav className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
-            <Link href="/dashboard" className="text-2xl font-bold text-amber-600">
-              {t('appName', sankalpamLanguageCode)}
-            </Link>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-              {fromCalendar && (
-                <Link
-                  href="/pooja-calendar"
-                  className="px-3 py-2 text-sm font-medium rounded-md bg-amber-100 text-amber-900 hover:bg-amber-200 border border-amber-300"
-                >
-                  {t('goBackToCalendar', sankalpamLanguageCode)}
-                </Link>
-              )}
-              <HomeButton variant="light" />
-              <Link href="/dashboard" className="px-4 py-2 text-gray-700 hover:text-amber-600">
-                {t('backToDashboard', sankalpamLanguageCode)}
-              </Link>
-              <button
-                onClick={() => {
-                  logout()
-                  router.push('/login')
-                }}
-                className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-              >
-                {t('logout', sankalpamLanguageCode)}
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader labels={{ logout: t('logout', sankalpamLanguageCode) }} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {fromCalendar && (
+          <Link href="/pooja-calendar" className="gold-link inline-flex items-center gap-1 min-h-[44px] mb-2">
+            <span aria-hidden="true">←</span> {t('goBackToCalendar', sankalpamLanguageCode)}
+          </Link>
+        )}
         {/* Location section (similar to Generate Sankalpam page) */}
         <div className="bg-white rounded-lg shadow p-6 mb-6">
           <div className="flex justify-between items-center mb-2">

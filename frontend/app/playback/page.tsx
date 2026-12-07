@@ -7,7 +7,7 @@ import api from '@/lib/api'
 import { toast } from 'react-toastify'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 
 interface SankalpamData {
   sankalpam_text: string
@@ -153,17 +153,7 @@ export default function PlaybackPage() {
 
   return (
     <div className="page-bg">
-      <nav className="sacred-header">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:h-16 items-stretch sm:items-center gap-3 sm:gap-3 py-3 sm:py-0">
-            <Link href="/dashboard" className="font-cinzel text-xl font-bold text-gold-400 truncate">Pooja Sankalpam</Link>
-            <div className="flex flex-wrap items-center gap-2 justify-end">
-              <HomeButton />
-              <Link href="/dashboard" className="btn-glossy btn-glossy-purple">Dashboard</Link>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="sacred-card p-8">

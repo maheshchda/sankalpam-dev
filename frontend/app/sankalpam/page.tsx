@@ -6,8 +6,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
-import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 import Select from 'react-select'
 import { Country, State, City } from 'country-state-city'
 import {
@@ -48,7 +47,7 @@ function isSankalpaProfileReady(u: {
 }
 
 export default function SankalpamPage() {
-  const { user, loading: authLoading, logout } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const [wantAutoGenerate, setWantAutoGenerate] = useState(false)
   const autoGenerateStartedRef = useRef(false)
@@ -644,31 +643,7 @@ export default function SankalpamPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100">
-      <nav className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
-            <Link href="/dashboard" className="text-2xl font-bold text-amber-600">
-              {t('appName', sankalpamLanguageCode)}
-            </Link>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-              <HomeButton variant="light" />
-              <Link href="/dashboard" className="px-4 py-2 text-gray-700 hover:text-amber-600">
-                {t('backToDashboard', sankalpamLanguageCode)}
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  logout()
-                  router.push('/login')
-                }}
-                className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-              >
-                {t('logout', sankalpamLanguageCode)}
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader labels={{ logout: t('logout', sankalpamLanguageCode) }} />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-white rounded-lg shadow p-6 mb-6">

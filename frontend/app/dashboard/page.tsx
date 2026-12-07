@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 
 interface FamilyMember {
   id: number
@@ -15,7 +15,7 @@ interface FamilyMember {
 }
 
 export default function DashboardPage() {
-  const { user, loading: authLoading, logout } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([])
   const [loading, setLoading] = useState(true)
@@ -66,19 +66,7 @@ export default function DashboardPage() {
 
   return (
     <div className="page-bg">
-      <nav className="sacred-header">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:h-14 sm:h-16 items-stretch sm:items-center gap-3 sm:gap-4 py-3 sm:py-0">
-            <h1 className="font-cinzel text-lg sm:text-xl font-bold text-gold-400 truncate min-w-0 shrink">Pooja Sankalpam</h1>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 justify-end flex-shrink-0">
-              <HomeButton />
-              <Link href="/profile" className="btn-glossy btn-glossy-blue shrink-0">Profile</Link>
-              <Link href="/pooja-calendar" className="btn-glossy btn-glossy-orange shrink-0">Pooja Calendar</Link>
-              <button onClick={() => { logout(); router.push('/login') }} className="btn-glossy btn-glossy-red shrink-0">Logout</button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

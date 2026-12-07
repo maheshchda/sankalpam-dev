@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 import { getCanonicalPoojaSlug, resolveCalendarRowSlug } from '@/lib/poojaSlugs'
 
 interface CalendarRow {
@@ -193,7 +193,7 @@ function isCalendarOpenPoojaEnabled(row: CalendarRow, availability: PoojaAvailab
 }
 
 export default function PoojaCalendarPage() {
-  const { user, loading: authLoading, logout } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const [country, setCountry] = useState('India')
   const [states, setStates] = useState<string[]>([])
@@ -303,31 +303,17 @@ export default function PoojaCalendarPage() {
 
   return (
     <div className="page-bg">
-      <nav className="sacred-header">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:h-16 items-stretch sm:items-center gap-3 sm:gap-3 py-3 sm:py-0">
-            <h1 className="font-cinzel text-xl font-bold text-gold-400 truncate">{t('sankalpam', lang)}</h1>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 justify-end">
-              <HomeButton />
-              {user ? (
-                <>
-                  <span className="text-cream-300/70 text-sm hidden sm:inline">{t('welcome', lang)}<span className="text-gold-400 font-medium">{user.first_name}</span>!</span>
-                  <Link href="/dashboard" className="btn-glossy btn-glossy-purple">{t('dashboard', lang)}</Link>
-                  <Link href="/pooja" className="gold-btn" title={t('browseAllPoojas', lang)}>
-                    {t('browseAllPoojas', lang)}
-                  </Link>
-                  <button onClick={() => { logout(); router.push('/login') }} className="btn-glossy btn-glossy-red">{t('logout', lang)}</button>
-                </>
-              ) : (
-                <Link href="/login" className="gold-btn text-sm py-1.5">Login</Link>
-              )}
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader labels={{ poojas: t('pageTitle', lang), logout: t('logout', lang) }} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <h2 className="font-cinzel text-2xl font-bold text-sacred-800 mb-6">{t('pageTitle', lang)}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+          <h2 className="font-cinzel text-2xl font-bold text-sacred-800">{t('pageTitle', lang)}</h2>
+          {user && (
+            <Link href="/pooja" className="outline-btn">
+              {t('browseAllPoojas', lang)}
+            </Link>
+          )}
+        </div>
 
         <div className="sacred-card p-4 mb-6 flex flex-wrap gap-4 items-end">
           <div>

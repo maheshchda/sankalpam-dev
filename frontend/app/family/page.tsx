@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
-import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 import Select from 'react-select'
 import { Country, State, City } from 'country-state-city'
 import FamilyTree from '@/components/FamilyTree'
@@ -124,7 +123,7 @@ interface FamilyMember {
 }
 
 export default function FamilyPage() {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
   const router = useRouter()
   const [members, setMembers] = useState<FamilyMember[]>([])
   const [extendedMembers, setExtendedMembers] = useState<FamilyMember[]>([])
@@ -397,18 +396,7 @@ export default function FamilyPage() {
 
   return (
     <div className="page-bg">
-      <nav className="sacred-header">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:h-16 items-stretch sm:items-center gap-3 sm:gap-3 py-3 sm:py-0">
-            <Link href="/dashboard" className="font-cinzel text-xl font-bold text-gold-400 truncate">Pooja Sankalpam</Link>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 justify-end">
-              <HomeButton />
-              <Link href="/dashboard" className="btn-glossy btn-glossy-purple">Back to Dashboard</Link>
-              <button onClick={() => { logout(); router.push('/login') }} className="btn-glossy btn-glossy-red">Logout</button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 

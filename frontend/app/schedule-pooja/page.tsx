@@ -5,8 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
-import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 import { Country, State, City } from 'country-state-city'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -100,7 +99,7 @@ function venueOneLine(s: Schedule): string {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function SchedulePoojaPage() {
-  const { user, loading: authLoading, logout } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
@@ -510,21 +509,7 @@ export default function SchedulePoojaPage() {
   return (
     <div className="page-bg min-h-screen">
       {/* Nav */}
-      <nav className="sacred-header">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:h-14 sm:h-16 items-stretch sm:items-center gap-3 sm:gap-2 py-3 sm:py-0">
-            <Link href="/dashboard" className="font-cinzel text-lg sm:text-xl font-bold text-gold-400 truncate min-w-0">Pooja Sankalpam</Link>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 flex-shrink-0 justify-end">
-              <HomeButton />
-              <Link href="/dashboard" className="btn-glossy btn-glossy-purple">Dashboard</Link>
-              <button onClick={() => { logout(); router.push('/login') }}
-                className="btn-glossy btn-glossy-red">
-                Logout
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader />
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full min-w-0">
         {/* Header */}
