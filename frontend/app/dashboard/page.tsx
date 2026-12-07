@@ -22,6 +22,11 @@ import {
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import SiteHeader from '@/components/SiteHeader'
+import SiteFooter from '@/components/SiteFooter'
+import { Rishi, RishiInChakra } from '@/components/art/RishiArt'
+import ChakraSection from '@/components/home/ChakraSection'
+import SevaSection from '@/components/home/SevaSection'
+import StorySection from '@/components/home/StorySection'
 import { isFullyVerified } from '@/lib/verification'
 
 /**
@@ -29,6 +34,11 @@ import { isFullyVerified } from '@/lib/verification'
  * things people come to do, their family and their next poojas (owner, 7 Dec 2026:
  * "front page login ke baad acha hona chahiye, badiya interface, welcome screen").
  * Festival dates are left out for now: they come out wrong locally (ux-audit plan, bug B4).
+ *
+ * Rishi figures, chakras, seva and the Ganga story added on 7 Dec 2026 (owner: a yogi inside the
+ * circle in the banner, figures beside our things, "peace, happiness aur khushi";
+ * docs/front-page-yoga-seva-plan.md). The figures are decoration: hidden from screen readers,
+ * and left out on phones except the banner one.
  */
 
 interface FamilyMember {
@@ -170,7 +180,7 @@ export default function DashboardPage() {
           aria-labelledby="welcome-title"
           className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-sacred-800 via-sacred-700 to-sacred-600 px-6 py-8 shadow-lg ring-1 ring-gold-500/30 sm:px-10 sm:py-12"
         >
-          {/* Soft gold glow and rings, drawn with CSS/SVG only (no deity images in decoration) */}
+          {/* Soft gold glow, drawn with CSS only (no deity images in decoration) */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
@@ -179,54 +189,38 @@ export default function DashboardPage() {
                 'radial-gradient(circle at 88% 18%, rgba(240,180,41,0.35), transparent 45%), radial-gradient(circle at 10% 110%, rgba(240,180,41,0.18), transparent 40%)',
             }}
           />
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 200 200"
-            className="pointer-events-none absolute -right-16 -top-16 h-72 w-72 text-gold-400/20 sm:-right-10 sm:h-96 sm:w-96"
-          >
-            {[96, 80, 64, 48, 32].map((r) => (
-              <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="currentColor" strokeWidth="0.8" />
-            ))}
-            {Array.from({ length: 24 }).map((_, i) => {
-              const a = (i * Math.PI) / 12
-              return (
-                <line
-                  key={i}
-                  x1={100 + 32 * Math.cos(a)}
-                  y1={100 + 32 * Math.sin(a)}
-                  x2={100 + 96 * Math.cos(a)}
-                  y2={100 + 96 * Math.sin(a)}
-                  stroke="currentColor"
-                  strokeWidth="0.5"
-                />
-              )
-            })}
-          </svg>
 
-          <div className="relative max-w-2xl">
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gold-300/90">Welcome back</p>
-            <h1 id="welcome-title" className="mt-2 font-display text-4xl font-bold leading-tight text-cream-100 sm:text-5xl">
-              Namaste, <span className="text-gold-400">{firstName}</span>
-            </h1>
-            <p className="mt-3 text-lg text-cream-200">{today}</p>
-            {p?.tithi && (
-              <p className="mt-1 text-cream-300">
-                {p.tithi}
-                {p.nakshatra ? ` · ${p.nakshatra} nakshatra` : ''}
-              </p>
-            )}
+          <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+            <div className="max-w-2xl">
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gold-300/90">Welcome back</p>
+              <h1 id="welcome-title" className="mt-2 font-display text-4xl font-bold leading-tight text-cream-100 sm:text-5xl">
+                Namaste, <span className="text-gold-400">{firstName}</span>
+              </h1>
+              <p className="mt-3 text-lg text-cream-200">{today}</p>
+              {p?.tithi && (
+                <p className="mt-1 text-cream-300">
+                  {p.tithi}
+                  {p.nakshatra ? ` · ${p.nakshatra} nakshatra` : ''}
+                </p>
+              )}
 
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Link href="/pooja" className="gold-btn text-lg sm:whitespace-nowrap">
-                <Flame className="h-5 w-5" aria-hidden="true" /> Start a Pooja
-              </Link>
-              <Link
-                href="/sankalpam?autoGenerate=1"
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border-2 border-gold-400/70 sm:whitespace-nowrap px-5 py-2.5 text-lg font-semibold text-cream-100 transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 sm:min-h-[48px] sm:px-6 sm:py-3"
-              >
-                <AudioLines className="h-5 w-5" aria-hidden="true" /> Hear your Sankalpam
-              </Link>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Link href="/pooja" className="gold-btn text-lg sm:whitespace-nowrap">
+                  <Flame className="h-5 w-5" aria-hidden="true" /> Start a Pooja
+                </Link>
+                <Link
+                  href="/sankalpam?autoGenerate=1"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border-2 border-gold-400/70 sm:whitespace-nowrap px-5 py-2.5 text-lg font-semibold text-cream-100 transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 sm:min-h-[48px] sm:px-6 sm:py-3"
+                >
+                  <AudioLines className="h-5 w-5" aria-hidden="true" /> Hear your Sankalpam
+                </Link>
+              </div>
             </div>
+            {/* A sage in meditation inside the turning chakra: above the words on phones, beside them on wide screens */}
+            <RishiInChakra
+              uid="hero"
+              className="order-first mb-3 h-48 w-auto self-center sm:h-56 lg:order-none lg:-mb-12 lg:-mt-6 lg:h-[21rem] lg:shrink-0 lg:self-end"
+            />
           </div>
         </section>
 
@@ -278,8 +272,19 @@ export default function DashboardPage() {
             </div>
           </section>
 
+          {/* Beside our things, only a figure: no card, no background (owner, 7 Dec 2026) */}
+          <div aria-hidden="true" className="hidden items-end justify-center lg:flex">
+            <Rishi pose="namaste" mat uid="namaste" className="h-auto w-full max-w-[19rem]" />
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-3">
+          <div aria-hidden="true" className="hidden items-center justify-center lg:flex">
+            <Rishi pose="reading" mat uid="reading" className="h-auto w-full max-w-[19rem]" />
+          </div>
+
           {/* Today's panchang */}
-          <section aria-labelledby="panchang-title" className="sacred-card p-5 sm:p-6 self-start">
+          <section aria-labelledby="panchang-title" className="sacred-card self-center p-5 sm:p-6 lg:col-span-2">
             <div className="flex items-baseline justify-between gap-2">
               <h2 id="panchang-title" className="font-display text-xl font-semibold text-sacred-800">
                 Today&apos;s panchang
@@ -288,7 +293,7 @@ export default function DashboardPage() {
             </div>
 
             {panchang.state === 'loading' && (
-              <div className="mt-4 grid grid-cols-2 gap-3" aria-hidden="true">
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-hidden="true">
                 {[0, 1, 2, 3].map((i) => (
                   <div key={i} className="h-16 motion-safe:animate-pulse rounded-lg bg-cream-200" />
                 ))}
@@ -299,7 +304,7 @@ export default function DashboardPage() {
             )}
             {p && (
               <>
-                <dl className="mt-4 grid grid-cols-2 gap-3">
+                <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   {[
                     ['Tithi', p.tithi],
                     ['Nakshatra', p.nakshatra],
@@ -357,7 +362,13 @@ export default function DashboardPage() {
           <FamilyCard family={family} />
           <ScheduleCard schedules={schedules} />
         </div>
+
+        <ChakraSection />
+        <SevaSection />
+        <StorySection />
       </main>
+
+      <SiteFooter />
     </div>
   )
 }
