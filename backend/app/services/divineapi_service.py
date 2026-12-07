@@ -1,7 +1,7 @@
 import re
 import unicodedata
 import httpx
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, List, Optional, Tuple
 from app.models import User, FamilyMember, Language
@@ -26,63 +26,41 @@ _LANGUAGE_CODE_TO_FOLDER = {
 }
 
 # Inline Telugu template fallback when file is missing (ensures we never return Sanskrit for Telugu requests)
-_TELUGU_TEMPLATE_INLINE = """ఓం శ్రీమహాగణపతయే నమః ॥
+_TELUGU_TEMPLATE_INLINE = """{{invocation}}
 
-మమ ఉపాత్త సమస్త దురితక్షయ ద్వారా
-శ్రీపరమేశ్వర ప్రీత్యర్థమ్ ।
-
-అద్య శ్రీమద్ బ్రహ్మణః ద్వితీయ పారార్ధే
+మమోపాత్త సమస్త దురితక్షయ ద్వారా
+శ్రీ పరమేశ్వర ప్రీత్యర్థం
+శుభే శోభనే ముహూర్తే
+శ్రీ మహావిష్ణోరాజ్ఞయా ప్రవర్తమానస్య
+అద్య బ్రహ్మణః ద్వితీయ పరార్ధే
 శ్వేతవరాహ కల్పే
 వైవస్వత మన్వంతరే
-{{samvathsarE}} సంవత్సరే
-అష్టావింశతితే కలియుగే
-ప్రథమే పాదే
+అష్టావింశతితమే కలియుగే
+ప్రథమ పాదే
 
 {{geographical_reference}}
-{{current_location}} స్థానే
+{{location_city}} నగరే
 {{geographical_feature}}
 
-అస్మిన్ శుభే శుద్ధే
-{{rithou}} ఋతౌ
+అస్మిన్ వర్తమాన వ్యావహారిక చాంద్రమానేన
+శ్రీ {{samvathsarE}} సంవత్సరే
+{{ayanam}}
+{{rithou}}
 {{mAsE}} మాసే
 {{pakshE}} పక్షే
 {{thithou}} తిథౌ
-{{vAsara}} వారే
+{{vAsara}}
 {{nakshatra}} నక్షత్రే
 {{yoga}} యోగే
 {{karaNa}} కరణే
-{{ayanam}} ॥
+ఏవం గుణ విశేషణ విశిష్టాయాం శుభతిథౌ
 
-శుభే ముహూర్తే
-అహం {{user_name}}
-గోత్ర {{gotram}}
-{{birth_nakshatra}} నక్షత్రే
-{{birth_rashi}} రాశౌ
+{{karta_lines}}
+{{sankalpa_intent}}
+ధర్మార్థ కామ మోక్ష చతుర్విధ ఫల పురుషార్థ సిద్ధ్యర్థం
 
-జన్మస్థానం: {{birth_place}}
-జన్మసమయం: {{birth_time}}
-
-{{birth_city}} స్థానే
-{{birth_state}} రాష్ట్రే
-{{birth_country}} దేశే
-{{birth_date}} సంవత్సరే జన్మ ప్రాప్తవాన్
-
-మమ పారివారిక సదస్యులు:
-{{family_members}}
-
-{{sankalpa_family_elaboration_te}}
-
-ఇత్యాది సకలపాపక్షయపూర్వకం
-అఖండమండలాకారం వ్యాప్తం యేన చరాచరం
-తత్పరమేశ్వరం ప్రణమ్య
-
-అస్యాం శుభతిథౌ
-{{pooja_name}} పూజనం కరిష్యే ।
-
-తత్సిద్ధ్యర్థం
-సంకల్పం కరోమి ॥
-
-శుభం భవతు ॥
+{{devata_preetyartham}}
+{{sankalpa_closing}}
 """
 
 # Telugu equivalents for English calendar/panchang terms (so Telugu template has no English script)
@@ -90,6 +68,10 @@ _TE_MONTHS = {
     "january": "జనవరి", "february": "ఫిబ్రవరి", "march": "మార్చి", "april": "ఏప్రిల్",
     "may": "మే", "june": "జూన్", "july": "జూలై", "august": "ఆగస్టు",
     "september": "సెప్టెంబర్", "october": "అక్టోబర్", "november": "నవంబర్", "december": "డిసెంబర్",
+    # Lunar months (amanta), as the in-house panchang names them
+    "chaitra": "చైత్ర", "vaishakha": "వైశాఖ", "jyeshtha": "జ్యేష్ఠ", "ashadha": "ఆషాఢ",
+    "shravana": "శ్రావణ", "bhadrapada": "భాద్రపద", "ashvayuja": "ఆశ్వయుజ", "kartika": "కార్తీక",
+    "margashira": "మార్గశిర", "pushya": "పుష్య", "magha": "మాఘ", "phalguna": "ఫాల్గుణ",
 }
 _TE_WEEKDAYS = {
     "monday": "సోమవారం", "tuesday": "మంగళవారం", "wednesday": "బుధవారం", "thursday": "గురువారం",
@@ -112,22 +94,22 @@ _TE_NAKSHATRA = {
     "purva phalguni": "పూర్వ ఫల్గుణి", "uttara phalguni": "ఉత్తర ఫల్గుణి", "hasta": "హస్త", "chitra": "చిత్ర",
     "swati": "స్వాతి", "vishakha": "విశాఖ", "anuradha": "అనురాధ", "jyestha": "జ్యేష్ఠ", "mula": "మూల",
     "purva ashadha": "పూర్వాషాఢ", "uttara ashadha": "ఉత్తరాషాఢ", "shravana": "శ్రవణం", "dhanishta": "ధనిష్ఠ",
-    "shatabhisha": "శతభిషం", "purva bhadrapada": "పూర్వ భాద్రపద", "uttara bhadrapada": "ఉత్తర భాద్రపద", "revati": "రేవతి",
+    "shatabhisha": "శతభిషం", "jyeshtha": "జ్యేష్ఠ", "dhanishtha": "ధనిష్ఠ", "purva bhadrapada": "పూర్వ భాద్రపద", "uttara bhadrapada": "ఉత్తర భాద్రపద", "revati": "రేవతి",
     # Alternate spellings (no space, or three words)
     "purvabhadrapada": "పూర్వ భాద్రపద", "uttarabhadrapada": "ఉత్తర భాద్రపద",
     "purva bhadra pada": "పూర్వ భాద్రపద", "uttara bhadra pada": "ఉత్తర భాద్రపద",
 }
 _TE_YOGA = {
-    "vishkumbha": "విష్కుంభ", "preeti": "ప్రీతి", "ayushman": "ఆయుష్మాన్", "saubhagya": "సౌభాగ్య",
+    "vishkumbha": "విష్కంభ", "vishkambha": "విష్కంభ", "preeti": "ప్రీతి", "priti": "ప్రీతి", "vriddhi": "వృద్ధి", "ayushman": "ఆయుష్మాన్", "saubhagya": "సౌభాగ్య",
     "shobhana": "శోభన", "atiganda": "అతిగండ", "sukarma": "సుకర్మ", "dhriti": "ధృతి", "shula": "శూల",
-    "ganda": "గండ", "vridhi": "వృద్ధి", "dhruva": "ధ్రువ", "vyaghata": "వ్యాఘాట", "harshana": "హర్షణ",
-    "vajra": "వజ్ర", "siddhi": "సిద్ధి", "vyatipata": "వ్యతీపాత", "variyan": "వరియాన్", "parigha": "పరిఘ",
+    "ganda": "గండ", "vridhi": "వృద్ధి", "dhruva": "ధ్రువ", "vyaghata": "వ్యాఘాత", "harshana": "హర్షణ",
+    "vajra": "వజ్ర", "siddhi": "సిద్ధి", "vyatipata": "వ్యతీపాత", "variyan": "వరీయాన్", "parigha": "పరిఘ",
     "shiva": "శివ", "siddha": "సిద్ధ", "sadhya": "సాధ్య", "shubha": "శుభ", "shukla": "శుక్ల",
-    "brahma": "బ్రహ్మ", "indra": "ఇంద్ర", "vaidhriti": "వైధృతి",
+    "brahma": "బ్రహ్మ", "indra": "ఐంద్ర", "vaidhriti": "వైధృతి",
 }
 _TE_KARANA = {
     "bava": "బవ", "balava": "బాలవ", "kaulava": "కౌలవ", "taitila": "తైతిల", "gara": "గర",
-    "vanija": "వణిజ", "vishti": "విష్టి", "bhadra": "భద్ర", "shakuni": "శకుని", "chatushpada": "చతుష్పాద",
+    "vanija": "వణిజ", "vishti": "విష్టి", "bhadra": "భద్ర", "shakuni": "శకుని", "chatushpada": "చతుష్పాత్",
     "naga": "నాగ", "kimstughna": "కింస్తుఘ్న",
 }
 _TE_POOJA_NAMES = {"ganesh pooja": "గణేశ పూజ", "ganesha pooja": "గణేశ పూజ", "lakshmi pooja": "శ్రీ లక్ష్మీ పూజ"}
@@ -171,53 +153,12 @@ _LATIN_TO_TELUGU_FALLBACK = {
 
 
 def _latin_name_to_telugu(text: str) -> str:
-    """Transliterate to Telugu: curated names first, then indic_transliteration (HK with sh->S), then letter fallback."""
+    """Transliterate a name or place typed in English to Telugu (see sankalpa_text.latin_to_script)."""
     if not text or not isinstance(text, str):
         return text or ""
-    text = text.strip()
-    if not text:
-        return text
-    normal = text.lower()
-    # 1) Check curated dict for full phrase and for each word
-    if normal in _COMMON_NAME_TO_TELUGU:
-        return _COMMON_NAME_TO_TELUGU[normal]
-    words = normal.split()
-    if len(words) == 1 and words[0] in _COMMON_NAME_TO_TELUGU:
-        return _COMMON_NAME_TO_TELUGU[words[0]]
-    # 2) Per-word: curated first, else library with HK (normalize trailing 'sh' -> 'S' for మహేష్-style)
-    result_parts = []
-    try:
-        from indic_transliteration import sanscript
-        from indic_transliteration.sanscript import transliterate
-        for word in words:
-            if not word:
-                continue
-            if word in _COMMON_NAME_TO_TELUGU:
-                result_parts.append(_COMMON_NAME_TO_TELUGU[word])
-                continue
-            # HK: word-final "sh" -> "S" gives ష్ (e.g. mahesh -> maheS -> మహేష్)
-            hk_word = word[:-2] + "S" if len(word) > 2 and word.endswith("sh") else word
-            out = transliterate(hk_word, sanscript.HK, sanscript.TELUGU)
-            if out and out.strip() and any("\u0c00" <= c <= "\u0c7f" for c in out):
-                result_parts.append(out.strip())
-            else:
-                out = transliterate(word, sanscript.IAST, sanscript.TELUGU)
-                if out and out.strip() and any("\u0c00" <= c <= "\u0c7f" for c in out):
-                    result_parts.append(out.strip())
-                else:
-                    result_parts.append("".join(_LATIN_TO_TELUGU_FALLBACK.get(c, c) for c in word))
-        if result_parts:
-            return " ".join(result_parts)
-    except Exception:
-        result_parts = []
-    # 3) Fallback when library unavailable: curated per-word then letter-by-letter
-    for word in words:
-        if word in _COMMON_NAME_TO_TELUGU:
-            result_parts.append(_COMMON_NAME_TO_TELUGU[word])
-        else:
-            result_parts.append("".join(_LATIN_TO_TELUGU_FALLBACK.get(c, c) for c in word))
-    return " ".join(result_parts) if result_parts else "".join(_LATIN_TO_TELUGU_FALLBACK.get(c, c) for c in normal)
+    from app.services.sankalpa_text import latin_to_script
 
+    return latin_to_script(text, "te")
 
 def _english_to_telugu(text: str, mapping: dict) -> str:
     """Return Telugu for English key (case-insensitive); else return original text."""
@@ -364,52 +305,37 @@ async def _resolve_coords_for_panchang(
     return None, None
 
 
-def _fallback_panchang_for_today(now: datetime) -> dict:
+def _fallback_panchang_for_today(
+    now: datetime,
+    timezone_offset_hours: Optional[float] = None,
+    latitude: Any = None,
+    longitude: Any = None,
+) -> dict:
     """
-    Return approximate panchang (tithi, paksha, nakshatra, yoga, karana) when Divine API
-    is not configured or fails. Uses date-based approximation so template fields are never empty.
+    Panchang (tithi, paksha, nakshatra, yoga, karana) computed in-house, for when Divine API is
+    not configured or fails. `now` is the wall-clock time at the place (an aware datetime is
+    converted to that place's time first). Without a known offset, India (+5:30) is assumed.
     """
-    day = now.day
-    month = now.month
-    # Approximate paksha: first half of month -> Shukla, second half -> Krishna
-    paksha = "Shukla" if day <= 15 else "Krishna"
-    tithi_day = min(day, 15) if day <= 15 else min(day - 15, 15)
-    shukla_tithis = [
-        "Pratipada", "Dvitiya", "Tritiya", "Chaturthi", "Panchami", "Shashthi", "Saptami",
-        "Ashtami", "Navami", "Dashami", "Ekadashi", "Dvadashi", "Trayodashi", "Chaturdashi", "Purnima"
-    ]
-    krishna_tithis = [
-        "Pratipada", "Dvitiya", "Tritiya", "Chaturthi", "Panchami", "Shashthi", "Saptami",
-        "Ashtami", "Navami", "Dashami", "Ekadashi", "Dvadashi", "Trayodashi", "Chaturdashi", "Amavasya"
-    ]
-    tithi_names = shukla_tithis if day <= 15 else krishna_tithis
-    tithi_name = tithi_names[tithi_day - 1] if 1 <= tithi_day <= 15 else tithi_names[0]
-    tithi = f"{paksha} {tithi_name}"
-    nakshatra_list = [
-        "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya",
-        "Ashlesha", "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati",
-        "Vishakha", "Anuradha", "Jyestha", "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana",
-        "Dhanishta", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"
-    ]
-    yoga_list = [
-        "Vishkumbha", "Preeti", "Ayushman", "Saubhagya", "Shobhana", "Atiganda", "Sukarma", "Dhriti",
-        "Shula", "Ganda", "Vridhi", "Dhruva", "Vyaghata", "Harshana", "Vajra", "Siddhi",
-        "Vyatipata", "Variyan", "Parigha", "Shiva", "Siddha", "Sadhya", "Shubha", "Shukla",
-        "Brahma", "Indra", "Vaidhriti"
-    ]
-    karana_list = [
-        "Bava", "Balava", "Kaulava", "Taitila", "Gara", "Vanija", "Vishti", "Shakuni",
-        "Chatushpada", "Naga", "Kimstughna"
-    ]
-    idx = ((month - 1) * 30 + day) % len(nakshatra_list)
-    return {
-        "tithi": tithi,
-        "paksha": paksha,
-        "nakshatra": nakshatra_list[idx],
-        "yoga": yoga_list[idx % len(yoga_list)],
-        "karana": karana_list[idx % len(karana_list)],
-    }
+    from app.services.panchang_calendar import compute_panchang, to_float
 
+    tz = to_float(timezone_offset_hours)
+    if tz is None:
+        tz = 5.5
+    local = now
+    if getattr(now, "tzinfo", None) is not None and now.utcoffset() is not None:
+        local = (now - now.utcoffset()).replace(tzinfo=None) + timedelta(hours=tz)
+    try:
+        p = compute_panchang(local, tz, to_float(latitude), to_float(longitude))
+    except Exception as e:
+        print(f"[Panchang] In-house fallback failed: {e}")
+        return {"tithi": "", "paksha": "", "nakshatra": "", "yoga": "", "karana": ""}
+    return {
+        "tithi": p["tithi"],
+        "paksha": p["paksha"],
+        "nakshatra": p["nakshatra"],
+        "yoga": p["yoga"],
+        "karana": p["karana"],
+    }
 
 async def _fetch_panchang_for_today(
     now: datetime,
@@ -1002,131 +928,23 @@ def _telugu_geographical_feature_from_data(data: dict) -> str:
 
 async def _generate_telugu_sankalpam(data: dict, pooja_name: Optional[str] = None) -> str:
     """
-    Fill the Telugu sankalpam template from templates/telugu/ (pooja-specific or generic) with data.
-    Prefers Python templates (.py) which call Divine API directly; falls back to text templates (.txt).
-    Never returns Sanskrit: if file is missing, uses inline Telugu template.
-    {{geographical_reference}}, {{current_location}}, {{geographical_feature}} come from current location / geo data.
+    The Telugu sankalpam, in the traditional order (app.services.sankalpa_text.build_sankalpam).
+    Calendar words come from data["panchang"] (computed in generate_sankalpam); when it is missing,
+    the panchang is computed here for the place's current time.
+    Also sets data["_sankalpa_highlight_names"] (names the page shows in bold).
     """
-    # Try Python template first (calls Divine API for panchang variables)
-    python_result = await _load_python_template("te", pooja_name, data)
-    if python_result:
-        data["_sankalpa_highlight_names"] = []
-        return python_result
+    from app.services.panchang_calendar import compute_panchang, local_time_now, to_float
+    from app.services.sankalpa_text import build_sankalpam
 
-    # Fall back to text template with variable replacement
-    template = _load_sankalpam_template("te", pooja_name)
-    if not template:
-        template = _TELUGU_TEMPLATE_INLINE
-
-    # Map data to template variables; convert all English calendar/panchang terms to Telugu
-    geographical_reference = _telugu_geographical_reference_from_country(
-        data.get("location_country"),
-        data.get("latitude"),
-        data.get("longitude"),
-    )
-    current_location = data.get("current_location") or ""
-    primary_geo = _telugu_geographical_feature_from_data(data)
-    now = datetime.now()
-    # Ritu (season) in Telugu from month
-    rithou_te = _TE_RITU.get(now.month, "")
-    # Month and weekday in Telugu
-    month_en = data.get("month_name") or ""
-    month_te = _english_to_telugu(month_en, _TE_MONTHS) or month_en
-    weekday_en = data.get("weekday_name") or ""
-    vasara_te = _english_to_telugu(weekday_en, _TE_WEEKDAYS) or weekday_en
-    # Paksha and tithi in Telugu (పక్షే = paksha only, తిథౌ = tithi only)
-    tithi_raw = (data.get("tithi") or "").strip()
-    tithi_parts = tithi_raw.split(maxsplit=1) if tithi_raw else []
-    paksha_en = data.get("paksha") or ""
-    if not paksha_en and len(tithi_parts) > 1:
-        paksha_en = tithi_parts[0]
-    paksha_te = _english_to_telugu(paksha_en, _TE_PAKSHA) or paksha_en
-    # {{thithou}} = tithi part only (e.g. Ekadashi -> ఏకాదశి), not "Krishna Ekadashi"
-    tithi_only = tithi_parts[1] if len(tithi_parts) > 1 else (tithi_parts[0] if tithi_parts else "")
-    thithou_te = _tithi_to_telugu(tithi_only) if tithi_only else _tithi_to_telugu(tithi_raw)
-    nakshatra_te = _nakshatra_to_telugu(data.get("nakshatra") or "")
-    yoga_te = _english_to_telugu((data.get("yoga") or "").strip(), _TE_YOGA) or (data.get("yoga") or "")
-    karana_te = _english_to_telugu((data.get("karana") or "").strip(), _TE_KARANA) or (data.get("karana") or "")
-    # "Uttarayane" / "Dakshinayane" in Telugu (single phrase, not "Uttarayanam Ayane")
-    ayanam = "ఉత్తరాయణే" if 1 <= now.month <= 6 else "దక్షిణాయణే"
-    # Pooja name in Telugu
-    pooja_display = (pooja_name or "").strip()
-    pooja_te = _english_to_telugu(pooja_display, _TE_POOJA_NAMES) or pooja_display
-
-    family_lines = []
-    for m in data.get("family_members", []):
-        family_lines.append(f"- {m.get('name', '')} ({m.get('relation', '')})")
-    family_members = "\n".join(family_lines) if family_lines else ""
-
-    birth_date_str = ""
-    if data.get("birth_date"):
-        birth_date_str = data["birth_date"] if isinstance(data["birth_date"], str) else str(data["birth_date"])
-
-    # Birth nakshatra/rashi in Telugu if present
-    birth_nak_te = _nakshatra_to_telugu(data.get("birth_nakshatra") or "") or (data.get("birth_nakshatra") or "")
-    birth_rashi_en = (data.get("birth_rashi") or "").strip()
-    birth_rashi_te = _english_to_telugu(birth_rashi_en, _TE_RASHI) or birth_rashi_en
-
-    try:
-        from app.services.sankalpa_family_builder import build_telugu_sankalpa_extras
-
-        extras, highlight_names = build_telugu_sankalpa_extras(
-            user_name_te=data.get("user_name") or "",
-            gotra_te=data.get("gotram") or "",
-            birth_nak_te=birth_nak_te,
-            birth_rashi_te=birth_rashi_te,
-            family_members_payload=data.get("family_members") or [],
-            intent_key=data.get("sankalpa_intent"),
-        )
-        data.update(extras)
-        data["_sankalpa_highlight_names"] = highlight_names
-    except Exception as e:
-        print(f"[Sankalpa] Telugu family elaboration skipped: {e}")
-        data.setdefault("sankalpa_family_elaboration_te", "")
-        data.setdefault("family_list_te", "")
-        data.setdefault("gotra_suffix", "")
-        data.setdefault("gotra_gotrodabhavasya", "")
-        data.setdefault("sankalpa_intent_phrase_te", "")
-        data["_sankalpa_highlight_names"] = []
-
-    replacements = {
-        "{{samvathsarE}}": str(data.get("current_year", "")),
-        "{{geographical_reference}}": geographical_reference,
-        "{{current_location}}": current_location,
-        "{{geographical_feature}}": primary_geo,
-        "{{rithou}}": rithou_te,
-        "{{mAsE}}": month_te,
-        "{{pakshE}}": paksha_te,
-        "{{thithou}}": thithou_te,
-        "{{vAsara}}": vasara_te,
-        "{{nakshatra}}": nakshatra_te,
-        "{{yoga}}": yoga_te,
-        "{{karaNa}}": karana_te,
-        "{{ayanam}}": ayanam,
-        "{{user_name}}": data.get("user_name", ""),
-        "{{gotram}}": data.get("gotram", ""),
-        "{{birth_nakshatra}}": birth_nak_te,
-        "{{birth_rashi}}": birth_rashi_te,
-        "{{birth_place}}": data.get("birth_place", ""),
-        "{{birth_time}}": data.get("birth_time", ""),
-        "{{birth_city}}": data.get("birth_city", ""),
-        "{{birth_state}}": data.get("birth_state", ""),
-        "{{birth_country}}": data.get("birth_country", ""),
-        "{{birth_date}}": birth_date_str,
-        "{{family_members}}": family_members,
-        "{{pooja_name}}": pooja_te,
-        "{{sankalpa_family_elaboration_te}}": data.get("sankalpa_family_elaboration_te", ""),
-        "{{family_list_te}}": data.get("family_list_te", ""),
-        "{{gotra_suffix}}": data.get("gotra_suffix", ""),
-        "{{gotra_gotrodabhavasya}}": data.get("gotra_gotrodabhavasya", ""),
-        "{{sankalpa_intent_phrase_te}}": data.get("sankalpa_intent_phrase_te", ""),
-        "{{karta_line_te}}": data.get("karta_line_te", ""),
-    }
-    out = template
-    for k, v in replacements.items():
-        out = out.replace(k, str(v))
-    return out.strip()
-
+    panchang = data.get("panchang")
+    if not panchang:
+        tz = to_float(data.get("timezone_offset_hours"))
+        tz = 5.5 if tz is None else tz
+        panchang = compute_panchang(local_time_now(tz), tz, to_float(data.get("latitude")), to_float(data.get("longitude")))
+        data["panchang"] = panchang
+    text, names = build_sankalpam("te", data, panchang, pooja_name)
+    data["_sankalpa_highlight_names"] = names
+    return text
 
 _VARA_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
@@ -1177,37 +995,17 @@ _TITHI_NAMES_LIST = [
 
 def _compute_tithi_ephem(dt) -> tuple:
     """
-    Compute Hindu Tithi and Paksha for a given datetime (naive, treated as IST)
-    using the pyephem library.  Returns (tithi_name, paksha) e.g. ("Ekadashi", "Krishna").
-    Falls back to ("", "") if ephem is not installed.
-    The 15th Krishna tithi is correctly labelled "Amavasya".
+    Tithi and paksha for a naive datetime read as IST, e.g. ("Ekadashi", "Krishna").
+    The last Krishna tithi is "Amavasya". Returns ("", "") if it cannot be computed.
+    (Before 2026-12-07 this used heliocentric longitudes, which put the paksha the wrong way round.)
     """
     try:
-        import ephem, math
-        from datetime import timedelta
+        from app.services.panchang_calendar import compute_panchang
 
-        # Convert IST to UTC for ephem
-        utc_dt = dt - timedelta(hours=5.5)
-        moon = ephem.Moon()
-        sun  = ephem.Sun()
-        obs  = ephem.Observer()
-        obs.date = utc_dt.strftime("%Y/%m/%d %H:%M:%S")
-        moon.compute(obs)
-        sun.compute(obs)
-        elong   = (math.degrees(moon.hlong) - math.degrees(sun.hlong)) % 360
-        n       = int(elong / 12)          # 0 – 29
-        paksha  = "Shukla" if n < 15 else "Krishna"
-        idx     = n % 15                   # 0 – 14
-        if paksha == "Krishna" and idx == 14:
-            tithi_name = "Amavasya"
-        elif paksha == "Shukla" and idx == 14:
-            tithi_name = "Purnima"
-        else:
-            tithi_name = _TITHI_NAMES_LIST[idx]
-        return tithi_name, paksha
+        p = compute_panchang(dt, _IST_OFFSET)
+        return p["tithi_name"], p["paksha"]
     except Exception:
         return "", ""
-
 
 async def fetch_death_panchang(
     date_of_death,            # datetime.date or datetime.datetime
@@ -1289,7 +1087,7 @@ async def fetch_death_panchang(
         }
 
     # Divine API unavailable: use ephem for tithi, approximate fallback for rest
-    fallback = _fallback_panchang_for_today(ist_dt)
+    fallback = _fallback_panchang_for_today(ist_dt, _IST_OFFSET, lat, lon)
     return {
         "tithi":     tithi_str  or fallback.get("tithi")     or "",
         "paksha":    paksha_str or fallback.get("paksha")    or "",
@@ -1347,11 +1145,9 @@ async def generate_sankalpam(
             pass
 
     # Prepare sankalpam data (use effective code so downstream never sees wrong language)
-    now = datetime.now().astimezone()
-    current_date_str = now.strftime("%Y-%m-%d")
-    current_year = now.year
+    server_now = datetime.now().astimezone()
     client_sent_timezone = timezone_offset_hours is not None
-    server_tz = (now.utcoffset().total_seconds() / 3600.0) if now.utcoffset() else 0.0
+    server_tz = (server_now.utcoffset().total_seconds() / 3600.0) if server_now.utcoffset() else 0.0
     if timezone_offset_hours is None:
         timezone_offset_hours = server_tz
     # Resolve lat/lon when missing so Divine API returns correct Panchang for the place
@@ -1363,6 +1159,16 @@ async def generate_sankalpam(
     tz_for_panchang = timezone_offset_hours if client_sent_timezone else server_tz
     if not client_sent_timezone and _is_us_location(location_country):
         tz_for_panchang = _us_state_timezone_offset(location_state)
+    elif not client_sent_timezone and (location_country or "").strip():
+        estimated = _estimate_timezone_offset(location_country, location_state)
+        if estimated or "kingdom" in location_country.lower():
+            tz_for_panchang = estimated
+    # The time on the clock where the pooja happens (the server itself may run in UTC)
+    from app.services.panchang_calendar import compute_panchang, local_time_now, to_float
+
+    now = local_time_now(tz_for_panchang)
+    current_date_str = now.strftime("%Y-%m-%d")
+    current_year = now.year
     # Base sankalpam data (user + location)
     sankalpam_data = {
         "user_name": f"{user.first_name} {user.last_name}",
@@ -1406,6 +1212,16 @@ async def generate_sankalpam(
         sankalpam_data["gotram"] = str(override_gotram).strip()
     if override_birth_nakshatra and str(override_birth_nakshatra).strip():
         sankalpam_data["birth_nakshatra"] = str(override_birth_nakshatra).strip()
+    # Keep the values as typed, so the sankalpam builder writes them once, straight into the right script
+    sankalpam_data["user_name_raw"] = sankalpam_data["user_name"]
+    sankalpam_data["gotram_raw"] = sankalpam_data.get("gotram") or ""
+    sankalpam_data["birth_nakshatra_raw"] = sankalpam_data.get("birth_nakshatra") or ""
+    sankalpam_data["birth_rashi_raw"] = sankalpam_data.get("birth_rashi") or ""
+    sankalpam_data["location_city_raw"] = location_city or ""
+    _gender = getattr(user, "gender", None)
+    sankalpam_data["gender"] = str(getattr(_gender, "value", _gender) or "")
+    for m in sankalpam_data["family_members"]:
+        m["name_raw"] = m.get("name") or ""
     # When output language is Telugu, show names, relations, and locations in Telugu (no English)
     if effective_code == "te":
         from app.services.translation_service import translate_location
@@ -1457,58 +1273,21 @@ async def generate_sankalpam(
     # Include pooja_name for templates that need it
     if pooja_name:
         sankalpam_data["pooja_name"] = pooja_name
-    # Try to enrich with Panchang data first (tithi, nakshatra, yoga, karana)
-    panchang_info = await _fetch_panchang_for_today(
-        now=now,
-        location_city=location_city,
-        location_state=location_state,
-        location_country=location_country,
-        latitude=panchang_lat,
-        longitude=panchang_lon,
-        timezone_offset_hours=tz_for_panchang,
-        language=language,
+    # Panchang for this moment at this place, computed in-house: the same numbers every time,
+    # never the server's clock and never a guess from the date (see panchang_calendar)
+    panchang_full = compute_panchang(now, tz_for_panchang, to_float(panchang_lat), to_float(panchang_lon))
+    sankalpam_data["panchang"] = panchang_full
+    sankalpam_data.update(
+        {
+            "tithi": panchang_full["tithi"],
+            "paksha": panchang_full["paksha"],
+            "nakshatra": panchang_full["nakshatra"],
+            "yoga": panchang_full["yoga"],
+            "karana": panchang_full["karana"],
+            "month_name": panchang_full["masa"],
+            "weekday_name": panchang_full["vara"],
+        }
     )
-
-    if panchang_info:
-        sankalpam_data.update(
-            {
-                "tithi": panchang_info.get("tithi") or "",
-                "paksha": panchang_info.get("paksha") or "",
-                "nakshatra": panchang_info.get("nakshatra") or "",
-                "yoga": panchang_info.get("yoga") or "",
-                "karana": panchang_info.get("karana") or "",
-            }
-        )
-    else:
-        # Divine API not configured or failed: use date-based fallback so పక్షే, తిథౌ, నక్షత్రే, యోగే, కరణే are never empty
-        fallback = _fallback_panchang_for_today(now)
-        sankalpam_data.update(
-            {
-                "tithi": fallback.get("tithi", ""),
-                "paksha": fallback.get("paksha", ""),
-                "nakshatra": fallback.get("nakshatra", ""),
-                "yoga": fallback.get("yoga", ""),
-                "karana": fallback.get("karana", ""),
-            }
-        )
-        print("[Panchang] Using fallback (approximate) panchang data for today.")
-
-    # Month: use DivineAPI Chandramasa (Indian lunar month) in the selected language when available
-    sankalpam_data["month_name"] = now.strftime("%B")  # Gregorian fallback
-    if effective_code:
-        place = f"{location_city}, {location_state}, {location_country}".strip(", ")
-        lunar_month = await _fetch_chandramasa_for_today(
-            now=now,
-            place=place or "Unknown",
-            latitude=latitude,
-            longitude=longitude,
-            timezone_offset_hours=timezone_offset_hours,
-            lan=effective_code,
-        )
-        if lunar_month:
-            sankalpam_data["month_name"] = lunar_month
-    # Weekday: keep Gregorian for now (template can convert to local script if needed)
-    sankalpam_data["weekday_name"] = now.strftime("%A")
     # Store effective language code so downstream never overrides with default
     sankalpam_data["language"] = effective_code if effective_code in ("te", "hi", "sa", "ta", "kn", "ml", "en", "mr", "gu", "bn", "or", "pa") else language
     sankalpam_data["language_code"] = effective_code
@@ -1531,12 +1310,13 @@ async def generate_sankalpam(
         out = await _ensure_telugu_for_user(telugu_text, sankalpam_data, pooja_name, "te")
         return _with_highlights(out)
 
-    # Hindi / Sanskrit: use Python templates under templates/hindi/ and templates/sanskrit/ when available
+    # Hindi / Sanskrit: the same traditional sankalpam, in Devanagari
     if effective_code in ("hi", "sa"):
-        python_text = await _load_python_template(effective_code, pooja_name, sankalpam_data)
-        if python_text and python_text.strip():
-            out = await _ensure_telugu_for_user(python_text, sankalpam_data, pooja_name, effective_code)
-            return _with_highlights(out)
+        from app.services.sankalpa_text import build_sankalpam
+
+        dev_text, dev_names = build_sankalpam(effective_code, sankalpam_data, panchang_full, pooja_name)
+        sankalpam_data["_sankalpa_highlight_names"] = dev_names
+        return _with_highlights(dev_text)
 
     # Optional: DivineAPI Sankalpam "generate" endpoint. Not required for app to work.
     # DivineAPI provides Panchang (tithi/nakshatra etc.) but may not expose sankalpam/generate;
