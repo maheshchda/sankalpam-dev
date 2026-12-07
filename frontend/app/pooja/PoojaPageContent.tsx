@@ -1043,12 +1043,14 @@ export function PoojaPageContent({
   const livingFamily = (familyMembers || []).filter((m) => !m.is_deceased)
   const L = sankalpamLanguageCode
 
-  // On phones the sankalpam is far below the Start button: bring it into view when a pooja starts
+  // On phones the sankalpam is far below the Start button: bring it into view when a pooja starts,
+  // and again when the text arrives (while it is loading the page is often too short to scroll that far)
   useEffect(() => {
-    if (sankalpamLoading && selectedPooja && sankalpamPanelRef.current) {
-      sankalpamPanelRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (selectedPooja && (sankalpamLoading || sankalpam) && sankalpamPanelRef.current) {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      sankalpamPanelRef.current.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
     }
-  }, [sankalpamLoading, selectedPooja])
+  }, [sankalpamLoading, sankalpam, selectedPooja])
 
   if (authLoading || !user) {
     return <div className="page-bg flex items-center justify-center">Loading...</div>
