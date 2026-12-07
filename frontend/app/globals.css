@@ -29,6 +29,17 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
+@layer base {
+  /* Form fields always show a border. Tailwind's reset sets border-width to 0, so
+     classes like "border-cream-300" on their own drew no border at all and the
+     boxes were hard to see. :where() keeps this at zero specificity, so any class
+     on the element (or a library such as react-select) still wins. */
+  :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden'], [type='submit'], [type='button'], [type='reset'], [type='image']), select, textarea) {
+    border-width: 1px;
+    border-color: #a8a29e; /* stone-400 */
+  }
+}
+
 @layer components {
   /* Dark maroon header — safe area for notched devices */
   .sacred-header {
@@ -87,7 +98,7 @@ body {
 
   /* Form input — touch-friendly (min 44px), mobile-friendly font size */
   .sacred-input {
-    @apply block w-full rounded-md border-cream-300 bg-white shadow-sm min-h-[44px] px-3 py-2.5 text-base
+    @apply block w-full rounded-md border border-stone-400 bg-white shadow-sm min-h-[44px] px-3 py-2.5 text-base
       focus:border-gold-500 focus:ring-gold-500 focus:ring-1
       placeholder-stone-400 text-stone-800;
   }

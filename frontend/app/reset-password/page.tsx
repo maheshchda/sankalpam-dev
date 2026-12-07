@@ -6,7 +6,7 @@ import { toast } from 'react-toastify'
 import Link from 'next/link'
 import api from '@/lib/api'
 
-const inputCls = 'block w-full rounded-md border-cream-300 bg-white shadow-sm focus:border-gold-500 focus:ring-gold-500 focus:ring-1 placeholder-stone-400 text-stone-800'
+const inputCls = 'block w-full rounded-md border border-stone-400 bg-white shadow-sm min-h-[44px] px-3 py-2 text-base focus:border-gold-500 focus:ring-gold-500 focus:ring-1 placeholder-stone-400 text-stone-800'
 
 // Defined outside the page so React keeps the same inputs on every keystroke.
 // (Inside the page it was a new component each render, so the inputs lost focus.)

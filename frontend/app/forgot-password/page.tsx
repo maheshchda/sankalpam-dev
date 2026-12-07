@@ -108,7 +108,7 @@ export default function ForgotPasswordPage() {
             required
             autoComplete="email"
             suppressHydrationWarning
-            className="block w-full rounded-md border-cream-300 bg-white shadow-sm focus:border-gold-500 focus:ring-gold-500 focus:ring-1 placeholder-stone-400 text-stone-800"
+            className="block w-full rounded-md border border-stone-400 bg-white shadow-sm min-h-[44px] px-3 py-2 text-base focus:border-gold-500 focus:ring-gold-500 focus:ring-1 placeholder-stone-400 text-stone-800"
             placeholder="your@email.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}

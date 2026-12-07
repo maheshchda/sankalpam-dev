@@ -22,7 +22,7 @@ const LANGUAGES = [
   { value: 'punjabi', label: 'Punjabi' },
 ]
 
-const inputCls = 'mt-1 block w-full rounded-md border-cream-300 bg-white shadow-sm focus:border-gold-500 focus:ring-gold-500 focus:ring-1 text-stone-800'
+const inputCls = 'mt-1 block w-full rounded-md border border-stone-400 bg-white shadow-sm min-h-[44px] px-3 py-2 text-base focus:border-gold-500 focus:ring-gold-500 focus:ring-1 text-stone-800'
 
 export default function RegisterPage() {
   const router = useRouter()
