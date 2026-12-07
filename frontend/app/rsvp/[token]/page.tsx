@@ -218,7 +218,7 @@ export default function RsvpPage() {
       <div className="min-h-screen bg-gradient-to-b from-sacred-950 via-sacred-900 to-sacred-950 flex items-center justify-center">
         <div className="text-center">
           <div className="text-5xl mb-4 animate-pulse">🪔</div>
-          <p className="text-gold-400 font-cinzel text-lg">Loading your invitation…</p>
+          <p className="text-gold-400 font-display text-lg">Loading your invitation…</p>
         </div>
       </div>
     )
@@ -229,7 +229,7 @@ export default function RsvpPage() {
       <div className="min-h-screen bg-gradient-to-b from-sacred-950 to-sacred-900 flex items-center justify-center px-4">
         <div className="text-center max-w-md">
           <div className="text-5xl mb-4">😔</div>
-          <h2 className="font-cinzel text-2xl text-gold-400 mb-2">Invitation Not Found</h2>
+          <h2 className="font-display text-2xl text-gold-400 mb-2">Invitation Not Found</h2>
           <p className="text-cream-300">{error}</p>
           <Link href="/" className="mt-6 inline-block gold-btn text-sm">Go to Home</Link>
         </div>
@@ -246,10 +246,10 @@ export default function RsvpPage() {
 
       {/* ── Decorative header ── */}
       <div className="text-center pt-10 pb-2 px-4">
-        <p className="text-gold-400/70 text-xs tracking-widest uppercase mb-1 font-cinzel">Pooja Sankalpam</p>
+        <p className="text-gold-400/70 text-xs tracking-widest uppercase mb-1 font-display">Pooja Sankalpam</p>
         <div className="flex items-center justify-center gap-3">
           <span className="text-gold-500/40 text-2xl">—✦—</span>
-          <h1 className="font-cinzel text-3xl md:text-4xl font-bold text-gold-300">
+          <h1 className="font-display text-3xl md:text-4xl font-bold text-gold-300">
             You&apos;re Invited
           </h1>
           <span className="text-gold-500/40 text-2xl">—✦—</span>
@@ -275,7 +275,7 @@ export default function RsvpPage() {
           <div className="p-6 md:p-8">
             <div className="text-center mb-6">
               <div className="inline-flex items-center gap-2 bg-gold-500/10 border border-gold-500/30 rounded-full px-4 py-1.5 mb-3">
-                <span className="text-gold-400 text-sm font-semibold font-cinzel">{inv.pooja_name}</span>
+                <span className="text-gold-400 text-sm font-semibold font-display">{inv.pooja_name}</span>
               </div>
               <div className="flex items-center justify-center gap-2 text-cream-300 text-sm mb-1">
                 <span>📅</span>
@@ -337,7 +337,7 @@ export default function RsvpPage() {
         {(step === 'view' || step === 'rsvp') && (
           <div className="rounded-2xl border border-gold-500/20 p-6 md:p-8"
                style={{ background: 'linear-gradient(145deg,#2d1b0e,#3a2010)' }}>
-            <h2 className="font-cinzel text-xl font-bold text-gold-300 text-center mb-6">
+            <h2 className="font-display text-xl font-bold text-gold-300 text-center mb-6">
               Will you be attending?
             </h2>
 
@@ -376,7 +376,7 @@ export default function RsvpPage() {
             {/* If attending or maybe → select family members (Names, Nakshatra, Gothra for recitation) */}
             {showFamilySelection && (
               <div className="mb-6 rounded-xl border border-gold-500/20 bg-black/20 p-5">
-                <p className="text-gold-300 font-semibold text-sm mb-3 font-cinzel">
+                <p className="text-gold-300 font-semibold text-sm mb-3 font-display">
                   🪔 Who will be attending?
                 </p>
                 <p className="text-cream-400 text-xs mb-4">
@@ -445,7 +445,7 @@ export default function RsvpPage() {
               <button
                 onClick={handleSubmit}
                 disabled={submitting || (chosenStatus === 'attending' && selectedMembers.length === 0)}
-                className="w-full py-3 rounded-xl font-cinzel font-bold text-base transition-all disabled:opacity-60
+                className="w-full py-3 rounded-xl font-display font-bold text-base transition-all disabled:opacity-60
                   bg-gradient-to-r from-gold-600 to-gold-500 hover:from-gold-500 hover:to-gold-400 text-sacred-950"
               >
                 {submitting ? 'Submitting…' : 'Confirm RSVP →'}
@@ -461,7 +461,7 @@ export default function RsvpPage() {
             {chosenStatus === 'attending' && (
               <>
                 <div className="text-5xl mb-4">🙏</div>
-                <h3 className="font-cinzel text-2xl text-gold-300 font-bold mb-2">See you there!</h3>
+                <h3 className="font-display text-2xl text-gold-300 font-bold mb-2">See you there!</h3>
                 <p className="text-cream-300 text-sm mb-1">Your RSVP has been recorded.</p>
                 {selectedMembers.length > 0 && (
                   <p className="text-green-400 text-sm mt-2">
@@ -473,14 +473,14 @@ export default function RsvpPage() {
             {chosenStatus === 'not_attending' && (
               <>
                 <div className="text-5xl mb-4">🙏</div>
-                <h3 className="font-cinzel text-2xl text-gold-300 font-bold mb-2">Thank you for responding</h3>
+                <h3 className="font-display text-2xl text-gold-300 font-bold mb-2">Thank you for responding</h3>
                 <p className="text-cream-300 text-sm">We&apos;re sorry you can&apos;t make it. You&apos;ll be missed!</p>
               </>
             )}
             {chosenStatus === 'maybe' && (
               <>
                 <div className="text-5xl mb-4">🤔</div>
-                <h3 className="font-cinzel text-2xl text-gold-300 font-bold mb-2">No worries!</h3>
+                <h3 className="font-display text-2xl text-gold-300 font-bold mb-2">No worries!</h3>
                 <p className="text-cream-300 text-sm">We hope to see you there. You can update your RSVP any time.</p>
               </>
             )}

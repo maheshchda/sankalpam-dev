@@ -380,7 +380,7 @@ export default function PoojaCalendarPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <h2 className="font-cinzel text-2xl font-bold text-sacred-800">{t('pageTitle', lang)}</h2>
+          <h2 className="font-display text-2xl font-bold text-sacred-800">{t('pageTitle', lang)}</h2>
           {user && (
             <Link href="/pooja" className="outline-btn">
               {t('browseAllPoojas', lang)}
@@ -537,10 +537,10 @@ export default function PoojaCalendarPage() {
               <table className="min-w-full divide-y divide-cream-300">
                 <thead className="bg-sacred-800">
                   <tr>
-                    <th scope="col" className="px-4 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase">{t('poojaName', lang)}</th>
-                    <th scope="col" className="px-4 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase">{t('freq', lang)}</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gold-400 uppercase">{t('poojaName', lang)}</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gold-400 uppercase">{t('freq', lang)}</th>
                     {showDates && (
-                      <th scope="col" className="px-4 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase">{t('poojaDate', lang)}</th>
+                      <th scope="col" className="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gold-400 uppercase">{t('poojaDate', lang)}</th>
                     )}
                     <th scope="col" className="px-4 py-3">
                       <span className="sr-only">{t('openPooja', lang)}</span>

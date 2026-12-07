@@ -333,7 +333,7 @@ export default function ProfilePage() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="sacred-card p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-            <h2 className="font-cinzel text-2xl font-bold text-sacred-800">Your Profile</h2>
+            <h2 className="font-display text-2xl font-bold text-sacred-800">Your Profile</h2>
             <div className="text-sm text-stone-500 sm:text-right space-y-1">
               <div>Username: {user.username}</div>
               <div>Email: {user.email}</div>

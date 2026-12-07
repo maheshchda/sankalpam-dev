@@ -293,7 +293,7 @@ export default function FamilyTree({ members, currentUser }: FamilyTreeProps) {
 
   return (
     <div className="sacred-card p-6 mb-6 overflow-x-auto">
-      <h3 className="font-cinzel text-xl font-bold text-sacred-800 mb-5 text-center">Family Tree</h3>
+      <h3 className="font-display text-xl font-bold text-sacred-800 mb-5 text-center">Family Tree</h3>
 
       <div className="min-w-[320px] flex flex-col gap-1">
         {existingGens.map((gen, idx) => {

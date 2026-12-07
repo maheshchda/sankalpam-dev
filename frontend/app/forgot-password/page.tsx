@@ -49,7 +49,7 @@ export default function ForgotPasswordPage() {
   if (!mounted) {
     return (
       <AuthShell>
-        <p className="text-center font-cinzel text-sacred-700 text-xl">Loading...</p>
+        <p className="text-center font-display text-sacred-700 text-xl">Loading...</p>
       </AuthShell>
     )
   }
@@ -58,7 +58,7 @@ export default function ForgotPasswordPage() {
     return (
       <Card>
         <div className="text-center space-y-4">
-          <h2 className="font-cinzel text-2xl font-bold text-sacred-800">Check Your Email</h2>
+          <h2 className="font-display text-2xl font-bold text-sacred-800">Check Your Email</h2>
           <p className="text-stone-600">
             If an account with that email exists, we&apos;ve sent password reset instructions.
           </p>
@@ -84,7 +84,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <Card>
-      <h2 className="font-cinzel text-2xl font-bold text-sacred-800 text-center mb-2">
+      <h2 className="font-display text-2xl font-bold text-sacred-800 text-center mb-2">
         Forgot Password
       </h2>
       <p className="text-stone-500 text-center text-sm mb-6">

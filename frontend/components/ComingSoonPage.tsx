@@ -13,7 +13,7 @@ export default function ComingSoonPage({ title, message }: { title: string; mess
       <SiteHeader />
       <main className="flex-1 flex items-center justify-center px-4 py-16">
         <div className="sacred-card max-w-2xl w-full p-8 sm:p-10 text-center">
-          <h1 className="font-cinzel text-3xl font-bold text-sacred-800">{title}</h1>
+          <h1 className="font-display text-3xl font-bold text-sacred-800">{title}</h1>
           <div className="gold-divider mx-auto max-w-xs my-4" />
           <p className="text-stone-600">{message}</p>
           <p className="text-stone-600 mt-2">Meanwhile, you can look at the Pooja Calendar or go back to the Home page.</p>

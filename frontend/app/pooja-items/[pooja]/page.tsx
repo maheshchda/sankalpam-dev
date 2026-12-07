@@ -37,7 +37,7 @@ export default function PoojaItemsPage({ params }: Props) {
       <SiteHeader />
       <main className="flex-1 px-4 py-12">
         <div className="sacred-card mx-auto max-w-2xl p-8 text-center">
-          <h1 className="font-cinzel text-2xl sm:text-3xl font-bold text-sacred-800">Pooja Items List</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-sacred-800">Pooja Items List</h1>
           {name && <p className="mt-2 text-lg font-medium text-sacred-700">{name}</p>}
           <div className="gold-divider mx-auto max-w-xs" />
           <p className="text-stone-600">

@@ -169,20 +169,20 @@ export default function VerifyPage() {
           {linkState === 'done' && (
             <>
               <CheckCircle2 className="mx-auto h-12 w-12 text-green-700" aria-hidden="true" />
-              <h1 className="mt-3 font-cinzel text-2xl font-bold text-sacred-800">Your email is verified</h1>
+              <h1 className="mt-3 font-display text-2xl font-bold text-sacred-800">Your email is verified</h1>
               <p className="mt-2 text-stone-600">Log in to continue. If your phone is not verified yet, you can do it next.</p>
             </>
           )}
           {linkState === 'failed' && (
             <>
-              <h1 className="font-cinzel text-2xl font-bold text-sacred-800">This email link did not work</h1>
+              <h1 className="font-display text-2xl font-bold text-sacred-800">This email link did not work</h1>
               <p role="alert" className="mt-2 text-stone-700">{emailNote?.text}</p>
               <p className="mt-2 text-stone-600">Log in, and we will send you a new one.</p>
             </>
           )}
           {linkState === 'idle' && (
             <>
-              <h1 className="font-cinzel text-2xl font-bold text-sacred-800">Verify your account</h1>
+              <h1 className="font-display text-2xl font-bold text-sacred-800">Verify your account</h1>
               <p className="mt-2 text-stone-600">Please log in first.</p>
             </>
           )}
@@ -202,7 +202,7 @@ export default function VerifyPage() {
       <AuthShell>
         <div className="sacred-card p-6 sm:p-8 text-center" role="status">
           <CheckCircle2 className="mx-auto h-14 w-14 text-green-700" aria-hidden="true" />
-          <h1 className="mt-3 font-cinzel text-2xl sm:text-3xl font-bold text-sacred-800">Your account is verified</h1>
+          <h1 className="mt-3 font-display text-2xl sm:text-3xl font-bold text-sacred-800">Your account is verified</h1>
           <p className="mt-2 text-stone-600">You can now start a pooja.</p>
           <Link href={destination} className="gold-btn mt-6 w-full text-lg">
             {backToPooja ? 'Back to the pooja' : 'Continue'}
@@ -217,7 +217,7 @@ export default function VerifyPage() {
   return (
     <AuthShell>
       <div className="text-center mb-6">
-        <h1 className="font-cinzel text-3xl font-bold text-sacred-800">Verify your account</h1>
+        <h1 className="font-display text-3xl font-bold text-sacred-800">Verify your account</h1>
         <p className="text-stone-600 mt-2">
           Two quick checks keep your account safe. You need both before you can start a pooja.
         </p>

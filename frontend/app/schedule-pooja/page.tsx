@@ -499,7 +499,7 @@ export default function SchedulePoojaPage() {
   if (authLoading) {
     return (
       <div className="page-bg flex items-center justify-center min-h-screen">
-        <p className="font-cinzel text-sacred-700 text-xl">Loading…</p>
+        <p className="font-display text-sacred-700 text-xl">Loading…</p>
       </div>
     )
   }
@@ -514,7 +514,7 @@ export default function SchedulePoojaPage() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full min-w-0">
         {/* Header */}
         <div className="text-center mb-8">
-          <h1 className="font-cinzel text-3xl font-bold text-sacred-800 mb-2">Schedule a Pooja</h1>
+          <h1 className="font-display text-3xl font-bold text-sacred-800 mb-2">Schedule a Pooja</h1>
           <div className="gold-divider mx-auto w-32" />
           <p className="text-stone-500 mt-3 text-sm">Plan your upcoming Pooja and invite family &amp; friends</p>
         </div>
@@ -537,7 +537,7 @@ export default function SchedulePoojaPage() {
 
             {/* ── Pooja & Date ── */}
             <div className="sacred-card p-6">
-              <h2 className="font-cinzel text-lg font-bold text-sacred-800 mb-4">Pooja Details</h2>
+              <h2 className="font-display text-lg font-bold text-sacred-800 mb-4">Pooja Details</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                 {/* Region / State — filters pooja list by Indian regional tradition */}
@@ -608,7 +608,7 @@ export default function SchedulePoojaPage() {
 
             {/* ── Venue ── */}
             <div className="sacred-card p-6">
-              <h2 className="font-cinzel text-lg font-bold text-sacred-800 mb-1">Venue</h2>
+              <h2 className="font-display text-lg font-bold text-sacred-800 mb-1">Venue</h2>
               <p className="text-xs text-stone-400 mb-4">Where will the Pooja be held?</p>
 
               {/* At My Home checkbox */}
@@ -707,7 +707,7 @@ export default function SchedulePoojaPage() {
 
             {/* ── Invite Content ── */}
             <div className="sacred-card p-6">
-              <h2 className="font-cinzel text-lg font-bold text-sacred-800 mb-4">Invitation Content</h2>
+              <h2 className="font-display text-lg font-bold text-sacred-800 mb-4">Invitation Content</h2>
 
               <div className="mb-4">
                 <label className="block text-sm font-semibold text-sacred-700 mb-1">Invite Message</label>
@@ -749,7 +749,7 @@ export default function SchedulePoojaPage() {
 
             {/* ── Invitees ── */}
             <div className="sacred-card p-6">
-              <h2 className="font-cinzel text-lg font-bold text-sacred-800 mb-1">Invitees</h2>
+              <h2 className="font-display text-lg font-bold text-sacred-800 mb-1">Invitees</h2>
               <p className="text-xs text-stone-400 mb-4">
                 Enter Name and Email for each invitee. A new row is added automatically as you fill the last one.
               </p>
@@ -820,7 +820,7 @@ export default function SchedulePoojaPage() {
                         )}
                         <div className="flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 mb-1">
-                            <h3 className="font-cinzel font-bold text-sacred-700 text-lg">
+                            <h3 className="font-display font-bold text-sacred-700 text-lg">
                               {s.pooja_name || 'Unnamed Pooja'}
                             </h3>
                             <span className="text-xs bg-gold-500/15 border border-gold-500/30 text-sacred-700 px-2 py-0.5 rounded-full font-medium">
@@ -922,7 +922,7 @@ export default function SchedulePoojaPage() {
                     {/* RSVP summary panel */}
                     {expandedRsvp === s.id && summary && (
                       <div className="border-t border-cream-300 bg-cream-100 p-5">
-                        <h4 className="font-cinzel font-bold text-sacred-700 text-sm mb-3">RSVP Status</h4>
+                        <h4 className="font-display font-bold text-sacred-700 text-sm mb-3">RSVP Status</h4>
                         <div className="flex flex-wrap gap-2 mb-4">
                           {[
                             { key:'attending',     label:'Attending',    emoji:'✅', cls:'bg-green-100 text-green-700 border-green-200', showCounts: true },
@@ -1032,7 +1032,7 @@ export default function SchedulePoojaPage() {
         {editingSchedule && editForm && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="sacred-card p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
-              <h3 className="font-cinzel text-xl font-bold text-sacred-800 mb-4">Edit Invitation</h3>
+              <h3 className="font-display text-xl font-bold text-sacred-800 mb-4">Edit Invitation</h3>
               <form onSubmit={handleSaveSchedule} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-sacred-700 mb-1">Pooja Name *</label>
@@ -1053,7 +1053,7 @@ export default function SchedulePoojaPage() {
                     className="sacred-input w-full resize-none" placeholder="Personal message to invitees…" />
                 </div>
                 <div className="border-t border-cream-300 pt-4">
-                  <h4 className="font-cinzel font-semibold text-sacred-700 mb-2">Venue</h4>
+                  <h4 className="font-display font-semibold text-sacred-700 mb-2">Venue</h4>
                   <div className="space-y-2">
                     <input type="text" placeholder="Place name" value={editForm.venue_place}
                       onChange={e => setEditForm({ ...editForm, venue_place: e.target.value })}
@@ -1099,7 +1099,7 @@ export default function SchedulePoojaPage() {
         {editingScheduleId && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="sacred-card p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto">
-              <h3 className="font-cinzel text-xl font-bold text-sacred-800 mb-4">Add More Invitees</h3>
+              <h3 className="font-display text-xl font-bold text-sacred-800 mb-4">Add More Invitees</h3>
               <form onSubmit={handleAddMoreInvitees} className="space-y-4">
                 <div className="space-y-2">
                   {addMoreInvitees.map((inv, idx) => (
@@ -1145,7 +1145,7 @@ export default function SchedulePoojaPage() {
         {cancelModal && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="sacred-card p-6 max-w-md w-full">
-              <h3 className="font-cinzel text-xl font-bold text-sacred-800 mb-2">Cancel Invitation</h3>
+              <h3 className="font-display text-xl font-bold text-sacred-800 mb-2">Cancel Invitation</h3>
               <p className="text-sm text-stone-600 mb-4">Cancel invitation for <strong>{cancelModal.name}</strong>? They will receive an email notification.</p>
               <div className="mb-4">
                 <label className="block text-sm font-medium text-sacred-700 mb-1">Reason (optional)</label>

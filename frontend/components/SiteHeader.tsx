@@ -93,11 +93,11 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
             href={user ? '/dashboard' : '/'}
             className="flex items-center gap-3 min-w-0 group rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
           >
-            <span className="h-10 w-10 rounded-full bg-gold-500 text-sacred-900 font-cinzel font-bold flex items-center justify-center text-sm shrink-0 group-hover:bg-gold-400 transition-colors">
+            <span className="h-10 w-10 rounded-full bg-gold-500 text-sacred-900 font-display font-bold flex items-center justify-center text-sm shrink-0 group-hover:bg-gold-400 transition-colors">
               PS
             </span>
             <span className="min-w-0">
-              <span className="block font-cinzel text-lg sm:text-xl font-bold text-gold-400 leading-tight tracking-wide truncate">
+              <span className="block font-display text-lg sm:text-xl font-bold text-gold-400 leading-tight tracking-wide truncate">
                 Pooja Sankalpam
               </span>
               <span className="hidden xl:block text-xs text-cream-300/70">Your personal assistant for Poojas</span>

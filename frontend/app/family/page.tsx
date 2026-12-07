@@ -393,7 +393,7 @@ export default function FamilyPage() {
 
   if (loading) {
     return <div className="page-bg flex items-center justify-center">
-      <p className="font-cinzel text-sacred-700 text-xl">Loading...</p>
+      <p className="font-display text-sacred-700 text-xl">Loading...</p>
     </div>
   }
 
@@ -417,7 +417,7 @@ export default function FamilyPage() {
 
         <div className="sacred-card p-6">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="font-cinzel text-2xl font-bold text-sacred-800">Family Members</h2>
+            <h2 className="font-display text-2xl font-bold text-sacred-800">Family Members</h2>
             <button
               onClick={() => setShowForm(!showForm)}
               className="gold-btn"
@@ -842,7 +842,7 @@ export default function FamilyPage() {
                 <div key={member.id} className="border border-cream-300 rounded-lg p-4 flex justify-between items-center bg-cream-50">
                   <div>
                     <div className="flex items-center flex-wrap gap-2">
-                      <h3 className="font-cinzel font-bold text-lg text-sacred-700">
+                      <h3 className="font-display font-bold text-lg text-sacred-700">
                         {member.name}{member.last_name ? ` ${member.last_name}` : ''}
                       </h3>
                       {member.is_married && (

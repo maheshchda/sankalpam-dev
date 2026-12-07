@@ -90,7 +90,7 @@ export default function Home() {
           <p aria-hidden="true" className="text-4xl sm:text-5xl leading-none text-gold-400">
             {'ॐ'}
           </p>
-          <h1 className="mt-4 font-cinzel text-3xl sm:text-4xl md:text-5xl font-bold text-gold-400 leading-tight text-balance">
+          <h1 className="mt-4 font-display text-3xl sm:text-4xl md:text-5xl font-bold text-gold-400 leading-tight text-balance">
             Your Pooja, Step by Step
           </h1>
           <p className="mt-4 text-lg sm:text-xl text-cream-200 leading-relaxed">
@@ -123,7 +123,7 @@ export default function Home() {
       <main className="mx-auto max-w-7xl w-full px-4 py-10 flex-1">
         {/* The three main things you can do, as big cards that are easy to tap */}
         <section aria-labelledby="features-heading" className="mx-auto max-w-5xl mb-12 sm:mb-14">
-          <h2 id="features-heading" className="font-cinzel text-2xl sm:text-3xl font-bold text-sacred-800 text-center">
+          <h2 id="features-heading" className="font-display text-2xl sm:text-3xl font-bold text-sacred-800 text-center">
             What you can do here
           </h2>
           <div className="gold-divider mx-auto max-w-xs" />
@@ -141,7 +141,7 @@ export default function Home() {
                       <Icon className="h-7 w-7" aria-hidden="true" />
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block font-cinzel text-xl font-bold text-sacred-800">{f.title}</span>
+                      <span className="block font-display text-xl font-bold text-sacred-800">{f.title}</span>
                       <span className="block mt-1 text-base text-stone-600 leading-relaxed">{f.text}</span>
                       {f.needsLogin && !loading && !user && (
                         <span className="block mt-2 text-sm text-stone-500">Needs a free account</span>
@@ -160,7 +160,7 @@ export default function Home() {
 
         {/* Deities: small, even tiles. Not links, so no hover effect that suggests a tap. */}
         <section aria-labelledby="deities-heading">
-          <h2 id="deities-heading" className="font-cinzel text-2xl sm:text-3xl font-bold text-sacred-800 text-center">
+          <h2 id="deities-heading" className="font-display text-2xl sm:text-3xl font-bold text-sacred-800 text-center">
             Deities
           </h2>
           <div className="gold-divider mx-auto max-w-xs" />
@@ -185,7 +185,7 @@ export default function Home() {
                     </span>
                   )}
                 </div>
-                <p className="px-2 py-2.5 text-center font-cinzel text-base font-bold text-sacred-700 border-t border-cream-300">
+                <p className="px-2 py-2.5 text-center font-display text-base font-bold text-sacred-700 border-t border-cream-300">
                   {deity.name}
                 </p>
               </li>

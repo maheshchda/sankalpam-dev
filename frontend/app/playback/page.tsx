@@ -135,7 +135,7 @@ export default function PlaybackPage() {
       <div className="page-bg flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold-500 mx-auto"></div>
-          <p className="font-cinzel mt-4 text-sacred-700">Generating Sankalpam...</p>
+          <p className="font-display mt-4 text-sacred-700">Generating Sankalpam...</p>
         </div>
       </div>
     )
@@ -161,7 +161,7 @@ export default function PlaybackPage() {
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="sacred-card p-8">
           <div className="mb-6 text-center">
-            <h2 className="font-cinzel text-3xl font-bold text-sacred-800 mb-2">Sankalpam</h2>
+            <h2 className="font-display text-3xl font-bold text-sacred-800 mb-2">Sankalpam</h2>
             <p className="text-stone-500">Nearby River: {sankalpam.nearby_river}</p>
           </div>
 

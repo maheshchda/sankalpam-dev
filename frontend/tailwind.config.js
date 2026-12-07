@@ -39,7 +39,9 @@ module.exports = {
         },
       },
       fontFamily: {
-        cinzel: ['var(--font-cinzel)', 'Georgia', 'serif'],
+        // Hindi/Telugu letters fall through to Noto (see app/layout.tsx)
+        sans: ['var(--font-inter)', 'var(--font-devanagari)', 'var(--font-telugu)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'var(--font-devanagari)', 'var(--font-telugu)', 'Georgia', 'serif'],
       },
     },
   },

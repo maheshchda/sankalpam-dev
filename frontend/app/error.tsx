@@ -20,7 +20,7 @@ export default function Error({
   return (
     <div className="page-bg flex items-center justify-center px-4 py-16">
       <div className="sacred-card max-w-lg w-full p-8 sm:p-10 text-center">
-        <h1 className="font-cinzel text-2xl sm:text-3xl font-bold text-sacred-800">Something went wrong</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-sacred-800">Something went wrong</h1>
         <div className="gold-divider mx-auto max-w-xs my-4" />
         <p className="text-stone-600">
           Sorry, this page did not load properly. Please try again. If it keeps happening, go back to the Home page.

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Cinzel } from 'next/font/google'
+import { Inter, Playfair_Display, Noto_Sans_Devanagari, Noto_Sans_Telugu } from 'next/font/google'
 import './globals.css'
 import 'react-toastify/dist/ReactToastify.css'
 import { Providers } from './providers'
@@ -7,8 +7,27 @@ import ToastProvider from '../components/ToastProvider'
 import ExtensionCompatibility from '../components/ExtensionCompatibility'
 import PanchangTickerShell from '../components/PanchangTickerShell'
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
-const cinzel = Cinzel({ subsets: ['latin'], variable: '--font-cinzel', weight: ['400', '600', '700', '900'] })
+// Body text: Inter. Headings and the logo: Playfair Display (a calm, classic serif).
+// Hindi and Telugu letters come from Noto; those files load only on pages that show those letters.
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' })
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  variable: '--font-display',
+  weight: ['500', '600', '700'],
+  display: 'swap',
+})
+const notoDevanagari = Noto_Sans_Devanagari({
+  subsets: ['devanagari'],
+  variable: '--font-devanagari',
+  display: 'swap',
+  preload: false,
+})
+const notoTelugu = Noto_Sans_Telugu({
+  subsets: ['telugu'],
+  variable: '--font-telugu',
+  display: 'swap',
+  preload: false,
+})
 
 export const metadata: Metadata = {
   title: 'Pooja Sankalpam',
@@ -29,7 +48,9 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${cinzel.variable} ${inter.className}`}>
+      <body
+        className={`${inter.variable} ${playfair.variable} ${notoDevanagari.variable} ${notoTelugu.variable} font-sans`}
+      >
         <Providers>
           <ExtensionCompatibility />
           <PanchangTickerShell />

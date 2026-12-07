@@ -11,7 +11,7 @@ export default function SatyanarayanaPoojaTeluguPage() {
           className="sacred-card p-6 border border-cream-300"
           aria-labelledby="readiness-heading"
         >
-          <h2 id="readiness-heading" className="font-cinzel text-lg font-semibold text-sacred-800">
+          <h2 id="readiness-heading" className="font-display text-lg font-semibold text-sacred-800">
             Readiness
           </h2>
           <p className="mt-2 text-sm text-stone-600">

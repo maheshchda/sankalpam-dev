@@ -1069,7 +1069,7 @@ export default function SankalpamPage() {
         {generatedSankalpam && (
           <div id="sankalpam-playback" className="bg-white rounded-lg shadow p-6 mt-6">
             <div className="mb-6 text-center">
-              <h2 className="font-cinzel text-3xl font-bold text-amber-950 mb-2">Sankalpam</h2>
+              <h2 className="font-display text-3xl font-bold text-amber-950 mb-2">Sankalpam</h2>
               <p className="text-stone-500">Your personalized Sankalpam</p>
             </div>
 

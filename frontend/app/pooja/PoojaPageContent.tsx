@@ -1188,7 +1188,7 @@ export function PoojaPageContent({
         )}
 
         <header className="mb-6">
-          <h1 className="font-cinzel text-2xl sm:text-3xl font-bold text-sacred-800">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-sacred-800">
             {onlyOnePooja && !poojasLoading ? poojas[0].name : t('pageTitle', L)}
           </h1>
           <p className="mt-1 text-stone-600">{t('pageIntro', L)}</p>
@@ -1644,7 +1644,7 @@ export function PoojaPageContent({
             className="sacred-card mt-6 scroll-mt-4 p-5 sm:p-8"
           >
             <div className="mb-4 text-center">
-              <h2 id="sankalpam-title" className="font-cinzel text-2xl sm:text-3xl font-bold text-sacred-800 mb-2">
+              <h2 id="sankalpam-title" className="font-display text-2xl sm:text-3xl font-bold text-sacred-800 mb-2">
                 {selectedPooja.name}: {t('sankalpam', sankalpamLanguageCode)}
               </h2>
               {sankalpam && (

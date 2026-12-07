@@ -52,13 +52,13 @@ export default function DashboardPage() {
 
   if (authLoading || loading) {
     return <div className="page-bg flex items-center justify-center">
-      <p className="font-cinzel text-sacred-700 text-xl">Loading...</p>
+      <p className="font-display text-sacred-700 text-xl">Loading...</p>
     </div>
   }
 
   if (user?.is_admin) {
     return <div className="page-bg flex items-center justify-center">
-      <p className="font-cinzel text-sacred-700 text-xl">Redirecting to admin portal...</p>
+      <p className="font-display text-sacred-700 text-xl">Redirecting to admin portal...</p>
     </div>
   }
 
@@ -99,7 +99,7 @@ export default function DashboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="sacred-card p-6">
             <div className="flex justify-between items-center mb-4">
-              <h2 className="font-cinzel text-xl font-bold text-sacred-700">Family Members</h2>
+              <h2 className="font-display text-xl font-bold text-sacred-700">Family Members</h2>
               <Link href="/family" className="outline-btn sm:min-h-[44px] sm:py-2 text-sm">Manage</Link>
             </div>
             {familyMembers.length === 0 ? (
@@ -117,7 +117,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="sacred-card p-6">
-            <h2 className="font-cinzel text-xl font-bold text-sacred-700 mb-4">Quick Actions</h2>
+            <h2 className="font-display text-xl font-bold text-sacred-700 mb-4">Quick Actions</h2>
             <div className="space-y-3">
               <Link href="/family" className="outline-btn w-full">
                 Add Family Member

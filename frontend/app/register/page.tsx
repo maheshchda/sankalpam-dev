@@ -85,7 +85,7 @@ export default function RegisterPage() {
   }
 
   const sectionHeading = (text: string) => (
-    <h3 className="font-cinzel text-lg font-semibold text-sacred-700 mb-4 flex items-center gap-2">
+    <h3 className="font-display text-lg font-semibold text-sacred-700 mb-4 flex items-center gap-2">
       <span className="inline-block h-0.5 w-6 bg-gold-500" />
       {text}
     </h3>
@@ -94,7 +94,7 @@ export default function RegisterPage() {
   return (
     <AuthShell wide>
         <div className="text-center mb-8">
-          <h2 className="font-cinzel text-3xl font-bold text-sacred-800">Create Your Account</h2>
+          <h2 className="font-display text-3xl font-bold text-sacred-800">Create Your Account</h2>
           <p className="text-stone-500 mt-2">Join the Pooja Sankalpam community</p>
         </div>
 

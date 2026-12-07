@@ -57,12 +57,12 @@ export default function AdminLoginPage() {
           <div className="mx-auto h-16 w-16 rounded-full bg-gold-600 text-sacred-900 font-bold flex items-center justify-center text-lg mb-4">
             PS
           </div>
-          <h1 className="font-cinzel text-3xl font-bold text-gold-400">Pooja Sankalpam</h1>
+          <h1 className="font-display text-3xl font-bold text-gold-400">Pooja Sankalpam</h1>
           <p className="text-cream-300/60 mt-1">Admin Control Panel</p>
         </div>
 
         <div className="sacred-card p-8">
-          <h2 className="font-cinzel text-xl font-bold text-sacred-800 mb-6 text-center">Administrator Login</h2>
+          <h2 className="font-display text-xl font-bold text-sacred-800 mb-6 text-center">Administrator Login</h2>
 
           {error && (
             <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">

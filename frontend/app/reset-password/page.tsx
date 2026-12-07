@@ -55,7 +55,7 @@ export default function ResetPasswordPage() {
   if (!mounted) {
     return (
       <AuthShell>
-        <p className="text-center font-cinzel text-sacred-700 text-xl">Loading...</p>
+        <p className="text-center font-display text-sacred-700 text-xl">Loading...</p>
       </AuthShell>
     )
   }
@@ -64,7 +64,7 @@ export default function ResetPasswordPage() {
     return (
       <Wrapper>
         <div className="text-center space-y-4">
-          <h2 className="font-cinzel text-2xl font-bold text-sacred-800">Password Reset!</h2>
+          <h2 className="font-display text-2xl font-bold text-sacred-800">Password Reset!</h2>
           <p className="text-stone-600">Your password has been reset. Redirecting to login...</p>
           <Link href="/login" className="gold-link font-medium">Go to Login</Link>
         </div>
@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
 
   return (
     <Wrapper>
-      <h2 className="font-cinzel text-2xl font-bold text-sacred-800 text-center mb-2">Reset Password</h2>
+      <h2 className="font-display text-2xl font-bold text-sacred-800 text-center mb-2">Reset Password</h2>
       <p className="text-stone-500 text-sm text-center mb-6">Enter your reset token and new password.</p>
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>

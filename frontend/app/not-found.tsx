@@ -10,8 +10,8 @@ export default function NotFound() {
       <SiteHeader />
       <main className="flex-1 flex items-center justify-center px-4 py-16">
         <div className="sacred-card max-w-lg w-full p-8 sm:p-10 text-center">
-          <p className="font-cinzel text-5xl font-bold text-gold-600">404</p>
-          <h1 className="font-cinzel text-2xl sm:text-3xl font-bold text-sacred-800 mt-2">Page not found</h1>
+          <p className="font-display text-5xl font-bold text-gold-600">404</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-sacred-800 mt-2">Page not found</h1>
           <div className="gold-divider mx-auto max-w-xs my-4" />
           <p className="text-stone-600">
             This page does not exist, or its address has changed. You can carry on from here:

@@ -58,7 +58,7 @@ export default function LoginPage() {
   if (!mounted) {
     return (
       <AuthShell>
-        <p className="text-center font-cinzel text-sacred-700 text-xl">Loading...</p>
+        <p className="text-center font-display text-sacred-700 text-xl">Loading...</p>
       </AuthShell>
     )
   }
@@ -66,7 +66,7 @@ export default function LoginPage() {
   return (
     <AuthShell>
         <div className="text-center mb-8">
-          <h2 className="font-cinzel text-3xl font-bold text-sacred-800">
+          <h2 className="font-display text-3xl font-bold text-sacred-800">
             Sign In
           </h2>
           <p className="text-stone-500 mt-2">Welcome back to Pooja Sankalpam</p>

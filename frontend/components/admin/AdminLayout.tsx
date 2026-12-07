@@ -47,7 +47,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               PS
             </div>
             <div>
-              <span className="font-cinzel font-bold text-lg text-gold-400 leading-none">Pooja Sankalpam</span>
+              <span className="font-display font-bold text-lg text-gold-400 leading-none">Pooja Sankalpam</span>
               <span className="ml-2 text-xs bg-gold-600 text-sacred-900 rounded px-1.5 py-0.5 font-bold align-middle">ADMIN</span>
             </div>
           </div>

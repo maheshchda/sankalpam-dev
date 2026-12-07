@@ -107,9 +107,9 @@ body {
     @apply border-t border-gold-500/40 my-4;
   }
 
-  /* Section heading in Cinzel gold */
+  /* Section heading in the display font */
   .sacred-heading {
-    @apply font-cinzel text-sacred-800 font-bold;
+    @apply font-display text-sacred-800 font-bold;
   }
 
   /* Gold text link. gold-700 on white is about 4.6:1, readable for small text. */
