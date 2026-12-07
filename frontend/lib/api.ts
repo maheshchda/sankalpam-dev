@@ -39,8 +39,9 @@ api.interceptors.response.use(
         localStorage.removeItem('access_token')
         if (!isPublicPage) {
           // Bring the user back to the same page after they log in again
+          // reason=expired lets the login page say why they are there
           const back = encodeURIComponent(pathname + window.location.search)
-          window.location.href = `/login?returnUrl=${back}`
+          window.location.href = `/login?returnUrl=${back}&reason=expired`
         }
       }
     }

@@ -407,7 +407,10 @@ export default function PoojaCalendarPage() {
                 </thead>
                 <tbody className="divide-y divide-cream-200">
                   {rows.map((row, i) => {
-                    const poojaPath = `${getLinkedPoojaPath(row)}?from=calendar`
+                    // Logged out: go straight to login (which says why), then on to this pooja
+                    const poojaPath = user
+                      ? `${getLinkedPoojaPath(row)}?from=calendar`
+                      : `/login?returnUrl=${encodeURIComponent(`${getLinkedPoojaPath(row)}?from=calendar`)}`
                     const stopRowNav = (e: MouseEvent) => e.stopPropagation()
                     const openEnabled = isCalendarOpenPoojaEnabled(row, poojaAvailability)
                     return (
@@ -421,7 +424,6 @@ export default function PoojaCalendarPage() {
                       onClick={() => {
                         if (openEnabled) router.push(poojaPath)
                       }}
-                      title={poojaPath}
                     >
                       <td className="px-4 py-3 text-sm text-stone-800">
                         <div className="flex items-center flex-wrap gap-2">

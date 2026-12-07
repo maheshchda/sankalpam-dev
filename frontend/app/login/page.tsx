@@ -17,6 +17,14 @@ export default function LoginPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const returnUrl = safeReturnUrl(searchParams.get('returnUrl'))
+  // Tell people why they landed here instead of the page they clicked
+  const notice = searchParams.get('reason') === 'expired'
+    ? 'Your login has ended. Please sign in again to carry on where you left off.'
+    : returnUrl && /^\/(pooja|sankalpam)(\/|\?|$)/.test(returnUrl)
+      ? 'Please sign in to open this pooja. You will come straight back to it.'
+      : returnUrl
+        ? 'Please sign in to continue. You will come straight back to this page.'
+        : null
 
   useEffect(() => {
     setMounted(true)
@@ -66,6 +74,18 @@ export default function LoginPage() {
           </h2>
           <p className="text-stone-500 mt-2">Welcome back to Pooja Sankalpam</p>
         </div>
+
+        {notice && (
+          <div role="status" className="mb-5 rounded-lg border border-gold-500/50 bg-cream-50 px-4 py-3 text-sacred-800">
+            <p className="font-medium">{notice}</p>
+            <p className="text-sm text-stone-600 mt-1">
+              New here?{' '}
+              <Link href={`/register?returnUrl=${encodeURIComponent(returnUrl || '/dashboard')}`} className="gold-link underline">
+                Create a free account
+              </Link>
+            </p>
+          </div>
+        )}
 
         <div className="sacred-card p-8">
           <form className="space-y-5" onSubmit={handleSubmit}>

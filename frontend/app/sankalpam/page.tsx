@@ -260,9 +260,11 @@ export default function SankalpamPage() {
     fetchTemplates()
   }, [authLoading, user, fetchTemplates])
 
+  // Not logged in: send to login, and come back to this same page afterwards
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login')
+      const back = window.location.pathname + window.location.search
+      router.push(`/login?returnUrl=${encodeURIComponent(back)}`)
     }
   }, [authLoading, user, router])
 

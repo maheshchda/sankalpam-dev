@@ -497,10 +497,11 @@ export function PoojaPageContent({
     }
   }, [location.state, selectedCountryCode, selectedStateCode])
 
-  // Redirect to login only after auth state is known
+  // Not logged in: send to login, and come back to this same pooja (login page tells them why) afterwards
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login')
+      const back = window.location.pathname + window.location.search
+      router.push(`/login?returnUrl=${encodeURIComponent(back)}`)
     }
   }, [authLoading, user, router])
 
