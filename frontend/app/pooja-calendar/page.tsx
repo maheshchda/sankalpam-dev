@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
@@ -87,7 +87,7 @@ const T: Record<string, Partial<Record<LangCode, string>>> = {
   selectLanguage: { en: 'Select language', hi: 'भाषा चुनें', te: 'భాష ఎంచుకోండి', ta: 'மொழியைத் தேர்ந்தெடு', mr: 'भाषा निवडा', bn: 'ভাষা নির্বাচন করুন', gu: 'ભાષા પસંદ કરો', kn: 'ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ', ml: 'ഭാഷ തിരഞ്ഞെടുക്കുക', pa: 'ਭਾਸ਼ਾ ਚੁਣੋ', or: 'ଭାଷା ବାଛନ୍ତୁ', ur: 'زبان منتخب کریں', sa: 'भाषां चिनुत' },
   poojaName: { en: 'Pooja Name', hi: 'पूजा का नाम', te: 'పూజ పేరు', ta: 'பூஜை பெயர்', mr: 'पूजेचे नाव', bn: 'পূজার নাম', gu: 'પૂજાનું નામ', kn: 'ಪೂಜಾ ಹೆಸರು', ml: 'പൂജയുടെ പേര്', pa: 'ਪੂਜਾ ਦਾ ਨਾਮ', or: 'ପୂଜାର ନାମ', ur: 'پوجا کا نام', sa: 'पूजानाम' },
   poojaDate: { en: 'Pooja Date', hi: 'पूजा तिथि', te: 'పూజ తేదీ', ta: 'பூஜை தேதி', mr: 'पूजेची तारीख', bn: 'পূজার তারিখ', gu: 'પૂજાની તારીખ', kn: 'ಪೂಜೆಯ ದಿನಾಂಕ', ml: 'പൂജ തീയതി', pa: 'ਪੂਜਾ ਦੀ ਤਾਰੀਖ', or: 'ପୂଜା ତାରିଖ', ur: 'پوجا کی تاریخ', sa: 'पूजातिथिः' },
-  freq: { en: 'Freq', hi: 'आवृत्ति', te: 'పౌనఃపున్యం', ta: 'அதிர்வெண்', mr: 'वारंवारता', bn: 'ঘনত্ব', gu: 'આવર્તન', kn: 'ಆವರ್ತನ', ml: 'ആവൃത്തി', pa: 'ਤਰਤੀਬ', or: 'ଆବୃତ୍ତି', ur: 'تعدد', sa: 'आवृत्तिः' },
+  freq: { en: 'How often', hi: 'आवृत्ति', te: 'పౌనఃపున్యం', ta: 'அதிர்வெண்', mr: 'वारंवारता', bn: 'ঘনত্ব', gu: 'આવર્તન', kn: 'ಆವರ್ತನ', ml: 'ആവൃത്തി', pa: 'ਤਰਤੀਬ', or: 'ଆବୃତ୍ତି', ur: 'تعدد', sa: 'आवृत्तिः' },
   cal: { en: 'Cal', hi: 'कैलेंडर', te: 'క్యాలెండర్', ta: 'நாள்காட்டி', mr: 'कॅलेंडर', bn: 'ক্যালেন্ডার', gu: 'કેલેન્ડર', kn: 'ಕ್ಯಾಲೆಂಡರ್', ml: 'കലണ്ടർ', pa: 'ਕੈਲੰਡਰ', or: 'କ୍ୟାଲେଣ୍ଡର', ur: 'کیلنڈر', sa: 'पञ्चाङ्गम्' },
   localLanguage: { en: 'Local Language / Calendar Ref', hi: 'स्थानीय भाषा / कैलेंडर संदर्भ', te: 'స్థానిక భాష / క్యాలెండర్ ప్రస్తావన', ta: 'உள்ளூர் மொழி / நாள்காட்டி குறிப்பு', mr: 'स्थानीय भाषा / कॅलेंडर संदर्भ', bn: 'স্থানীয় ভাষা / ক্যালেন্ডার রেফারেন্স', gu: 'સ્થાનિક ભાષા / કેલેન્ડર સંદર્ભ', kn: 'ಸ್ಥಳೀಯ ಭಾಷೆ / ಕ್ಯಾಲೆಂಡರ್ ಉಲ್ಲೇಖ', ml: 'പ്രാദേശിക ഭാഷ / കലണ്ടർ റഫറൻസ്', pa: 'ਸਥਾਨਕ ਭਾਸ਼ਾ / ਕੈਲੰਡਰ ਰੈਫਰੈਂਸ', or: 'ସ୍ଥାନୀୟ ଭାଷା / କ୍ୟାଲେଣ୍ଡର ରେଫରେନ୍ସ', ur: 'مقامی زبان / کیلنڈر حوالہ', sa: 'देशीयभाषा / पञ्चाङ्गसन्दर्भः' },
   loading: { en: 'Loading...', hi: 'लोड हो रहा है...', te: 'లోడ్ అవుతోంది...', ta: 'ஏற்றுகிறது...', mr: 'लोड होत आहे...', bn: 'লোড হচ্ছে...', gu: 'લોડ થઈ રહ્યું છે...', kn: 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...', ml: 'ലോഡ് ചെയ്യുന്നു...', pa: 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ...', or: 'ଲୋଡ୍ ହେଉଛି...', ur: 'لوڈ ہو رہا ہے...', sa: 'आरोप्यते...' },
@@ -192,6 +192,51 @@ function isCalendarOpenPoojaEnabled(row: CalendarRow, availability: PoojaAvailab
   return availability.slugs.has(getCanonicalPoojaSlug(slug))
 }
 
+/** What the pooja's button shows: open it, still checking, or not ready yet. */
+type OpenStatus = 'open' | 'checking' | 'soon'
+
+function getOpenStatus(row: CalendarRow, availability: PoojaAvailabilityState): OpenStatus {
+  if (availability.kind === 'loading') return 'checking'
+  return isCalendarOpenPoojaEnabled(row, availability) ? 'open' : 'soon'
+}
+
+/**
+ * One pooja on screen. The backend sends one row per frequency, so the same pooja
+ * can come 2 or 3 times (e.g. Ganesha Pooja: yearly, monthly and daily), sometimes
+ * under a slightly different name. Rows that open the same pooja page are shown once,
+ * with all their frequencies, under the name of the first row. Rows with no pooja page
+ * are only merged when the name is the same.
+ */
+interface PoojaEntry {
+  key: string
+  /** First row of the group: used for the link and for "Coming Soon" */
+  row: CalendarRow
+  name: string
+  /** Name in the local language; empty when it is the same as `name` */
+  localName: string
+  freqs: string[]
+  date: string
+}
+
+function groupRowsByPooja(rows: CalendarRow[]): PoojaEntry[] {
+  const byKey = new Map<string, PoojaEntry>()
+  for (const row of rows) {
+    const name = (row.pooja_name || '').trim()
+    const slug = resolveCalendarRowSlug(row)
+    const key = slug ? `slug:${getCanonicalPoojaSlug(slug)}` : `name:${name.toLowerCase()}`
+    let entry = byKey.get(key)
+    if (!entry) {
+      const local = (row.local_language || '').trim()
+      entry = { key, row, name, localName: local && local !== name ? local : '', freqs: [], date: '' }
+      byKey.set(key, entry)
+    }
+    const freq = (row.freq || '').trim()
+    if (freq && !entry.freqs.includes(freq)) entry.freqs.push(freq)
+    if (!entry.date && row.pooja_date) entry.date = row.pooja_date.trim()
+  }
+  return Array.from(byKey.values())
+}
+
 export default function PoojaCalendarPage() {
   const { user, loading: authLoading } = useAuth()
   const router = useRouter()
@@ -213,6 +258,8 @@ export default function PoojaCalendarPage() {
     () => templateLanguageForCalendarAvailability(lang, state),
     [lang, state],
   )
+  const entries = useMemo(() => groupRowsByPooja(rows), [rows])
+  const showDates = entries.some((e) => e.date)
 
   useEffect(() => {
     if (authLoading || langInitialized) return
@@ -388,7 +435,7 @@ export default function PoojaCalendarPage() {
         <div className="sacred-card overflow-hidden">
           {loadingData ? (
             <div className="p-8 text-center text-stone-500">{t('loading', lang)}</div>
-          ) : rows.length === 0 ? (
+          ) : entries.length === 0 ? (
             <div className="p-8 text-center text-stone-500">
               {state ? t('noRows', lang) : t('selectStateToView', lang)}
             </div>
@@ -397,70 +444,47 @@ export default function PoojaCalendarPage() {
               <table className="min-w-full divide-y divide-cream-300">
                 <thead className="bg-sacred-800">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase">{t('poojaName', lang)}</th>
-                    <th className="px-4 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase">{t('freq', lang)}</th>
-                    {poojaType === 'Yearly' && (
-                      <th className="px-4 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase">{t('poojaDate', lang)}</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase">{t('poojaName', lang)}</th>
+                    <th scope="col" className="px-4 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase">{t('freq', lang)}</th>
+                    {showDates && (
+                      <th scope="col" className="px-4 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase">{t('poojaDate', lang)}</th>
                     )}
-                    <th className="px-4 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase">{t('localLanguage', lang)}</th>
+                    <th scope="col" className="px-4 py-3">
+                      <span className="sr-only">{t('openPooja', lang)}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-cream-200">
-                  {rows.map((row, i) => {
+                  {entries.map((entry) => {
                     // Logged out: go straight to login (which says why), then on to this pooja
-                    const poojaPath = user
-                      ? `${getLinkedPoojaPath(row)}?from=calendar`
-                      : `/login?returnUrl=${encodeURIComponent(`${getLinkedPoojaPath(row)}?from=calendar`)}`
-                    const stopRowNav = (e: MouseEvent) => e.stopPropagation()
-                    const openEnabled = isCalendarOpenPoojaEnabled(row, poojaAvailability)
+                    const target = `${getLinkedPoojaPath(entry.row)}?from=calendar`
+                    const poojaPath = user ? target : `/login?returnUrl=${encodeURIComponent(target)}`
+                    const status = getOpenStatus(entry.row, poojaAvailability)
                     return (
-                    <tr
-                      key={i}
-                      className={
-                        openEnabled
-                          ? 'hover:bg-cream-200/50 cursor-pointer'
-                          : 'hover:bg-cream-200/40 cursor-default'
-                      }
-                      onClick={() => {
-                        if (openEnabled) router.push(poojaPath)
-                      }}
-                    >
-                      <td className="px-4 py-3 text-sm text-stone-800">
-                        <div className="flex items-center flex-wrap gap-2">
-                          {openEnabled ? (
-                            <Link href={poojaPath} onClick={stopRowNav} className="gold-link font-medium underline">
-                              {row.pooja_name}
-                            </Link>
-                          ) : (
-                            <span className="font-medium text-stone-500">{row.pooja_name}</span>
-                          )}
-                          {openEnabled ? (
-                            <Link
-                              href={poojaPath}
-                              onClick={stopRowNav}
-                              className="px-2 py-1 text-xs bg-gold-600 text-sacred-900 rounded hover:bg-gold-500 font-semibold"
-                            >
-                              {t('openPooja', lang)}
-                            </Link>
-                          ) : (
-                            <span
-                              className="px-2 py-1 text-xs rounded font-semibold bg-stone-200 text-stone-500 cursor-not-allowed select-none"
-                              aria-disabled
-                            >
-                              {t('comingSoon', lang)}
-                            </span>
-                          )}
+                      <tr
+                        key={entry.key}
+                        className={status === 'open' ? 'hover:bg-cream-200/50 cursor-pointer' : ''}
+                        onClick={() => {
+                          if (status === 'open') router.push(poojaPath)
+                        }}
+                      >
+                        <td className="px-4 py-3">
+                          <div className={`font-medium ${status === 'soon' ? 'text-stone-500' : 'text-stone-800'}`}>{entry.name}</div>
+                          {entry.localName && <div className="mt-0.5 text-sm text-stone-500">{entry.localName}</div>}
+                        </td>
+                        <td className="px-4 py-3">
+                          <FreqChips freqs={entry.freqs} />
+                        </td>
+                        {showDates && (
+                          <td className="px-4 py-3 text-sm text-stone-700 whitespace-nowrap">{entry.date || '-'}</td>
+                        )}
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
                           {/* "Readiness Info" and "Items List" buttons removed for now: both pages only say
                               "being prepared". The pages still exist at /pooja-readiness/<pooja> and
                               /pooja-items/<pooja>; bring the buttons back once they have real content. */}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-stone-600">{row.freq}</td>
-                      {poojaType === 'Yearly' && (
-                        <td className="px-4 py-3 text-sm text-stone-600">{row.pooja_date || '-'}</td>
-                      )}
-                      <td className="px-4 py-3 text-sm text-stone-600">{row.local_language}</td>
-                    </tr>
+                          <OpenPoojaAction status={status} href={poojaPath} lang={lang} />
+                        </td>
+                      </tr>
                     )
                   })}
                 </tbody>
@@ -470,5 +494,52 @@ export default function PoojaCalendarPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+/** Small labels for how often a pooja is done, e.g. "Annual" "Monthly" "Daily". */
+function FreqChips({ freqs }: { freqs: string[] }) {
+  if (!freqs.length) return <span className="text-sm text-stone-400">-</span>
+  return (
+    <ul className="flex flex-wrap gap-1.5">
+      {freqs.map((f) => (
+        <li key={f} className="rounded-full bg-cream-200 px-2.5 py-0.5 text-xs font-medium text-sacred-700 ring-1 ring-gold-600/30">
+          {f}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** The one button per pooja. */
+function OpenPoojaAction({
+  status,
+  href,
+  lang,
+  className = '',
+}: {
+  status: OpenStatus
+  href: string
+  lang: LangCode
+  className?: string
+}) {
+  if (status === 'open') {
+    return (
+      <Link href={href} onClick={(e) => e.stopPropagation()} className={`gold-btn sm:min-h-[44px] sm:py-2 text-sm ${className}`}>
+        {t('openPooja', lang)}
+      </Link>
+    )
+  }
+  if (status === 'checking') {
+    // While we check which poojas are ready, show nothing that could flash "Coming Soon"
+    return <span className={`inline-flex min-h-[44px] items-center justify-center px-4 text-sm text-stone-400 ${className}`}>{t('loading', lang)}</span>
+  }
+  return (
+    <span
+      className={`inline-flex min-h-[44px] items-center justify-center rounded-[10px] bg-stone-100 px-4 text-sm font-semibold text-stone-500 ${className}`}
+      aria-disabled="true"
+    >
+      {t('comingSoon', lang)}
+    </span>
   )
 }
