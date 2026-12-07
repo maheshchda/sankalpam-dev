@@ -39,8 +39,8 @@ export default function LoginPage() {
     } catch (error: any) {
       const msg = error.response?.data?.detail || error.message || 'Login failed'
       const isNetwork = !error.response && (error.message === 'Network Error' || error.code === 'ERR_NETWORK')
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-      toast.error(isNetwork ? `Cannot reach server. Is the backend running at ${apiUrl}? Check browser console (F12) for CORS or network errors.` : msg)
+      if (isNetwork) console.error('Login: cannot reach API at', process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000', error)
+      toast.error(isNetwork ? 'Cannot reach the server right now. Please check your internet connection and try again.' : msg)
     } finally {
       setLoading(false)
     }
@@ -160,9 +160,6 @@ export default function LoginPage() {
                 Don&apos;t have an account? Register here
               </Link>
             </div>
-            <p className="text-xs text-stone-400 text-center">
-              API: {process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}
-            </p>
           </form>
         </div>
       </div>
