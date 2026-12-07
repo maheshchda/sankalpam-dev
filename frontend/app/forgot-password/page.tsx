@@ -6,6 +6,23 @@ import { toast } from 'react-toastify'
 import Link from 'next/link'
 import api from '@/lib/api'
 
+// Defined outside the page so React keeps the same input on every keystroke.
+// (Inside the page it was a new component each render, so the input lost focus.)
+function Card({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="page-bg flex flex-col items-center justify-center py-16 px-4">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <div className="mx-auto h-14 w-14 rounded-full bg-sacred-800 flex items-center justify-center mb-3">
+            <span className="font-cinzel text-gold-400 font-bold">PS</span>
+          </div>
+        </div>
+        <div className="sacred-card p-8">{children}</div>
+      </div>
+    </div>
+  )
+}
+
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
@@ -42,19 +59,6 @@ export default function ForgotPasswordPage() {
       </div>
     )
   }
-
-  const Card = ({ children }: { children: React.ReactNode }) => (
-    <div className="page-bg flex flex-col items-center justify-center py-16 px-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="mx-auto h-14 w-14 rounded-full bg-sacred-800 flex items-center justify-center mb-3">
-            <span className="font-cinzel text-gold-400 font-bold">PS</span>
-          </div>
-        </div>
-        <div className="sacred-card p-8">{children}</div>
-      </div>
-    </div>
-  )
 
   if (submitted) {
     return (
