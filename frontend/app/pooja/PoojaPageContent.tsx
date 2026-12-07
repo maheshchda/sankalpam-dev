@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState, useRef, useMemo, type ReactNode } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
+import { isFullyVerified, isNotVerifiedError, verifyHref } from '@/lib/verification'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
@@ -10,7 +11,7 @@ import SiteHeader from '@/components/SiteHeader'
 import { getPoojaSlug, poojaSlugMatchesFilter } from '@/lib/poojaSlugs'
 import { motion, AnimatePresence } from 'framer-motion'
 import Select, { type StylesConfig } from 'react-select'
-import { Check, Globe, Loader2, LocateFixed, MapPin } from 'lucide-react'
+import { Check, Globe, Loader2, LocateFixed, MapPin, ShieldCheck } from 'lucide-react'
 import { Country, State, City } from 'country-state-city'
 
 interface Pooja {
@@ -216,6 +217,17 @@ const POOJA_PAGE_LABELS: Record<string, Record<string, string>> = {
   intentWealth: { en: 'Wealth', te: 'ఐశ్వర్యం' },
   intentPapam: { en: 'Removal of sins', te: 'పాప నివృత్తి' },
   intentBusiness: { en: 'Business growth', te: 'వ్యాపారాభివృద్ధి' },
+  verifyNeededTitle: {
+    en: 'One last step before you start',
+    hi: 'शुरू करने से पहले एक आख़िरी कदम',
+    te: 'ప్రారంభించే ముందు చివరి అడుగు',
+  },
+  verifyNeededBody: {
+    en: 'Please verify your email and phone. It takes about a minute, and then you come back to this page.',
+    hi: 'कृपया अपना ईमेल और फ़ोन वेरिफ़ाई करें। लगभग एक मिनट लगेगा, फिर आप इसी पेज पर लौट आएँगे।',
+    te: 'దయచేసి మీ ఇమెయిల్ మరియు ఫోన్‌ను ధృవీకరించండి. సుమారు ఒక నిమిషం పడుతుంది, తర్వాత మీరు ఈ పేజీకి తిరిగి వస్తారు.',
+  },
+  verifyNow: { en: 'Verify now', hi: 'अभी वेरिफ़ाई करें', te: 'ఇప్పుడే ధృవీకరించండి' },
   startThePooja: {
     en: 'Start the Pooja',
     te: 'పూజను ప్రారంభించండి',
@@ -338,8 +350,13 @@ export function PoojaPageContent({
     setFromCalendar(fromQuery)
   }, [fromCalendarProp, searchParams])
   const effectivePoojaSlug = filterPoojaSlug ?? poojaSlugFromUrl
-  const { user, loading: authLoading } = useAuth()
+  const { user, loading: authLoading, refreshUser } = useAuth()
   const router = useRouter()
+  const pathname = usePathname()
+  // Starting needs a verified email and phone; until then step 3 shows a "Verify now" button
+  const needsVerification = !!user && !isFullyVerified(user)
+  const queryString = searchParams.toString()
+  const verifyLink = verifyHref(queryString ? `${pathname}?${queryString}` : pathname)
 
   const [poojas, setPoojas] = useState<Pooja[]>([])
   // Only the pooja list waits for this; the rest of the page shows at once
@@ -947,6 +964,11 @@ export function PoojaPageContent({
     } catch (error: any) {
       if (genId !== generationIdRef.current) return
       setSankalpamLoading(false)
+      if (isNotVerifiedError(error)) {
+        setSelectedPooja(null)
+        void refreshUser()
+        return
+      }
       toast.error(error.response?.data?.detail || 'Failed to start pooja session')
     }
   }
@@ -1479,6 +1501,21 @@ export function PoojaPageContent({
                     <p className="mt-1 text-sm leading-relaxed text-stone-700">{t('poojaPreparationBody', L)}</p>
                   </div>
 
+                  {needsVerification ? (
+                    <div
+                      role="status"
+                      className="mt-5 rounded-lg border-2 border-gold-500 bg-cream-100 p-4 sm:p-5"
+                    >
+                      <h3 className="flex items-center gap-2 text-lg font-bold text-sacred-800">
+                        <ShieldCheck className="h-6 w-6 shrink-0 text-gold-700" aria-hidden="true" />
+                        {t('verifyNeededTitle', L)}
+                      </h3>
+                      <p className="mt-1 text-stone-700">{t('verifyNeededBody', L)}</p>
+                      <Link href={verifyLink} className="gold-btn mt-4 w-full sm:w-auto text-lg">
+                        {t('verifyNow', L)}
+                      </Link>
+                    </div>
+                  ) : (
                   <div className="mt-5">
                     <button
                       type="button"
@@ -1495,6 +1532,7 @@ export function PoojaPageContent({
                       <p className="mt-2 text-sm text-stone-600">{t('choosePoojaFirst', L)}</p>
                     ) : null}
                   </div>
+                  )}
                 </>
               )}
             </section>
