@@ -313,7 +313,12 @@ export default function PoojaCalendarPage() {
       .then((res) => {
         const list = res.data?.states ?? []
         setStates(list)
-        if (list.length && !state) setState(list[0])
+        // Start on the person's own native state (birth state in the profile), else where they live now,
+        // else the first state in the list
+        const fromProfile = [user?.birth_state, user?.current_state]
+          .map((p) => list.find((s) => s.toLowerCase() === (p || '').trim().toLowerCase()))
+          .find(Boolean)
+        if (list.length && !state) setState(fromProfile || list[0])
       })
       .catch((err) => {
         setStates([])
