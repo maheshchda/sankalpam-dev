@@ -1,7 +1,12 @@
+import type { CSSProperties } from 'react'
 import Link from 'next/link'
 import { CircleDotDashed } from 'lucide-react'
 import { CHAKRAS } from '@/components/art/ChakraFigure'
+import FloatingAura from '@/components/art/FloatingAura'
 import { CHAKRA_POINT_TOP, Painting } from '@/components/art/Paintings'
+
+/** The light rises from the lowest point to the highest */
+const RISE_ORDER = Object.keys(CHAKRA_POINT_TOP).sort((a, b) => CHAKRA_POINT_TOP[b] - CHAKRA_POINT_TOP[a])
 
 /**
  * A sage in the middle with his seven chakras, and their names beside him (owner, 7 Dec 2026).
@@ -25,10 +30,29 @@ export default function ChakraSection() {
       </div>
 
       <div className="relative mt-8 lg:h-[30rem]">
-        <Painting
-          name="sageSevenChakras"
-          className="mx-auto h-auto w-full max-w-[19rem] sm:max-w-sm lg:absolute lg:left-1/2 lg:top-0 lg:h-[30rem] lg:w-[30rem] lg:max-w-none lg:-translate-x-1/2"
-        />
+        {/* The sage, with a living background (owner, 8 Dec 2026: "chakra mein khaaskar"): a warm
+            glow and drifting motes behind him, and a soft light that rises through his seven points,
+            from the base of the spine to the crown. The points sit in the middle of the painting. */}
+        <div className="relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-sm lg:absolute lg:left-1/2 lg:top-0 lg:w-[30rem] lg:max-w-none lg:-translate-x-1/2">
+          <FloatingAura className="absolute -inset-[6%]" glowAt="50% 46%" />
+          <Painting name="sageSevenChakras" className="relative h-full w-full" />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {CHAKRAS.map((c) => (
+              <span
+                key={c.id}
+                className="chakra-glow"
+                style={
+                  {
+                    left: '50%',
+                    top: `${CHAKRA_POINT_TOP[c.id]}%`,
+                    '--chakra': c.color,
+                    animationDelay: `${RISE_ORDER.indexOf(c.id) * 0.55}s`,
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </span>
+        </div>
         <ol className="mx-auto mt-6 grid max-w-3xl gap-3 sm:grid-cols-2 lg:mt-0 lg:block lg:max-w-none">
           {CHAKRAS.map((c, i) => {
             const left = i % 2 === 0

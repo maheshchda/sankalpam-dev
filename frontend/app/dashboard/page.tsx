@@ -23,6 +23,7 @@ import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
+import FloatingAura from '@/components/art/FloatingAura'
 import { Painting } from '@/components/art/Paintings'
 import ChakraSection from '@/components/home/ChakraSection'
 import SevaSection from '@/components/home/SevaSection'
@@ -282,6 +283,8 @@ export default function DashboardPage() {
               as the buttons beside him (owner, 7 Dec 2026: "thoda sa bada… poore mein cover ho jaye").
               Placed absolutely, so the picture follows the height of the buttons and never sets it. */}
           <div aria-hidden="true" className="relative hidden lg:block">
+            {/* a warm glow and drifting motes behind him (owner, 8 Dec 2026: "still bhi na lage") */}
+            <FloatingAura className="absolute inset-0" glowAt="50% 55%" />
             <Painting
               name="sadhuVrikshasana"
               className="absolute inset-0 h-full w-full object-contain object-bottom"
@@ -293,6 +296,7 @@ export default function DashboardPage() {
           {/* The same sadhu reading a granth, as tall as the panchang card beside him (placed
               absolutely, like the tree-pose sadhu, so he never makes the row taller). */}
           <div aria-hidden="true" className="relative hidden lg:block">
+            <FloatingAura className="absolute inset-0" glowAt="50% 58%" />
             <Painting
               name="sadhuReading"
               className="absolute inset-0 h-full w-full object-contain object-bottom"

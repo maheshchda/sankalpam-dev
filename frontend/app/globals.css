@@ -266,12 +266,76 @@ body {
   transform: translateY(1px);
 }
 
+/* Behind the figures (components/art/FloatingAura.tsx, owner 8 Dec 2026: "still bhi na lage"):
+   a warm glow that slowly brightens and dims, and motes of light that drift up and fade.
+   Slow and soft on purpose: opacity and a drift of a few dozen pixels, never a bounce or a spin. */
+.aura-glow {
+  background: radial-gradient(
+    circle at var(--glow-at, 50% 50%),
+    rgba(240, 180, 41, 0.42) 0%,
+    rgba(240, 180, 41, 0.18) 32%,
+    rgba(240, 180, 41, 0) 62%
+  );
+  animation: aura-breathe 7s ease-in-out infinite alternate;
+}
+@keyframes aura-breathe {
+  from { opacity: 0.55; }
+  to   { opacity: 1; }
+}
+.aura-mote {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff6d6 0%, #f0b429 55%, rgba(240, 180, 41, 0) 100%);
+  box-shadow: 0 0 8px 2px rgba(240, 180, 41, 0.5);
+  opacity: 0;
+  animation-name: aura-mote;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@keyframes aura-mote {
+  0%   { opacity: 0;    transform: translate3d(0, 0, 0); }
+  25%  { opacity: 0.85; }
+  70%  { opacity: 0.6; }
+  100% { opacity: 0;    transform: translate3d(10px, -70px, 0); }
+}
+
+/* The seven chakra points: a soft light rises from the base of the spine to the crown, one point
+   after the other, and then rests (components/home/ChakraSection.tsx sets the colour and delay). */
+.chakra-glow {
+  position: absolute;
+  width: 11%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--chakra) 0%, var(--chakra) 14%, transparent 68%);
+  opacity: 0.2;
+  animation: chakra-rise 8s ease-in-out infinite;
+}
+@keyframes chakra-rise {
+  0%   { opacity: 0.2; }
+  7%   { opacity: 0.95; }
+  22%  { opacity: 0.2; }
+  100% { opacity: 0.2; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sacred-header + *,
   .account-menu,
   .toast-in,
   .toast-out {
     animation-duration: 0.01ms !important;
+  }
+  /* Still glow, no motes, chakra points softly lit */
+  .aura-glow {
+    animation: none;
+    opacity: 0.8;
+  }
+  .aura-mote {
+    display: none;
+  }
+  .chakra-glow {
+    animation: none;
+    opacity: 0.35;
   }
   .gold-btn:active,
   .outline-btn:active,
