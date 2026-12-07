@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { safeReturnUrl } from '@/lib/safeReturnUrl'
 import { isFullyVerified, verifyHref } from '@/lib/verification'
+import { apiErrorMessage } from '@/lib/apiError'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
 import AuthShell from '@/components/AuthShell'
@@ -77,7 +78,7 @@ export default function RegisterPage() {
         router.push(returnUrl ? `/login?returnUrl=${encodeURIComponent(returnUrl)}` : '/login')
       }
     } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Registration failed')
+      toast.error(apiErrorMessage(error, 'Registration failed'))
     } finally {
       setLoading(false)
     }
