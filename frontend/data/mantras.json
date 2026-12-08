@@ -31,7 +31,9 @@
     "reviewed_by": "",
     "status": "draft",
     "audio": {
-      "chant": "",
+      "chant": "mantras/om/om.mp3",
+      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_reviewed_by": "",
       "meaning": {}
     }
   },
@@ -71,7 +73,9 @@
     "reviewed_by": "",
     "status": "draft",
     "audio": {
-      "chant": "",
+      "chant": "mantras/savitr/gayatri-mantra.mp3",
+      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_reviewed_by": "",
       "meaning": {}
     }
   },
@@ -107,7 +111,9 @@
     "reviewed_by": "",
     "status": "draft",
     "audio": {
-      "chant": "",
+      "chant": "mantras/shiva/mahamrityunjaya-mantra.mp3",
+      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_reviewed_by": "",
       "meaning": {}
     }
   },
@@ -143,7 +149,9 @@
     "reviewed_by": "",
     "status": "draft",
     "audio": {
-      "chant": "",
+      "chant": "mantras/shiva/om-namah-shivaya.mp3",
+      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_reviewed_by": "",
       "meaning": {}
     }
   },
@@ -179,7 +187,9 @@
     "reviewed_by": "",
     "status": "draft",
     "audio": {
-      "chant": "",
+      "chant": "mantras/ganesha/om-gam-ganapataye-namah.mp3",
+      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_reviewed_by": "",
       "meaning": {}
     }
   },
@@ -219,7 +229,9 @@
     "reviewed_by": "",
     "status": "draft",
     "audio": {
-      "chant": "",
+      "chant": "mantras/vishnu/om-namo-narayanaya.mp3",
+      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_reviewed_by": "",
       "meaning": {}
     }
   },
@@ -255,7 +267,9 @@
     "reviewed_by": "",
     "status": "draft",
     "audio": {
-      "chant": "",
+      "chant": "mantras/krishna/om-namo-bhagavate-vasudevaya.mp3",
+      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_reviewed_by": "",
       "meaning": {}
     }
   },
@@ -293,7 +307,9 @@
     "reviewed_by": "",
     "status": "draft",
     "audio": {
-      "chant": "",
+      "chant": "mantras/krishna/hare-rama-hare-krishna.mp3",
+      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_reviewed_by": "",
       "meaning": {}
     }
   }

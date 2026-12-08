@@ -10,6 +10,17 @@ import data from '@/data/mantras.json'
 
 type Langs = Partial<Record<'en' | 'hi' | 'te', string>>
 
+/** The mantra's sound. Files live in audio/ and content/sync-to-site.py copies them to public/audio/. */
+export interface MantraAudio {
+  /** the chant, as a path inside audio/, e.g. "mantras/shiva/om-namah-shivaya.mp3" */
+  chant?: string
+  /** where the voice came from (an AI voice or a person) */
+  chant_voice?: string
+  /** who listened and checked the pronunciation; empty means not checked yet (RULEBOOK Section 6) */
+  chant_reviewed_by?: string
+  meaning?: Langs
+}
+
 export interface Mantra {
   id: string
   deity: string
@@ -26,6 +37,7 @@ export interface Mantra {
   source: string
   reviewed_by?: string
   status: 'draft' | 'reviewed' | 'published'
+  audio?: MantraAudio
 }
 
 const ALL = data as Mantra[]
@@ -40,6 +52,19 @@ export function visibleMantras(): Mantra[] {
 export function findMantra(id: string | null | undefined): Mantra | undefined {
   if (!id) return undefined
   return visibleMantras().find((m) => m.id === id)
+}
+
+/**
+ * The chant to play on a mantra's page, or nothing.
+ * RULEBOOK Section 6: on the live site only after a person has listened and checked the
+ * pronunciation. A local computer also plays the ones not checked yet, marked "Draft audio".
+ */
+export function chantFor(m: Mantra): { src: string; checked: boolean; reviewedBy?: string } | null {
+  const a = m.audio
+  if (!a?.chant) return null
+  const checked = Boolean(a.chant_reviewed_by)
+  if (!checked && !SHOW_DRAFTS) return null
+  return { src: `/audio/${a.chant}`, checked, reviewedBy: a.chant_reviewed_by || undefined }
 }
 
 export const DEITY_LABEL: Record<string, string> = {

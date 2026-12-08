@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft, CircleDotDashed } from 'lucide-react'
+import MantraPlayer from '@/components/MantraPlayer'
 import SiteHeader from '@/components/SiteHeader'
-import { DEITY_LABEL, STATUS_TEXT, findMantra, visibleMantras } from '@/lib/mantras'
+import { DEITY_LABEL, STATUS_TEXT, chantFor, findMantra, visibleMantras } from '@/lib/mantras'
 
 /**
  * One mantra: the original Sanskrit (never changed), Roman and Telugu script, the meaning,
@@ -36,6 +37,7 @@ export default function MantraPage({ params }: Props) {
   if (!m) notFound()
 
   const checked = m.status !== 'draft'
+  const chant = chantFor(m)
 
   return (
     <div className="page-bg">
@@ -68,7 +70,14 @@ export default function MantraPage({ params }: Props) {
           <p lang="sa" className="whitespace-pre-line font-display text-2xl leading-relaxed text-sacred-800 sm:text-3xl">
             {m.moolpath}
           </p>
-          <Link href={`/mala?mantra=${m.id}`} className="gold-btn mt-7">
+          {/* Listen first (owner, 8 Dec 2026: "play button"), then the mala. With nothing to play,
+              the mala stays the main button. */}
+          {chant && (
+            <div className="mt-7 flex justify-center">
+              <MantraPlayer src={chant.src} name={m.name.en} checked={chant.checked} />
+            </div>
+          )}
+          <Link href={`/mala?mantra=${m.id}`} className={`${chant ? 'outline-btn' : 'gold-btn'} mt-7`}>
             <CircleDotDashed className="h-5 w-5" aria-hidden="true" />
             Chant with the mala
           </Link>
