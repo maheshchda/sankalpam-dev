@@ -32,13 +32,13 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/om/om.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26
+        0.28
       ],
-      "line_starts_sha1": "130397e0683b3e43"
+      "line_starts_sha1": "7e14aa8f0ff54f8a"
     }
   },
   {
@@ -78,16 +78,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/savitr/gayatri-mantra.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        3.36,
-        6.29,
-        9.6
+        0.29,
+        2.78,
+        5.05,
+        7.72
       ],
-      "line_starts_sha1": "d5b967be6acfee66"
+      "line_starts_sha1": "ab9aeb54afd8934c"
     }
   },
   {
@@ -123,16 +123,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/shiva/mahamrityunjaya-mantra.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.25,
-        3.78,
-        7.19,
-        10.41
+        0.29,
+        3.21,
+        5.58,
+        7.95
       ],
-      "line_starts_sha1": "1e21a3ed0349023c"
+      "line_starts_sha1": "6cf47be3f59ac3b7"
     }
   },
   {
@@ -168,13 +168,13 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/shiva/om-namah-shivaya.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26
+        0.29
       ],
-      "line_starts_sha1": "12a35c8b1fb1bbd4"
+      "line_starts_sha1": "846b05b376f55880"
     }
   },
   {
@@ -210,13 +210,13 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/ganesha/om-gam-ganapataye-namah.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.25
+        0.28
       ],
-      "line_starts_sha1": "abea4e20575d6e73"
+      "line_starts_sha1": "66d6ea69a4bebc82"
     }
   },
   {
@@ -256,13 +256,13 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/vishnu/om-namo-narayanaya.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26
+        0.29
       ],
-      "line_starts_sha1": "50617541463c8d1a"
+      "line_starts_sha1": "7f3430f2427a5ee3"
     }
   },
   {
@@ -298,13 +298,13 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/krishna/om-namo-bhagavate-vasudevaya.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26
+        0.28
       ],
-      "line_starts_sha1": "906077f9af33caee"
+      "line_starts_sha1": "e217784701c2ea89"
     }
   },
   {
@@ -342,16 +342,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/krishna/hare-rama-hare-krishna.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
         0.29,
-        3.16,
-        6.29,
-        9.59
+        2.65,
+        4.93,
+        7.13
       ],
-      "line_starts_sha1": "354902a214d2bf4b"
+      "line_starts_sha1": "fea59948f5d1fc22"
     }
   },
   {
@@ -387,16 +387,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/krishna/krishnaya-vasudevaya.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        3.52,
-        6.41,
-        9.4
+        0.29,
+        2.81,
+        4.81,
+        7.08
       ],
-      "line_starts_sha1": "98d99cb0aadd2808"
+      "line_starts_sha1": "877e3843037e49ce"
     }
   },
   {
@@ -432,16 +432,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/krishna/vasudeva-sutam-devam.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        3.48,
-        6.53,
-        9.56
+        0.29,
+        2.48,
+        4.72,
+        6.91
       ],
-      "line_starts_sha1": "8f9a1497a9e6b6ba"
+      "line_starts_sha1": "c4cef7710b714478"
     }
   },
   {
@@ -477,16 +477,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/hanuman/manojavam.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        3.9,
-        7.88,
-        11.83
+        0.29,
+        3.22,
+        6.25,
+        9.33
       ],
-      "line_starts_sha1": "57458d4c370cd9de"
+      "line_starts_sha1": "b427b9bf2c24a05c"
     }
   },
   {
@@ -522,16 +522,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/durga/sarva-mangala-mangalye.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        3.41,
-        6.96,
-        10.41
+        0.29,
+        2.59,
+        4.96,
+        7.43
       ],
-      "line_starts_sha1": "815d27e47997414f"
+      "line_starts_sha1": "a3d70c6da2005158"
     }
   },
   {
@@ -567,16 +567,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/ganesha/vakratunda-mahakaya.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        3.35,
-        6.53,
-        9.79
+        0.29,
+        2.57,
+        4.62,
+        6.92
       ],
-      "line_starts_sha1": "9d0b962856b94ee4"
+      "line_starts_sha1": "31641549605755d9"
     }
   },
   {
@@ -612,16 +612,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/rama/shri-rama-rama-rameti.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        3.62,
-        6.69,
-        10.1
+        0.29,
+        2.82,
+        5.15,
+        7.3
       ],
-      "line_starts_sha1": "1a0a67c003941dc5"
+      "line_starts_sha1": "5414d7f1fb39e7a5"
     }
   },
   {
@@ -657,16 +657,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/shiva/karpura-gauram.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        3.95,
-        7.89,
-        11.68
+        0.29,
+        3.24,
+        6.33,
+        9.21
       ],
-      "line_starts_sha1": "95cf81b837bc895c"
+      "line_starts_sha1": "e5b37fd2a36a2bd7"
     }
   },
   {
@@ -702,20 +702,20 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/vishnu/shantakaram.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        3.84,
-        6.89,
-        10.61,
-        13.73,
-        17.37,
-        20.5,
-        23.98
+        0.29,
+        3.02,
+        5.13,
+        7.8,
+        10.0,
+        12.59,
+        14.73,
+        17.27
       ],
-      "line_starts_sha1": "d6674b68e673e252"
+      "line_starts_sha1": "6b70e84a46ff50db"
     }
   },
   {
@@ -751,16 +751,16 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/lakshmi/namastestu-mahamaye.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        3.39,
-        6.83,
-        10.02
+        0.29,
+        2.71,
+        5.03,
+        7.26
       ],
-      "line_starts_sha1": "afe1762392e1a9d4"
+      "line_starts_sha1": "382e2b36632c7041"
     }
   },
   {
@@ -927,72 +927,72 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/shiva/shiv-tandav-stotram.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        4.79,
-        9.58,
-        14.11,
-        19.25,
-        23.85,
-        28.4,
-        33.13,
-        37.92,
-        42.61,
-        47.42,
-        52.18,
-        56.84,
-        61.69,
-        66.43,
-        71.28,
-        76.37,
-        81.01,
-        85.96,
-        90.65,
-        95.62,
-        100.32,
-        105.0,
-        109.39,
-        114.34,
-        119.08,
-        124.1,
-        128.86,
-        133.42,
-        137.87,
-        142.55,
-        147.29,
-        152.26,
-        156.96,
-        161.82,
-        167.22,
-        172.3,
-        176.79,
-        181.52,
-        186.95,
-        192.36,
-        197.01,
-        201.73,
-        206.31,
-        211.21,
-        216.5,
-        222.12,
-        227.12,
-        232.35,
-        237.0,
-        242.42,
-        246.92,
-        252.18,
-        257.12,
-        262.23,
-        267.55,
-        272.38,
-        276.66,
-        281.27,
-        285.76
+        0.3,
+        3.94,
+        7.66,
+        11.06,
+        14.85,
+        18.48,
+        22.1,
+        25.67,
+        29.32,
+        33.09,
+        36.6,
+        40.29,
+        43.87,
+        47.48,
+        51.05,
+        54.68,
+        58.26,
+        61.8,
+        65.56,
+        69.34,
+        73.21,
+        76.78,
+        80.37,
+        83.96,
+        87.7,
+        91.33,
+        94.94,
+        98.61,
+        102.19,
+        105.94,
+        109.55,
+        113.17,
+        116.86,
+        120.38,
+        123.94,
+        127.48,
+        131.07,
+        134.55,
+        138.2,
+        142.0,
+        145.86,
+        149.41,
+        153.25,
+        156.78,
+        160.34,
+        163.94,
+        167.65,
+        171.41,
+        174.95,
+        178.46,
+        181.97,
+        185.66,
+        189.23,
+        192.7,
+        196.24,
+        199.81,
+        203.39,
+        206.45,
+        209.71,
+        212.9
       ],
-      "line_starts_sha1": "44948d7d39fcaa66"
+      "line_starts_sha1": "1ff22d95ac63800f"
     }
   },
   {
@@ -1028,51 +1028,51 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/vishnu/om-jai-jagdish-hare.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        5.86,
-        10.92,
-        13.73,
-        17.05,
-        22.33,
-        26.16,
-        31.95,
-        34.88,
-        38.21,
-        43.13,
-        47.03,
-        52.43,
-        55.23,
-        58.55,
-        63.25,
-        66.71,
-        71.62,
-        74.6,
-        77.92,
-        82.46,
-        85.88,
-        91.11,
-        93.99,
-        97.31,
-        102.16,
-        105.69,
-        110.94,
-        113.75,
-        117.07,
-        122.09,
-        125.44,
-        130.26,
-        132.98,
-        136.3,
-        140.9,
-        144.34,
-        149.63,
-        152.43
+        0.29,
+        4.85,
+        8.41,
+        9.9,
+        12.31,
+        15.55,
+        17.56,
+        21.14,
+        22.6,
+        24.96,
+        28.1,
+        30.22,
+        33.69,
+        35.17,
+        37.5,
+        40.54,
+        42.42,
+        45.97,
+        47.46,
+        49.8,
+        52.89,
+        54.85,
+        58.37,
+        59.84,
+        62.2,
+        65.41,
+        67.41,
+        70.93,
+        72.42,
+        74.83,
+        77.98,
+        79.82,
+        83.18,
+        84.58,
+        86.94,
+        89.99,
+        91.92,
+        95.41,
+        96.84
       ],
-      "line_starts_sha1": "9683494d7059eeb3"
+      "line_starts_sha1": "594012e0308aaaa1"
     }
   },
   {
@@ -1108,26 +1108,26 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/ganesha/jai-ganesh-deva.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        5.18,
-        9.94,
-        14.62,
-        19.55,
-        24.47,
-        29.3,
-        34.22,
-        39.14,
-        43.69,
-        48.46,
-        53.38,
-        58.56,
-        63.31
+        0.3,
+        4.04,
+        7.2,
+        10.37,
+        13.58,
+        17.03,
+        20.19,
+        23.48,
+        26.92,
+        30.03,
+        33.12,
+        36.64,
+        40.03,
+        43.21
       ],
-      "line_starts_sha1": "0aba2bc64eb049ff"
+      "line_starts_sha1": "79f37f0cfe2a86da"
     }
   },
   {
@@ -1163,36 +1163,36 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/shiva/om-jai-shiv-omkara.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        5.83,
-        10.79,
-        14.07,
-        18.47,
-        23.11,
-        26.38,
-        31.63,
-        36.3,
-        39.57,
-        43.9,
-        48.13,
-        51.42,
-        55.91,
-        60.54,
-        63.81,
-        68.52,
-        72.88,
-        76.14,
-        80.97,
-        85.49,
-        88.76,
-        94.17,
-        99.27
+        0.29,
+        4.84,
+        8.07,
+        10.49,
+        13.51,
+        16.57,
+        19.06,
+        22.35,
+        25.29,
+        27.69,
+        30.8,
+        33.65,
+        36.07,
+        39.11,
+        41.98,
+        44.35,
+        47.55,
+        50.57,
+        52.98,
+        56.07,
+        59.0,
+        61.37,
+        64.81,
+        68.14
       ],
-      "line_starts_sha1": "2e56075952b5ee39"
+      "line_starts_sha1": "0217c5dc00e156db"
     }
   },
   {
@@ -1228,36 +1228,36 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/hanuman/aarti-kije-hanuman-lala-ki.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.26,
-        4.38,
-        8.41,
-        12.19,
-        16.43,
-        19.96,
-        23.78,
-        27.55,
-        31.4,
-        35.44,
-        39.18,
-        42.95,
-        46.8,
-        50.74,
-        54.55,
-        58.39,
-        61.98,
-        65.75,
-        69.6,
-        73.53,
-        77.63,
-        81.39,
-        84.83,
-        88.93
+        0.29,
+        3.23,
+        5.64,
+        8.01,
+        10.67,
+        12.92,
+        15.26,
+        17.47,
+        19.76,
+        22.47,
+        24.71,
+        27.07,
+        29.44,
+        31.69,
+        34.05,
+        36.4,
+        38.67,
+        40.89,
+        43.26,
+        45.52,
+        47.85,
+        50.22,
+        52.54,
+        55.07
       ],
-      "line_starts_sha1": "b18e3852a3f1b50b"
+      "line_starts_sha1": "35a25e15a2806d51"
     }
   },
   {
@@ -1293,40 +1293,40 @@
     "status": "draft",
     "audio": {
       "chant": "mantras/krishna/aarti-kunj-bihari-ki.mp3",
-      "chant_voice": "AI voice (Microsoft Edge, Hindi, Madhur), slowed down; draft",
+      "chant_voice": "AI voice (ElevenLabs, voice \"PANDIT\", model Eleven v4); draft",
       "chant_reviewed_by": "",
       "meaning": {},
       "line_starts": [
-        0.25,
-        3.78,
-        7.72,
-        13.5,
-        19.48,
-        25.67,
-        29.19,
-        34.4,
-        38.32,
-        42.25,
-        45.74,
-        52.01,
-        55.89,
-        60.71,
-        64.48,
-        68.41,
-        71.9,
-        78.23,
-        81.8,
-        87.63,
-        91.49,
-        95.41,
-        98.9,
-        104.63,
-        108.41,
-        113.87,
-        117.45,
-        121.37
+        0.3,
+        2.69,
+        5.35,
+        9.83,
+        14.37,
+        18.66,
+        20.92,
+        24.81,
+        27.15,
+        29.49,
+        31.9,
+        36.3,
+        38.56,
+        42.1,
+        44.14,
+        46.47,
+        48.88,
+        53.27,
+        55.51,
+        59.37,
+        61.56,
+        63.91,
+        66.29,
+        70.49,
+        72.74,
+        76.56,
+        78.76,
+        81.11
       ],
-      "line_starts_sha1": "c6cc234da390ef17"
+      "line_starts_sha1": "4c5db1a3bc94a859"
     }
   }
 ]
