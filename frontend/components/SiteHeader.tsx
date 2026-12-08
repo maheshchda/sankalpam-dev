@@ -27,6 +27,7 @@ export type HeaderLabels = {
   settings: string
   accountMenu: string
   about: string
+  aboutUs: string
   login: string
   register: string
   logout: string
@@ -47,6 +48,7 @@ const DEFAULT_LABELS: HeaderLabels = {
   settings: 'Settings',
   accountMenu: 'Your account',
   about: 'About Sankalpam',
+  aboutUs: 'About Us',
   login: 'Login',
   register: 'Register',
   logout: 'Logout',
@@ -118,10 +120,12 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
     : [
         // "About Sankalpam" and "Invitations" stay out of the menu while those pages only say "Coming soon"
         // (both are still linked from the footer). Add them back here when they have content.
+        // About Us has its page now (owner, 8 Dec 2026): who started Sankalpam, and why.
         { href: '/', label: L.home },
         { href: '/pooja-calendar', label: L.poojas },
         { href: '/mantras', label: L.mantras },
         { href: '/mala', label: L.japMala },
+        { href: '/about-us', label: L.aboutUs },
       ]
 
   const isActive = (href: string) =>

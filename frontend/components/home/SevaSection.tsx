@@ -28,7 +28,7 @@ export function SampleLabel() {
 
 export default function SevaSection() {
   return (
-    <section aria-labelledby="seva-title" className="mt-16 sm:mt-20">
+    <section id="seva" aria-labelledby="seva-title" className="mt-16 scroll-mt-4 sm:mt-20">
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gold-700">Seva</p>
         <h2 id="seva-title" className="mt-2 font-display text-3xl font-bold text-sacred-800 sm:text-4xl">
