@@ -55,6 +55,35 @@ export function findMantra(id: string | null | undefined): Mantra | undefined {
 }
 
 /**
+ * Longer prayers to read or sing: chalisa, aarti and stotra (owner, 8 Dec 2026: "ek section me
+ * hanuman chalisa arti shiv tandev"). They get their own section, and are not counted on the mala.
+ */
+export const TYPE_LABEL: Record<string, string> = {
+  chalisa: 'Chalisa',
+  aarti: 'Aarti',
+  stotra: 'Stotra',
+}
+
+export function isLongText(m: Mantra): boolean {
+  return m.type in TYPE_LABEL
+}
+
+/** Language of the text, for screen readers: Hanuman Chalisa is Awadhi and the aartis Hindi */
+export function textLang(m: Mantra): 'sa' | 'hi' {
+  return m.type === 'chalisa' || m.type === 'aarti' ? 'hi' : 'sa'
+}
+
+/** The short mantras, to count on the jap mala */
+export function japaMantras(): Mantra[] {
+  return visibleMantras().filter((m) => !isLongText(m))
+}
+
+export function findJapaMantra(id: string | null | undefined): Mantra | undefined {
+  const m = findMantra(id)
+  return m && !isLongText(m) ? m : undefined
+}
+
+/**
  * The chant to play on a mantra's page, or nothing.
  * RULEBOOK Section 6: on the live site only after a person has listened and checked the
  * pronunciation. A local computer also plays the ones not checked yet, marked "Draft audio".
@@ -74,6 +103,10 @@ export const DEITY_LABEL: Record<string, string> = {
   ganesha: 'Ganesha',
   vishnu: 'Vishnu',
   krishna: 'Krishna',
+  rama: 'Rama',
+  hanuman: 'Hanuman',
+  durga: 'Durga',
+  lakshmi: 'Lakshmi',
 }
 
 export const STATUS_TEXT: Record<Mantra['status'], string> = {

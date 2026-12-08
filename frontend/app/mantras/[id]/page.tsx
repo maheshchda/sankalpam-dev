@@ -1,14 +1,18 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ChevronLeft, CircleDotDashed } from 'lucide-react'
+import { ChevronDown, ChevronLeft, CircleDotDashed } from 'lucide-react'
 import MantraPlayer from '@/components/MantraPlayer'
 import SiteHeader from '@/components/SiteHeader'
-import { DEITY_LABEL, STATUS_TEXT, chantFor, findMantra, visibleMantras } from '@/lib/mantras'
+import { DEITY_LABEL, STATUS_TEXT, TYPE_LABEL, chantFor, findMantra, isLongText, textLang, visibleMantras } from '@/lib/mantras'
 
 /**
  * One mantra: the original Sanskrit (never changed), Roman and Telugu script, the meaning,
  * when and how many times, the source, and whether a pandit has checked it.
+ *
+ * A chalisa, aarti or stotra (owner, 8 Dec 2026) uses the same page, a little differently: the
+ * player comes before the text, the text is smaller because it is long, there is no mala button
+ * (it is read, not counted), and the Roman and Telugu are folded away until opened.
  */
 
 type Props = { params: { id: string } }
@@ -28,7 +32,7 @@ export function generateMetadata({ params }: Props): Metadata {
 /** [11, 21, 108] -> "11, 21 or 108 times" */
 function countText(counts: number[]): string {
   if (counts.length === 0) return ''
-  if (counts.length === 1) return `${counts[0]} times`
+  if (counts.length === 1) return counts[0] === 1 ? 'once' : `${counts[0]} times`
   return `${counts.slice(0, -1).join(', ')} or ${counts[counts.length - 1]} times`
 }
 
@@ -38,18 +42,54 @@ export default function MantraPage({ params }: Props) {
 
   const checked = m.status !== 'draft'
   const chant = chantFor(m)
+  const long = isLongText(m)
+  const deity = DEITY_LABEL[m.deity] || m.deity
+  const lang = textLang(m)
+
+  const player = chant && (
+    <div className="flex justify-center">
+      <MantraPlayer src={chant.src} name={m.name.en} checked={chant.checked} />
+    </div>
+  )
+
+  const scripts = (
+    <dl className="mt-3 space-y-4">
+      {m.transliteration.en && (
+        <div>
+          <dt className="text-sm font-semibold text-stone-600">Roman</dt>
+          <dd lang={`${lang}-Latn`} className="mt-1 whitespace-pre-line text-lg text-stone-800">
+            {m.transliteration.en}
+          </dd>
+        </div>
+      )}
+      {m.transliteration.te && (
+        <div>
+          <dt className="text-sm font-semibold text-stone-600">Telugu</dt>
+          <dd lang={`${lang}-Telu`} className="mt-1 whitespace-pre-line text-lg leading-relaxed text-stone-800">
+            {m.transliteration.te}
+          </dd>
+        </div>
+      )}
+    </dl>
+  )
+
+  let whenHeading = 'When and how many times'
+  if (m.count.length === 0) whenHeading = m.type === 'aarti' ? 'When to sing it' : 'When to read it'
 
   return (
     <div className="page-bg">
       <SiteHeader />
       <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-        <Link href="/mantras" className="gold-link inline-flex min-h-[44px] items-center gap-1">
+        <Link
+          href={long ? '/mantras#prayers' : '/mantras'}
+          className="gold-link inline-flex min-h-[44px] items-center gap-1"
+        >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          All mantras
+          {long ? 'Chalisa, Aarti and Stotra' : 'All mantras'}
         </Link>
 
         <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-gold-700">
-          {DEITY_LABEL[m.deity] || m.deity}
+          {long ? `${TYPE_LABEL[m.type]} · ${deity}` : deity}
         </p>
         <h1 className="mt-1 font-display text-3xl font-bold text-sacred-800 sm:text-4xl">{m.name.en}</h1>
         {m.name.hi && m.name.hi !== m.name.en && (
@@ -66,50 +106,52 @@ export default function MantraPage({ params }: Props) {
           {checked && m.reviewed_by ? ` (${m.reviewed_by})` : ''}
         </p>
 
-        <section aria-label="The mantra" className="sacred-card mt-6 px-5 py-7 text-center sm:px-8 sm:py-10">
-          <p lang="sa" className="whitespace-pre-line font-display text-2xl leading-relaxed text-sacred-800 sm:text-3xl">
-            {m.moolpath}
-          </p>
-          {/* Listen first (owner, 8 Dec 2026: "play button"), then the mala. With nothing to play,
-              the mala stays the main button. */}
-          {chant && (
-            <div className="mt-7 flex justify-center">
-              <MantraPlayer src={chant.src} name={m.name.en} checked={chant.checked} />
-            </div>
-          )}
-          <Link href={`/mala?mantra=${m.id}`} className={`${chant ? 'outline-btn' : 'gold-btn'} mt-7`}>
-            <CircleDotDashed className="h-5 w-5" aria-hidden="true" />
-            Chant with the mala
-          </Link>
-        </section>
+        {long ? (
+          <section aria-label="The text" className="sacred-card mt-6 px-5 py-7 text-center sm:px-8 sm:py-10">
+            {/* A long text: the player first, so it can play while the reader follows along */}
+            {player && <div className="mb-8">{player}</div>}
+            <p lang={lang} className="whitespace-pre-line font-display text-xl leading-loose text-sacred-800 sm:text-2xl">
+              {m.moolpath}
+            </p>
+          </section>
+        ) : (
+          <section aria-label="The mantra" className="sacred-card mt-6 px-5 py-7 text-center sm:px-8 sm:py-10">
+            <p lang={lang} className="whitespace-pre-line font-display text-2xl leading-relaxed text-sacred-800 sm:text-3xl">
+              {m.moolpath}
+            </p>
+            {/* Listen first (owner, 8 Dec 2026: "play button"), then the mala. With nothing to play,
+                the mala stays the main button. */}
+            {player && <div className="mt-7">{player}</div>}
+            <Link href={`/mala?mantra=${m.id}`} className={`${chant ? 'outline-btn' : 'gold-btn'} mt-7`}>
+              <CircleDotDashed className="h-5 w-5" aria-hidden="true" />
+              Chant with the mala
+            </Link>
+          </section>
+        )}
 
-        <section aria-labelledby="scripts-h" className="sacred-card mt-6 p-5 sm:p-6">
-          <h2 id="scripts-h" className="font-display text-xl font-semibold text-sacred-800">
-            In other scripts
-          </h2>
-          <dl className="mt-3 space-y-4">
-            {m.transliteration.en && (
-              <div>
-                <dt className="text-sm font-semibold text-stone-600">Roman</dt>
-                <dd lang="sa-Latn" className="mt-1 whitespace-pre-line text-lg text-stone-800">
-                  {m.transliteration.en}
-                </dd>
-              </div>
-            )}
-            {m.transliteration.te && (
-              <div>
-                <dt className="text-sm font-semibold text-stone-600">Telugu</dt>
-                <dd lang="sa-Telu" className="mt-1 whitespace-pre-line text-lg leading-relaxed text-stone-800">
-                  {m.transliteration.te}
-                </dd>
-              </div>
-            )}
-          </dl>
-        </section>
+        {long ? (
+          <details className="group sacred-card mt-6 p-5 sm:p-6">
+            <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+              <h2 className="font-display text-xl font-semibold text-sacred-800">In Roman and Telugu script</h2>
+              <ChevronDown
+                className="h-5 w-5 shrink-0 text-gold-700 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
+            </summary>
+            {scripts}
+          </details>
+        ) : (
+          <section aria-labelledby="scripts-h" className="sacred-card mt-6 p-5 sm:p-6">
+            <h2 id="scripts-h" className="font-display text-xl font-semibold text-sacred-800">
+              In other scripts
+            </h2>
+            {scripts}
+          </section>
+        )}
 
         <section aria-labelledby="meaning-h" className="sacred-card mt-6 p-5 sm:p-6">
           <h2 id="meaning-h" className="font-display text-xl font-semibold text-sacred-800">
-            Meaning
+            {long ? 'What it is about' : 'Meaning'}
           </h2>
           <p className="mt-2 leading-relaxed text-stone-800">{m.meaning.en}</p>
           {m.meaning.hi && (
@@ -121,7 +163,7 @@ export default function MantraPage({ params }: Props) {
 
         <section aria-labelledby="when-h" className="sacred-card mt-6 p-5 sm:p-6">
           <h2 id="when-h" className="font-display text-xl font-semibold text-sacred-800">
-            When and how many times
+            {whenHeading}
           </h2>
           <p className="mt-2 leading-relaxed text-stone-800">{m.when.en}</p>
           {m.when.hi && (
@@ -131,7 +173,8 @@ export default function MantraPage({ params }: Props) {
           )}
           {m.count.length > 0 && (
             <p className="mt-3 text-stone-800">
-              <span className="font-semibold">Usually chanted:</span> {countText(m.count)}
+              <span className="font-semibold">{long ? 'Usually read:' : 'Usually chanted:'}</span>{' '}
+              {countText(m.count)}
             </p>
           )}
           {m.note && (m.note.en || m.note.hi) && (

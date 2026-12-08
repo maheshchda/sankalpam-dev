@@ -6,7 +6,7 @@ import { BookOpen, Minus, RotateCcw } from 'lucide-react'
 import SiteHeader from '@/components/SiteHeader'
 import RudrakshaMala from '@/components/RudrakshaMala'
 import { Painting } from '@/components/art/Paintings'
-import { STATUS_TEXT, findMantra, visibleMantras } from '@/lib/mantras'
+import { STATUS_TEXT, findJapaMantra, japaMantras } from '@/lib/mantras'
 import {
   DEFAULT_JAPA,
   TARGETS,
@@ -111,15 +111,16 @@ export default function MalaPage() {
   const noRef = useRef<HTMLButtonElement>(null)
   const wakeRef = useRef<WakeLockLike | null>(null)
 
-  const mantras = visibleMantras()
-  const mantra = findMantra(s.mantraId)
+  // Only the short mantras: a chalisa or aarti is read, not counted bead by bead
+  const mantras = japaMantras()
+  const mantra = findJapaMantra(s.mantraId)
 
   // Load what this browser remembers. ?mantra=<id> (from a mantra page) picks the mantra.
   useEffect(() => {
     const loaded = loadJapa()
     const fromUrl = new URLSearchParams(window.location.search).get('mantra')
-    if (fromUrl && findMantra(fromUrl)) loaded.mantraId = fromUrl
-    else if (loaded.mantraId && !findMantra(loaded.mantraId)) loaded.mantraId = ''
+    if (fromUrl && findJapaMantra(fromUrl)) loaded.mantraId = fromUrl
+    else if (loaded.mantraId && !findJapaMantra(loaded.mantraId)) loaded.mantraId = ''
     sRef.current = loaded
     setS(loaded)
     setCanVibrate(typeof navigator.vibrate === 'function')
