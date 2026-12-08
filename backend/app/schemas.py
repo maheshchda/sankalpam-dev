@@ -291,8 +291,12 @@ class SankalpamTemplateResponse(SankalpamTemplateBase):
     model_config = {"from_attributes": True}
 
 class TemplateGenerateRequest(BaseModel):
-    template_id: int
+    # None: no template for this language, so the sankalpam comes from the same builder as the
+    # pooja page (app.services.sankalpa_text), in sankalpam_language_code
+    template_id: Optional[int] = None
     session_id: Optional[int] = None
+    # The browser's UTC offset, so the panchang is for the clock where the sankalpam is said
+    timezone_offset_hours: Optional[float] = None
     location_city: str
     location_state: str
     location_country: str

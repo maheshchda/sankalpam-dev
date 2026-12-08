@@ -16,6 +16,7 @@ import {
   backendLanguageFromIso,
   normalizeTemplateLanguage,
   t,
+  SANSKRIT_IN_OTHER_SCRIPT,
   getStateLevelLabelKey,
   getStateLevelPlaceholderKey,
 } from '@/lib/sankalpamUiLabels'
@@ -162,13 +163,14 @@ export default function SankalpamPage() {
     [selectedCountryCode]
   )
 
+  // A language with no template still works: the backend builds it like the pooja page does
   const canGenerate = useMemo(
     () =>
-      Boolean(templateForLanguage) &&
+      Boolean(sankalpamLanguageCode) &&
       Boolean(location.city?.trim()) &&
       Boolean(location.country?.trim()) &&
       (!needStateForCountry || Boolean(location.state?.trim())),
-    [templateForLanguage, location.city, location.country, location.state, needStateForCountry]
+    [sankalpamLanguageCode, location.city, location.country, location.state, needStateForCountry]
   )
 
   const fetchTemplates = useCallback(async () => {
@@ -181,9 +183,6 @@ export default function SankalpamPage() {
           index === self.findIndex((x: Template) => x.id === template.id)
       )
       setTemplates(uniqueTemplates)
-      if (uniqueTemplates.length === 0) {
-        toast.warning('No templates available. Please contact admin to upload templates.')
-      }
     } catch (error: unknown) {
       const err = error as { response?: { data?: { detail?: string } }; message?: string }
       console.error('Error fetching templates:', error)
@@ -622,8 +621,8 @@ export default function SankalpamPage() {
   }
 
   const handleGenerate = useCallback(async () => {
-    if (!templateForLanguage) {
-      toast.error(t('noTemplateForLang', sankalpamLanguageCode))
+    if (!sankalpamLanguageCode) {
+      toast.error('Please choose a Sankalpam language.')
       return
     }
 
@@ -641,7 +640,9 @@ export default function SankalpamPage() {
     setGenerating(true)
     try {
       const requestData = {
-        template_id: templateForLanguage.id,
+        // None for most languages: the backend then builds it the same way as the pooja page
+        template_id: templateForLanguage?.id,
+        timezone_offset_hours: -new Date().getTimezoneOffset() / 60,
         location_city: city,
         location_state: state || '',
         location_country: country,
@@ -928,8 +929,11 @@ export default function SankalpamPage() {
                 ))}
               </select>
             </div>
-            {sankalpamLanguageCode && !templateForLanguage && templates.length > 0 && (
-              <p className="text-amber-800 text-sm mt-3">{t('noTemplateForLang', sankalpamLanguageCode)}</p>
+            {sankalpamLanguageCode === 'en' && (
+              <p className="text-amber-800 text-sm mt-3">{t('sanskritInEnglishNote', sankalpamLanguageCode)}</p>
+            )}
+            {SANSKRIT_IN_OTHER_SCRIPT.includes(sankalpamLanguageCode) && (
+              <p className="text-amber-800 text-sm mt-3">{t('sanskritInScriptNote', sankalpamLanguageCode)}</p>
             )}
           </div>
 

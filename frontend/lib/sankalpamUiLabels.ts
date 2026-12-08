@@ -64,8 +64,8 @@ const GENERIC_SANKALPAM_LABELS = {
   settings: { en: 'Settings', te: 'సెట్టింగ్‌లు' },
   pageTitle: { en: 'Generic Sankalpam', te: 'సాధారణ సంకల్పం' },
   pageIntro: {
-    en: 'Generate a personalized Sankalpam from the default template for your chosen language. No separate template pick is needed.',
-    te: 'మీరు ఎంచుకున్న భాషకు డిఫాల్ట్ టెంప్లేట్ నుండి వ్యక్తిగత సంకల్పాన్ని రూపొందించండి. ప్రత్యేక టెంప్లేట్ ఎంపిక అవసరం లేదు.',
+    en: "Generate a personalized Sankalpam in your chosen language, with today's panchang for your place.",
+    te: 'మీరు ఎంచుకున్న భాషలో, మీ స్థలానికి ఈ రోజు పంచాంగంతో వ్యక్తిగత సంకల్పాన్ని రూపొందించండి.',
   },
   location: { en: 'Location', te: 'స్థానం' },
   getCurrentLocation: { en: 'Get current location', te: 'ప్రస్తుత స్థానం పొందండి' },
@@ -94,9 +94,14 @@ const GENERIC_SANKALPAM_LABELS = {
   },
   language: { en: 'Language', te: 'భాష' },
   selectLanguage: { en: 'Select language...', te: 'భాష ఎంచుకోండి...' },
-  noTemplateForLang: {
-    en: 'No Sankalpam template exists for this language yet. Ask an admin to add one, or choose another language.',
-    te: 'ఈ భాషకు ఇంకా సంకల్పం టెంప్లేట్ లేదు. అడ్మిన్‌ను జోడించమని కోరండి లేదా మరొక భాష ఎంచుకోండి.',
+  // English and the scripts made by transliteration carry the same Sanskrit words (RULEBOOK §5)
+  sanskritInEnglishNote: {
+    en: 'The Sankalpam is said in Sanskrit. In English it is written in Roman letters, with marks (ā, ś, ṇ) that show how each sound is said.',
+    te: 'సంకల్పం సంస్కృతంలో చెప్పబడుతుంది. ఇంగ్లీష్‌లో ఉచ్చారణ గుర్తులతో (ā, ś, ṇ) రోమన్ అక్షరాల్లో రాయబడుతుంది.',
+  },
+  sanskritInScriptNote: {
+    en: "The Sankalpam is said in Sanskrit; here it is written in this language's script.",
+    te: 'సంకల్పం సంస్కృతంలో చెప్పబడుతుంది; ఇక్కడ ఈ భాష లిపిలో రాయబడింది.',
   },
   generateButton: { en: 'Generate Sankalpam', te: 'సంకల్పం రూపొందించండి' },
   generatingSankalpam: { en: 'Generating Sankalpam...', te: 'సంకల్పం రూపొందిస్తోంది...' },
@@ -124,6 +129,9 @@ const GENERIC_SANKALPAM_LABELS = {
   intentPapam: { en: 'Removal of sins', te: 'పాప నివృత్తి' },
   intentBusiness: { en: 'Business growth', te: 'వ్యాపారాభివృద్ధి' },
 } as const
+
+/** Languages whose Sankalpam is the Sanskrit text written in another script (backend OTHER_SCRIPTS) */
+export const SANSKRIT_IN_OTHER_SCRIPT = ['kn', 'ml', 'ta', 'gu', 'bn', 'or', 'pa']
 
 export type GenericSankalpamLabelKey = keyof typeof GENERIC_SANKALPAM_LABELS
 

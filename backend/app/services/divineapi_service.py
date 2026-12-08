@@ -1310,8 +1310,12 @@ async def generate_sankalpam(
         out = await _ensure_telugu_for_user(telugu_text, sankalpam_data, pooja_name, "te")
         return _with_highlights(out)
 
-    # Hindi / Sanskrit: the same traditional sankalpam, in Devanagari
-    if effective_code in ("hi", "sa"):
+    # Hindi, Sanskrit, Marathi: the same traditional sankalpam, in Devanagari. English, Kannada,
+    # Malayalam, Tamil, Gujarati, Bengali, Odia, Punjabi: the same Sanskrit in their own script
+    # (before, these said "not available in this version").
+    from app.services.sankalpa_text import OTHER_SCRIPTS
+
+    if effective_code in ("hi", "sa", "mr") or effective_code in OTHER_SCRIPTS:
         from app.services.sankalpa_text import build_sankalpam
 
         dev_text, dev_names = build_sankalpam(effective_code, sankalpam_data, panchang_full, pooja_name)

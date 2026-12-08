@@ -12,6 +12,7 @@ from app.services.location_service import get_nearby_geographical_features
 from app.services.divineapi_service import generate_sankalpam
 from app.services.tts_service import text_to_speech
 from app.services.sankalpa_family_builder import filter_family_participants, profile_ready_for_sankalpa
+from app.services.sankalpa_text import speech_text_for
 
 router = APIRouter()
 
@@ -30,12 +31,27 @@ def _resolve_language(language_code: Optional[str], user: User) -> tuple:
     return "sanskrit", "sa"
 
 
-async def _make_audio_url(text: str, lang_value: str) -> Optional[str]:
+def _names_kept_as_typed(user: User, family_members) -> list:
+    """People's names an English sankalpam shows as typed: the voice needs them, to write them in Devanagari."""
+    names = [f"{user.first_name or ''} {user.last_name or ''}".strip()]
+    names += [m.name for m in family_members or [] if m.name]
+    return [n for n in names if n and n.strip()]
+
+
+async def _make_audio_url(
+    text: str,
+    lang_value: str,
+    lang_code: Optional[str] = None,
+    keep_names: Optional[list] = None,
+    city: Optional[str] = None,
+) -> Optional[str]:
     """Text-to-speech for a sankalpam; None (and a log line) if it fails, so the text still works."""
     try:
+        # English and some scripts are read by the Sanskrit voice, from Devanagari
+        speech_text, voice_language = speech_text_for(text, lang_code, keep_names or [], city)
         audio_path = await text_to_speech(
-            text=text,
-            language=lang_value,
+            text=speech_text,
+            language=voice_language or lang_value,
             slow=False,
         )
         if audio_path:
@@ -154,7 +170,13 @@ async def generate_sankalpam_for_pooja(
     # With with_audio=False the caller asks for it afterwards (POST /session/{id}/audio).
     sankalpam_audio_url = None
     if request.with_audio:
-        sankalpam_audio_url = await _make_audio_url(sankalpam_text, lang_value)
+        sankalpam_audio_url = await _make_audio_url(
+            sankalpam_text,
+            lang_value,
+            lang_code,
+            _names_kept_as_typed(current_user, family_members),
+            request.location_city,
+        )
     # Never keep audio of an older text for this session
     session.sankalpam_audio_url = sankalpam_audio_url
 
@@ -189,9 +211,12 @@ async def generate_sankalpam_audio(
     if session.sankalpam_audio_url:
         return SankalpamAudioResponse(session_id=session.id, sankalpam_audio_url=session.sankalpam_audio_url)
 
-    lang_value, _ = _resolve_language(request.language_code, current_user)
+    lang_value, lang_code = _resolve_language(request.language_code, current_user)
     text = session.sankalpam_text
-    sankalpam_audio_url = await _make_audio_url(text, lang_value)
+    family = db.query(FamilyMember).filter(FamilyMember.user_id == current_user.id).all()
+    sankalpam_audio_url = await _make_audio_url(
+        text, lang_value, lang_code, _names_kept_as_typed(current_user, family), session.location_city
+    )
 
     # Save it only if the text was not replaced while the audio was being made
     db.refresh(session)

@@ -19,8 +19,13 @@ from app.services.template_service import (
 )
 from app.services.sankalpa_family_builder import filter_family_participants
 from app.services.tts_service import text_to_speech
-from app.services.location_service import get_location_from_coordinates, get_coordinates_from_place
-from app.services.divineapi_service import _resolve_coords_for_panchang
+from app.services.location_service import (
+    get_location_from_coordinates,
+    get_coordinates_from_place,
+    get_nearby_geographical_features,
+)
+from app.services.divineapi_service import _resolve_coords_for_panchang, generate_sankalpam
+from app.routers.sankalpam import _resolve_language, _make_audio_url, _names_kept_as_typed
 from app.services.geonames_service import (
     GeoNamesError,
     find_nearby_features,
@@ -108,6 +113,75 @@ async def geonames_test(
         raise HTTPException(status_code=502, detail=str(e))
 
 
+async def _generate_without_template(
+    request: TemplateGenerateRequest, current_user: User, db: Session
+) -> TemplateGenerateResponse:
+    """A sankalpam for a language with no template: the same builder as the pooja page
+    (app.services.sankalpa_text), so every language in the page's list works."""
+    session = None
+    if request.session_id:
+        session = db.query(PoojaSession).filter(
+            PoojaSession.id == request.session_id,
+            PoojaSession.user_id == current_user.id
+        ).first()
+        if not session:
+            raise HTTPException(status_code=404, detail="Pooja session not found")
+
+    all_family = db.query(FamilyMember).filter(FamilyMember.user_id == current_user.id).all()
+    family_members = filter_family_participants(all_family, request.participant_member_ids)
+    pooja_name = session.pooja.name if session and session.pooja else request.pooja_name
+
+    city = (request.location_city or "").strip()
+    state = (request.location_state or "").strip()
+    country = (request.location_country or "").strip()
+    geo = await get_nearby_geographical_features(
+        lat=request.latitude, lon=request.longitude, city=city, state=state, country=country
+    )
+    nearby_river = geo.get("river") or ("Ganga" if country.lower() == "india" else "Sacred River")
+
+    lang_value, lang_code = _resolve_language(request.sankalpam_language_code, current_user)
+    print(f"No template: building the sankalpam in {lang_code}")
+    text, _ = await generate_sankalpam(
+        user=current_user,
+        family_members=family_members,
+        location_city=city,
+        location_state=state,
+        location_country=country,
+        nearby_river=nearby_river,
+        language=lang_value,
+        language_code=lang_code,
+        pooja_name=pooja_name,
+        nearby_mountain=geo.get("mountain"),
+        nearby_sea=geo.get("sea"),
+        nearby_ocean=geo.get("ocean"),
+        primary_geographical_feature=geo.get("primary_feature"),
+        latitude=request.latitude,
+        longitude=request.longitude,
+        timezone_offset_hours=request.timezone_offset_hours,
+        force_telugu=lang_code == "te",
+        sankalpa_intent=request.sankalpa_intent,
+        override_gotram=request.override_gotram,
+        override_birth_nakshatra=request.override_birth_nakshatra,
+    )
+    if not (text or "").strip():
+        raise HTTPException(status_code=500, detail="Could not make the Sankalpam text")
+
+    audio_url = await _make_audio_url(
+        text, lang_value, lang_code, _names_kept_as_typed(current_user, family_members), city
+    )
+    if not audio_url:
+        raise HTTPException(status_code=500, detail="Error generating audio")
+
+    if session:
+        session.sankalpam_text = text
+        session.sankalpam_audio_url = audio_url
+        db.commit()
+
+    return TemplateGenerateResponse(
+        text=text, audio_url=audio_url, variables_used={}, session_id=request.session_id
+    )
+
+
 @router.post("/generate", response_model=TemplateGenerateResponse)
 async def generate_audio_from_template(
     request: TemplateGenerateRequest,
@@ -130,17 +204,19 @@ async def generate_audio_from_template(
         print(f"Template ID: {request.template_id}")
         print(f"Location: {request.location_city}, {request.location_state}, {request.location_country}")
         
+        # No template for this language (English and most others): the pooja page's builder
+        if request.template_id is None:
+            return await _generate_without_template(request, current_user, db)
+
         # Get template
         template = db.query(SankalpamTemplate).filter(
             SankalpamTemplate.id == request.template_id,
             SankalpamTemplate.is_active == True
         ).first()
-        
+
         if not template:
-            raise HTTPException(
-                status_code=404,
-                detail="Template not found or inactive"
-            )
+            # Removed or switched off since the page loaded: same as having none
+            return await _generate_without_template(request, current_user, db)
         
         # Get session if provided
         session = None

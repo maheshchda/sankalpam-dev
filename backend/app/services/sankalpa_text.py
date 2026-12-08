@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Sankalpam text in the traditional order, in Telugu script or Devanagari.
+Sankalpam text in the traditional order, in Telugu script or Devanagari, and from there in
+the script of every other language the site offers (see to_script).
 
 One builder for every pooja and every language, so the words are the same everywhere:
 
@@ -19,11 +20,19 @@ One builder for every pooja and every language, so the words are the same everyw
 
 All calendar values come from app.services.panchang_calendar (computed, never guessed).
 Status: draft, to be checked by a pandit before it is called final (see docs/sankalpam-accuracy.md).
+
+The sankalpam is said in Sanskrit, so a language other than Telugu, Hindi, Sanskrit or Marathi
+gets the same Sanskrit words in its own script: English in IAST (Roman letters with marks),
+Kannada, Malayalam, Tamil, Gujarati, Bengali, Odia and Gurmukhi by transliteration
+(RULEBOOK section 5: the Sanskrit stays the same, only the script changes). Names typed in
+English stay as typed in the English text. These scripts are made by the computer: someone who
+reads that script checks them before they are called final.
 """
 
 from __future__ import annotations
 
 import re
+from collections import OrderedDict
 from typing import Any, Dict, List, Optional, Tuple
 
 TE = "te"
@@ -361,8 +370,23 @@ _TE_ANUSVARA = [
 ]
 
 
-def latin_to_script(text: Any, script: str) -> str:
-    """Transliterate a name or place typed in English to Telugu or Devanagari. Text already in a script is kept."""
+def _dev_final(word: str, latin: str, final_virama: bool) -> str:
+    """Hindi writes a final consonant without the virama (Kiran -> किरण). Kannada, Malayalam and Tamil
+    readers would then say a final "a" (kiraṇa), so for them a name ending in a consonant keeps it."""
+    if word.endswith("्"):
+        word = word[:-1]
+    if final_virama and latin and latin[-1] not in "aeiouy" and word and _is_dev_consonant(word[-1]):
+        word += "्"
+    return word
+
+
+def _is_dev_consonant(ch: str) -> bool:
+    return "क" <= ch <= "ह" or "क़" <= ch <= "य़"
+
+
+def latin_to_script(text: Any, script: str, final_virama: bool = False) -> str:
+    """Transliterate a name or place typed in English to Telugu or Devanagari. Text already in a script is kept.
+    final_virama (Devanagari only): a name ending in a consonant keeps the virama (see _dev_final)."""
     s = str(text or "").strip()
     if not s:
         return ""
@@ -372,7 +396,10 @@ def latin_to_script(text: Any, script: str) -> str:
         script = script_for(script)
     curated = _CURATED_NAMES.get(script, {})
     if s.lower() in curated:
-        return curated[s.lower()]
+        word = curated[s.lower()]
+        if script == DEV and " " not in s:
+            word = _dev_final(word, re.sub(r"[^a-z]", "", s.lower()), final_virama)
+        return word
     try:
         from indic_transliteration import sanscript
         from indic_transliteration.sanscript import transliterate
@@ -386,7 +413,8 @@ def latin_to_script(text: Any, script: str) -> str:
         if not low:
             continue
         if low in curated:
-            out_words.append(curated[low])
+            word = curated[low]
+            out_words.append(_dev_final(word, low, final_virama) if script == DEV else word)
             continue
         hk = _english_word_to_hk(low, script)
         if transliterate is None:
@@ -397,8 +425,7 @@ def latin_to_script(text: Any, script: str) -> str:
             for a, b in _TE_ANUSVARA:
                 word = word.replace(a, b)
         else:
-            if word.endswith("्"):  # Hindi writes a final consonant without the virama
-                word = word[:-1]
+            word = _dev_final(word, low, final_virama)
         out_words.append(word)
     return " ".join(out_words)
 
@@ -418,10 +445,15 @@ _DEV_CITIES = {
     "mumbai": "मुम्बई", "bengaluru": "बेंगलुरु", "bangalore": "बेंगलुरु", "chennai": "चेन्नई",
     "kolkata": "कोलकाता", "pune": "पुणे", "varanasi": "वाराणसी", "tirupati": "तिरुपति",
     "vijayawada": "विजयवाड़ा", "visakhapatnam": "विशाखापत्तनम", "warangal": "वरंगल",
+    "haridwar": "हरिद्वार", "rishikesh": "ऋषिकेश", "ayodhya": "अयोध्या", "mathura": "मथुरा",
+    "vrindavan": "वृन्दावन", "ujjain": "उज्जैन", "prayagraj": "प्रयागराज", "allahabad": "प्रयागराज",
+    "dwarka": "द्वारका", "puri": "पुरी", "nashik": "नाशिक", "gaya": "गया", "amritsar": "अमृतसर",
+    "lucknow": "लखनऊ", "jaipur": "जयपुर", "ahmedabad": "अहमदाबाद", "patna": "पटना",
+    "bhopal": "भोपाल", "indore": "इन्दौर", "nagpur": "नागपुर", "agra": "आगरा", "kanpur": "कानपुर",
 }
 
 
-def city_word(city: Any, script: str) -> str:
+def city_word(city: Any, script: str, final_virama: bool = False) -> str:
     s = str(city or "").strip()
     if not s or not _has_latin(s):
         return s
@@ -435,7 +467,7 @@ def city_word(city: Any, script: str) -> str:
             return tr.strip()
     except Exception:
         pass
-    return latin_to_script(s, script)
+    return latin_to_script(s, script, final_virama)
 
 
 def _feature_name(name: str, script: str) -> str:
@@ -687,6 +719,8 @@ def build_sankalpam(
     panchang: Dict[str, Any],
     pooja_name: Optional[str] = None,
     invocation: Optional[str] = None,
+    keep_latin_names: bool = False,
+    final_virama: bool = False,
 ) -> Tuple[str, List[str]]:
     """
     The whole sankalpam for one person, place and moment. Returns (text, names to highlight).
@@ -695,12 +729,30 @@ def build_sankalpam(
     birth_nakshatra, birth_rashi, location_city, location_country, latitude, longitude,
     nearby_river / nearby_sea / nearby_ocean / nearby_mountain / primary_geographical_feature,
     sankalpa_intent, family_members [{name, name_raw, relation_raw}].
+
+    lang: te, hi, sa, mr, or one of OTHER_SCRIPTS (the Sanskrit text in that script).
+    keep_latin_names: the person's, the family's and the city's names stay as typed (for English).
+    final_virama: names typed in English that end in a consonant keep the virama (for Kannada,
+    Malayalam and Tamil, whose readers would otherwise say a final "a").
     """
+    code = (lang or "").strip().lower()
+    if code in OTHER_SCRIPTS:
+        text, names = build_sankalpam(
+            "sa", data, panchang, pooja_name, invocation,
+            keep_latin_names=(code == "en"), final_virama=(code in _READ_FINAL_A),
+        )
+        out = to_script(text, code)
+        _remember_devanagari(out, text)
+        return out, [to_script(n, code) for n in names]
+
     script = script_for(lang)
     is_te = script == TE
     female = _is_female(data)
 
-    name = latin_to_script(data.get("user_name_raw") or data.get("user_name") or "", script)
+    def person_name(raw: Any) -> str:
+        return str(raw or "").strip() if keep_latin_names else latin_to_script(raw, script, final_virama)
+
+    name = person_name(data.get("user_name_raw") or data.get("user_name") or "")
     gotra = gotra_word(data.get("gotram_raw") or data.get("gotram") or "", script)
     birth_nak = nakshatra_word(data.get("birth_nakshatra_raw") or data.get("birth_nakshatra") or "", script)
     birth_rashi = rashi_word(data.get("birth_rashi_raw") or data.get("birth_rashi") or "", script)
@@ -708,7 +760,7 @@ def build_sankalpam(
     spouse_name = ""
     others: List[str] = []
     for m in data.get("family_members") or []:
-        n = latin_to_script(m.get("name_raw") or m.get("name") or "", script)
+        n = person_name(m.get("name_raw") or m.get("name") or "")
         if not n:
             continue
         rel = str(m.get("relation_raw") or m.get("relation") or "").strip().lower()
@@ -717,7 +769,8 @@ def build_sankalpam(
         else:
             others.append(n)
 
-    city = city_word(data.get("location_city_raw") or data.get("location_city") or "", script)
+    city_raw = data.get("location_city_raw") or data.get("location_city") or ""
+    city = str(city_raw).strip() if keep_latin_names else city_word(city_raw, script, final_virama)
     intent_key = str(data.get("sankalpa_intent") or "general").strip().lower()
     intent = INTENT[script].get(intent_key, INTENT[script]["general"])
     deity = deity_for_pooja(pooja_name, script)
@@ -764,6 +817,118 @@ def build_sankalpam(
     text = "\n\n".join("\n".join(l for l in block if l and l.strip()) for block in blocks)
     highlights = [n for n in [name, spouse_name, *others] if n]
     return normalize_sankalpa_text(text), highlights
+
+
+# ---------------------------------------------------------------------------
+# The same Sanskrit in other scripts, and back to Devanagari for the voice
+# ---------------------------------------------------------------------------
+
+# Language code -> indic_transliteration scheme for the Sanskrit text in that language's script
+# Scripts whose readers say a final "a" on a consonant (see _dev_final)
+_READ_FINAL_A = ("kn", "ml", "ta")
+
+OTHER_SCRIPTS = {
+    "en": "iast",
+    "kn": "kannada",
+    "ml": "malayalam",
+    "ta": "tamil",
+    "gu": "gujarati",
+    "bn": "bengali",
+    "or": "oriya",
+    "pa": "gurmukhi",
+}
+
+# Scripts with no letter for the vowel ṛ: written as Tamil and Telugu say it (kru-) and as
+# Punjabi says it (kri-), never as a leftover Devanagari mark
+_NO_VOCALIC_R = {
+    "ta": (("ृ", "्रु"), ("ॄ", "्रू"), ("ऋ", "रु"), ("ॠ", "रू")),
+    "pa": (("ृ", "्रि"), ("ॄ", "्री"), ("ऋ", "रि"), ("ॠ", "री")),
+}
+
+
+def to_script(text: str, code: str) -> str:
+    """Devanagari Sanskrit -> the script of `code` (OTHER_SCRIPTS). Letters already in Latin stay as they are."""
+    scheme = OTHER_SCRIPTS.get((code or "").strip().lower())
+    if not scheme or not text:
+        return text
+    from indic_transliteration.sanscript import transliterate
+
+    s = text
+    for a, b in _NO_VOCALIC_R.get(code, ()):
+        s = s.replace(a, b)
+    if code == "pa":
+        s = s.replace("ॐ", "ओं")  # never ੴ (Ik Onkar): that is the Sikh symbol, not Om
+    out = transliterate(s, "devanagari", scheme)
+    if code == "pa":
+        # ष comes out as ਸ਼ with one more nukta dot
+        out = out.replace("ਸ਼਼", "ਸ਼").replace("਼਼", "਼")
+    return out
+
+
+# Read by the Sanskrit (Hindi) voice from Devanagari. Tamil, Kannada and Malayalam have voices that
+# read their own script; English and these scripts do not.
+_SPEAK_AS_DEVANAGARI = ("en", "gu", "bn", "or", "pa")
+
+
+# The Devanagari each text in another script was made from, so the voice reads that and not a
+# transliteration back: Bengali writes ब and व alike, Gurmukhi has no ष or ऋ. Only the latest texts,
+# in this process; without it the voice transliterates back, which is exact for English and Gujarati.
+_DEV_SOURCE: "OrderedDict[str, str]" = OrderedDict()
+_DEV_SOURCE_MAX = 256
+
+
+def _remember_devanagari(text: str, dev: str) -> None:
+    key = (text or "").strip()
+    if not key:
+        return
+    _DEV_SOURCE[key] = dev
+    _DEV_SOURCE.move_to_end(key)
+    while len(_DEV_SOURCE) > _DEV_SOURCE_MAX:
+        _DEV_SOURCE.popitem(last=False)
+
+
+def _mark_names(s: str, keep_names: Any, city: Optional[str]) -> Tuple[str, Dict[str, str]]:
+    """Names typed in English -> marks, and each mark's Devanagari (as the Hindi sankalpam writes it)."""
+    city_raw = str(city or "").strip()
+    names = {str(k).strip() for k in keep_names or () if k and str(k).strip()}
+    if city_raw:
+        names.add(city_raw)
+    marks: Dict[str, str] = {}
+    for i, raw in enumerate(sorted(names, key=len, reverse=True)):
+        if raw in s:
+            mark = f"⟦{chr(0x2460 + i)}⟧"
+            s = s.replace(raw, mark)
+            # The place table only for the city: it matches parts of words, so not for people
+            marks[mark] = city_word(raw, DEV) if raw == city_raw else latin_to_script(raw, DEV)
+    return s, marks
+
+
+def speech_text_for(
+    text: str, code: Optional[str], keep_names: Any = (), city: Optional[str] = None
+) -> Tuple[str, Optional[str]]:
+    """
+    What the voice reads, and the voice's language (None: the usual voice for the language).
+
+    The Sanskrit in English letters, or in Gujarati, Bengali, Odia or Gurmukhi script, is read by
+    the Sanskrit voice from Devanagari: the Devanagari it was made from when that is still known,
+    else a transliteration back. Names typed in English (keep_names: the person and the family;
+    city) are written in Devanagari the way the Hindi sankalpam writes them.
+    """
+    code = (code or "").strip().lower()
+    if code not in _SPEAK_AS_DEVANAGARI or not text:
+        return text, None
+
+    source = _DEV_SOURCE.get(text.strip())
+    if source is not None:
+        out, marks = _mark_names(source, keep_names, city) if code == "en" else (source, {})
+    else:
+        from indic_transliteration.sanscript import transliterate
+
+        s, marks = _mark_names(text, keep_names, city) if code == "en" else (text, {})
+        out = transliterate(s, OTHER_SCRIPTS[code], "devanagari")
+    for mark, dev in marks.items():
+        out = out.replace(mark, dev)
+    return out, "sanskrit"
 
 
 # ---------------------------------------------------------------------------
