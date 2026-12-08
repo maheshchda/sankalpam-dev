@@ -153,14 +153,17 @@ export default function SiteHeader({ labels }: SiteHeaderProps) {
     <header className="sacred-header relative z-40">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between gap-3">
-          {/* The logo is just the name, in the heading font: no icon, no tagline (owner, 7 Dec 2026) */}
+          {/* The logo is just the name, in the heading font: no icon, no tagline (owner, 7 Dec 2026).
+              The name is "Pooja Sankalpam" again (owner, 8 Dec 2026: "logo ko vohi krr de Pooja Sankalpam").
+              Smaller on narrow phones, and from lg until xl, where all the links share the row with it,
+              so it never runs into the profile icon, the Menu button or the links. */}
           <Link
             href={user ? '/dashboard' : '/'}
-            aria-label="Sankalpam, home"
+            aria-label="Pooja Sankalpam, home"
             className="min-w-0 rounded-lg px-1 -mx-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
           >
-            <span className="block font-display text-2xl sm:text-[1.7rem] font-semibold text-gold-400 leading-none tracking-[0.01em] transition-colors duration-300 hover:text-gold-300">
-              Sankalpam
+            <span className="block whitespace-nowrap font-display text-[1.05rem] min-[360px]:text-xl sm:text-[1.7rem] lg:text-[1.35rem] xl:text-[1.7rem] font-semibold text-gold-400 leading-none tracking-[0.01em] transition-colors duration-300 hover:text-gold-300">
+              Pooja Sankalpam
             </span>
           </Link>
 

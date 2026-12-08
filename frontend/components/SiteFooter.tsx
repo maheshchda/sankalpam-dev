@@ -13,7 +13,7 @@ export default function SiteFooter() {
       <div className="mx-auto max-w-7xl px-4 py-8">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-center sm:text-left">
-            <p className="font-display text-gold-400 font-semibold text-xl">Sankalpam</p>
+            <p className="font-display text-gold-400 font-semibold text-xl">Pooja Sankalpam</p>
             <p className="text-cream-300/60 text-sm mt-1">Sacred traditions, preserved with reverence.</p>
           </div>
           <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2">
