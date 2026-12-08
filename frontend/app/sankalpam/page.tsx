@@ -108,6 +108,9 @@ export default function SankalpamPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const profileInitDoneRef = useRef(false)
   const placeKeyRef = useRef<string>('')
+  // The chosen language, for messages shown from effects that do not re-run when it changes
+  const langRef = useRef(sankalpamLanguageCode)
+  langRef.current = sankalpamLanguageCode
   const familyHydratedRef = useRef(false)
 
   const [familyMembers, setFamilyMembers] = useState<FamilyMemberRow[] | null>(null)
@@ -377,13 +380,13 @@ export default function SankalpamPage() {
       const lon = response.data?.longitude ?? ''
       setLocation((prev) => ({ ...prev, latitude: lat, longitude: lon }))
       if (lat && lon) {
-        toast.success('Coordinates updated for selected place.')
+        toast.success(t('coordsUpdated', sankalpamLanguageCode))
       } else {
-        toast.warning('Could not resolve coordinates for this place. Sankalpam may use default location.')
+        toast.warning(t('coordsNotFound', sankalpamLanguageCode))
       }
     } catch (err) {
       console.error('Forward geocode failed:', err)
-      toast.error('Could not get coordinates for this place.')
+      toast.error(t('coordsFailed', sankalpamLanguageCode))
       setLocation((prev) => ({ ...prev, latitude: '', longitude: '' }))
     } finally {
       setGeocodeLoading(false)
@@ -407,7 +410,7 @@ export default function SankalpamPage() {
   }, [location.country, location.state, location.city, location.latitude, location.longitude, hasStates])
 
   const getApproximateLocationFromIP = async () => {
-    toast.info('Getting approximate location from your internet connection…')
+    toast.info(t('ipLocating', sankalpamLanguageCode))
     setLocationBusy(true)
     try {
       const res = await fetch('https://ipapi.co/json/')
@@ -425,10 +428,10 @@ export default function SankalpamPage() {
         latitude: lat,
         longitude: lon,
       })
-      toast.success('Approximate location set from your IP. You can edit the fields if needed.')
+      toast.success(t('ipLocated', sankalpamLanguageCode))
     } catch (err) {
       console.error('[Sankalpam Location] IP lookup failed:', err)
-      toast.error('Could not get location from IP. Please enter city, state, and country manually.')
+      toast.error(t('ipFailed', sankalpamLanguageCode))
     } finally {
       setLocationBusy(false)
     }
@@ -436,7 +439,7 @@ export default function SankalpamPage() {
 
   const getCurrentLocation = async () => {
     if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported by your browser. Use "Use approximate location" below.')
+      toast.error(t('geoUnsupported', sankalpamLanguageCode))
       return
     }
 
@@ -444,7 +447,7 @@ export default function SankalpamPage() {
       try {
         const result = await navigator.permissions.query({ name: 'geolocation' as PermissionName })
         if (result.state === 'denied') {
-          toast.error('Location is blocked for this site. Use "Use approximate location" or allow location in site settings.')
+          toast.error(t('geoBlocked', sankalpamLanguageCode))
           return
         }
       } catch {
@@ -452,7 +455,7 @@ export default function SankalpamPage() {
       }
     }
 
-    toast.info('Getting your location… Allow when your browser asks.')
+    toast.info(t('geoAsking', sankalpamLanguageCode))
     try {
       setLocationBusy(true)
 
@@ -483,9 +486,9 @@ export default function SankalpamPage() {
                   latitude: lat,
                   longitude: lon,
                 })
-                toast.success('Location detected from coordinates!')
+                toast.success(t('geoDetected', sankalpamLanguageCode))
               } else {
-                toast.warning('Coordinates obtained. Enter city, state, and country manually if needed.')
+                toast.warning(t('geoCoordsOnly', sankalpamLanguageCode))
               }
             } catch (err: unknown) {
               const e = err as { response?: { status?: number; data?: { detail?: string } } }
@@ -493,37 +496,32 @@ export default function SankalpamPage() {
               const status = e.response?.status
               const detail = e.response?.data?.detail
               if (status === 401) {
-                toast.error('Please log in again, then try Get Location.')
+                toast.error(t('geoLoginAgain', sankalpamLanguageCode))
               } else if (detail && typeof detail === 'string') {
-                toast.error(`Address lookup failed: ${detail}`)
+                toast.error(`${t('geoLookupFailed', sankalpamLanguageCode)}${detail}`)
               } else {
-                toast.error('Could not get address from coordinates. Enter city, state, and country manually.')
+                toast.error(t('geoAddressFailed', sankalpamLanguageCode))
               }
             }
           } catch (error) {
             console.error('[Sankalpam Location] Process error:', error)
-            toast.error('Error processing location data. Please enter manually.')
+            toast.error(t('geoProcessFailed', sankalpamLanguageCode))
           } finally {
             setLocationBusy(false)
           }
         },
         (error) => {
           console.error('[Sankalpam Location] Geolocation error:', error.code, error.message)
-          let errorMessage = 'Could not get your location. '
-          switch (error.code) {
-            case 1:
-              errorMessage += 'Use "Use approximate location" below or allow location in site settings.'
-              break
-            case 2:
-              errorMessage += 'Use "Use approximate location" below or enter address manually.'
-              break
-            case 3:
-              errorMessage += 'Use "Use approximate location" below or try again.'
-              break
-            default:
-              errorMessage += 'Use "Use approximate location" below or enter manually.'
-          }
-          toast.error(errorMessage)
+          // 1: not allowed, 2: no position, 3: took too long
+          const errorKey =
+            error.code === 1
+              ? 'geoDenied'
+              : error.code === 2
+                ? 'geoUnavailable'
+                : error.code === 3
+                  ? 'geoTimeout'
+                  : 'geoOtherError'
+          toast.error(t(errorKey, sankalpamLanguageCode))
           setLocationBusy(false)
         },
         {
@@ -534,7 +532,7 @@ export default function SankalpamPage() {
       )
     } catch (error) {
       console.error('[Sankalpam Location] getCurrentLocation error:', error)
-      toast.error('An error occurred. Try "Use approximate location" or enter manually.')
+      toast.error(t('geoUnexpected', sankalpamLanguageCode))
       setLocationBusy(false)
     }
   }
@@ -562,7 +560,7 @@ export default function SankalpamPage() {
             })
             .catch((err) => {
               console.error('Error auto-playing audio:', err)
-              toast.info('Click play button to start Sankalpam playback')
+              toast.info(t('clickPlayToStart', langRef.current))
             })
           audio.removeEventListener('canplay', handleCanPlay)
         }
@@ -622,7 +620,7 @@ export default function SankalpamPage() {
 
   const handleGenerate = useCallback(async () => {
     if (!sankalpamLanguageCode) {
-      toast.error('Please choose a Sankalpam language.')
+      toast.error(t('chooseLanguageFirst', sankalpamLanguageCode))
       return
     }
 
@@ -632,7 +630,7 @@ export default function SankalpamPage() {
 
     if (!city || !country || (needStateForCountry && !state)) {
       toast.error(
-        needStateForCountry ? 'Please select Country, State, and City.' : 'Please select Country and City.'
+        t(needStateForCountry ? 'selectCountryStateCity' : 'selectCountryCity', sankalpamLanguageCode)
       )
       return
     }
@@ -667,7 +665,7 @@ export default function SankalpamPage() {
           text: response.data.text,
           audioUrl,
         })
-        toast.success('Sankalpam generated successfully! Starting playback...')
+        toast.success(t('generatedToast', sankalpamLanguageCode))
         if (wantAutoGenerate) {
           router.replace('/sankalpam', { scroll: false })
         }
@@ -684,7 +682,7 @@ export default function SankalpamPage() {
     } catch (error: unknown) {
       const err = error as { response?: { data?: { detail?: string } }; message?: string }
       console.error('Error generating Sankalpam:', error)
-      toast.error(err.response?.data?.detail || err.message || 'Failed to generate Sankalpam')
+      toast.error(err.response?.data?.detail || err.message || t('generateFailed', sankalpamLanguageCode))
     } finally {
       setGenerating(false)
     }
@@ -726,9 +724,10 @@ export default function SankalpamPage() {
     if (autoGenerateStartedRef.current) return
     if (!canGenerate || generating || locationBusy) return
     autoGenerateStartedRef.current = true
-    toast.info('Generating your Sankalpam…')
+    toast.info(t('generatingYourSankalpam', sankalpamLanguageCode))
     void handleGenerate()
   }, [
+    sankalpamLanguageCode,
     wantAutoGenerate,
     authLoading,
     templatesLoading,
@@ -932,6 +931,9 @@ export default function SankalpamPage() {
             {sankalpamLanguageCode === 'en' && (
               <p className="text-amber-800 text-sm mt-3">{t('sanskritInEnglishNote', sankalpamLanguageCode)}</p>
             )}
+            {(sankalpamLanguageCode === 'hi' || sankalpamLanguageCode === 'mr') && (
+              <p className="text-amber-800 text-sm mt-3">{t('sanskritInDevanagariNote', sankalpamLanguageCode)}</p>
+            )}
             {SANSKRIT_IN_OTHER_SCRIPT.includes(sankalpamLanguageCode) && (
               <p className="text-amber-800 text-sm mt-3">{t('sanskritInScriptNote', sankalpamLanguageCode)}</p>
             )}
@@ -1085,8 +1087,8 @@ export default function SankalpamPage() {
         {generatedSankalpam && (
           <div id="sankalpam-playback" className="bg-white rounded-lg shadow p-6 mt-6">
             <div className="mb-6 text-center">
-              <h2 className="font-display text-3xl font-bold text-amber-950 mb-2">Sankalpam</h2>
-              <p className="text-stone-500">Your personalized Sankalpam</p>
+              <h2 className="font-display text-3xl font-bold text-amber-950 mb-2">{t('resultTitle', sankalpamLanguageCode)}</h2>
+              <p className="text-stone-500">{t('resultSubtitle', sankalpamLanguageCode)}</p>
             </div>
 
             <div className="mb-6 text-center">
@@ -1141,7 +1143,7 @@ export default function SankalpamPage() {
                 }}
                 className="px-4 py-2 bg-gray-100 text-stone-700 rounded-md hover:bg-gray-200 border border-gray-200"
               >
-                Generate another Sankalpam
+                {t('generateAnother', sankalpamLanguageCode)}
               </button>
             </div>
           </div>
