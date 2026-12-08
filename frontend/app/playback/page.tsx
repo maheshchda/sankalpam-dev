@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
 import SankalpamLines from '@/components/SankalpamLines'
+import { lineAtTime, lineStartTimes } from '@/lib/sankalpamTiming'
 import Link from 'next/link'
 import SiteHeader from '@/components/SiteHeader'
 
@@ -82,28 +83,6 @@ export default function PlaybackPage() {
       audioRef.current.play()
       setIsPlaying(true)
       
-      // Animation logic - highlight each line as audio plays
-      const lines = sankalpam?.sankalpam_text.split('\n').filter(line => line.trim()) || []
-      if (audioRef.current.duration) {
-        const durationPerLine = audioRef.current.duration / lines.length
-        let lineIndex = 0
-
-        const interval = setInterval(() => {
-          if (lineIndex < lines.length - 1 && audioRef.current && !audioRef.current.paused) {
-            setCurrentLine(lineIndex)
-            lineIndex++
-          } else {
-            clearInterval(interval)
-          }
-        }, durationPerLine * 1000)
-        
-        // When audio ends
-        audioRef.current.onended = () => {
-          clearInterval(interval)
-          setIsPlaying(false)
-          setCurrentLine(0)
-        }
-      }
     } else {
       // Fallback: visual animation if no audio
       setIsPlaying(true)
@@ -122,6 +101,30 @@ export default function PlaybackPage() {
       }, 3000)
     }
   }
+
+  // The highlighted line follows the audio's own position (see lib/sankalpamTiming.ts)
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!sankalpam || !audioUrl || !audio) return
+    const lines = sankalpam.sankalpam_text.split('\n').filter((line) => line.trim())
+    if (lines.length === 0) return
+    let starts: number[] = []
+    let startsFor = 0
+    const follow = () => {
+      if (audio.ended) return
+      if (startsFor !== audio.duration) {
+        starts = lineStartTimes(lines, audio.duration)
+        startsFor = audio.duration
+      }
+      if (starts.length > 0) setCurrentLine(lineAtTime(starts, audio.currentTime))
+    }
+    audio.addEventListener('timeupdate', follow)
+    audio.addEventListener('seeked', follow)
+    return () => {
+      audio.removeEventListener('timeupdate', follow)
+      audio.removeEventListener('seeked', follow)
+    }
+  }, [sankalpam, audioUrl, loading])
 
   const handlePause = () => {
     if (audioRef.current) {
@@ -166,7 +169,7 @@ export default function PlaybackPage() {
           </div>
 
           <div className="mb-6 text-center">
-            {audioUrl && <audio ref={audioRef} src={audioUrl} preload="auto" onEnded={() => setIsPlaying(false)} />}
+            {audioUrl && <audio ref={audioRef} src={audioUrl} preload="auto" onEnded={() => { setIsPlaying(false); setCurrentLine(0) }} />}
             <div className="flex justify-center gap-4">
               <button onClick={handlePlay} disabled={isPlaying} className="gold-btn px-6 py-3 text-lg flex items-center gap-2">
                 {isPlaying ? (

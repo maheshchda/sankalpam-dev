@@ -11,6 +11,7 @@ import Link from 'next/link'
 import SiteHeader from '@/components/SiteHeader'
 import { getPoojaSlug, poojaSlugMatchesFilter } from '@/lib/poojaSlugs'
 import SankalpamLines from '@/components/SankalpamLines'
+import { lineAtTime, lineStartTimes } from '@/lib/sankalpamTiming'
 import Select, { type StylesConfig } from 'react-select'
 import { Check, Globe, Loader2, LocateFixed, MapPin, ShieldCheck } from 'lucide-react'
 import { Country, State, City } from 'country-state-city'
@@ -1078,14 +1079,12 @@ export function PoojaPageContent({
     () => (sankalpam?.sankalpam_text ? sankalpam.sankalpam_text.split('\n').filter((line: string) => line.trim()) : []),
     [sankalpam]
   )
+  // Longer lines get more of the audio's time (see lib/sankalpamTiming.ts)
+  const lineStarts = useMemo(() => lineStartTimes(lines, playbackDuration), [lines, playbackDuration])
   useEffect(() => {
-    if (!sankalpam || !audioUrl || playbackDuration <= 0 || lines.length === 0) return
-    const lineIndex = Math.min(
-      lines.length - 1,
-      Math.floor((playbackCurrentTime / playbackDuration) * lines.length)
-    )
-    setCurrentLine(lineIndex)
-  }, [sankalpam, audioUrl, playbackDuration, playbackCurrentTime, lines.length])
+    if (!sankalpam || !audioUrl || lineStarts.length === 0) return
+    setCurrentLine(lineAtTime(lineStarts, playbackCurrentTime))
+  }, [sankalpam, audioUrl, lineStarts, playbackCurrentTime])
 
   const handlePlay = () => {
     if (audioUrl && audioRef.current && sankalpam) {

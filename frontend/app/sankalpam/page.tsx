@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import SankalpamLines from '@/components/SankalpamLines'
+import { lineAtTime, lineStartTimes } from '@/lib/sankalpamTiming'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { isIdList, isString, readDraft, saveDraft } from '@/lib/formDraft'
@@ -556,7 +557,6 @@ export default function SankalpamPage() {
             .play()
             .then(() => {
               setIsPlaying(true)
-              startTextAnimation()
             })
             .catch((err) => {
               console.error('Error auto-playing audio:', err)
@@ -583,40 +583,29 @@ export default function SankalpamPage() {
     })
   }
 
-  const startTextAnimation = () => {
-    if (!generatedSankalpam || !audioRef.current) return
-
+  // The highlighted line follows the audio's own position (see lib/sankalpamTiming.ts)
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!generatedSankalpam || !audio) return
     const lines = generatedSankalpam.text.split('\n').filter((line) => line.trim())
     if (lines.length === 0) return
-
-    const audio = audioRef.current
-    const checkDuration = setInterval(() => {
-      if (audio.duration && audio.duration > 0) {
-        clearInterval(checkDuration)
-        const durationPerLine = audio.duration / lines.length
-        let lineIndex = 0
-
-        const interval = setInterval(() => {
-          if (lineIndex < lines.length && audio && !audio.paused) {
-            setCurrentLine(lineIndex)
-            lineIndex++
-          } else {
-            clearInterval(interval)
-          }
-        }, durationPerLine * 1000)
-
-        audio.onended = () => {
-          clearInterval(interval)
-          setIsPlaying(false)
-          setCurrentLine(0)
-        }
+    let starts: number[] = []
+    let startsFor = 0
+    const follow = () => {
+      if (audio.ended) return
+      if (startsFor !== audio.duration) {
+        starts = lineStartTimes(lines, audio.duration)
+        startsFor = audio.duration
       }
-    }, 100)
-
-    return () => {
-      clearInterval(checkDuration)
+      if (starts.length > 0) setCurrentLine(lineAtTime(starts, audio.currentTime))
     }
-  }
+    audio.addEventListener('timeupdate', follow)
+    audio.addEventListener('seeked', follow)
+    return () => {
+      audio.removeEventListener('timeupdate', follow)
+      audio.removeEventListener('seeked', follow)
+    }
+  }, [generatedSankalpam])
 
   const handleGenerate = useCallback(async () => {
     if (!sankalpamLanguageCode) {
@@ -708,7 +697,6 @@ export default function SankalpamPage() {
     if (audioRef.current) {
       audioRef.current.play()
       setIsPlaying(true)
-      startTextAnimation()
     }
   }
 
