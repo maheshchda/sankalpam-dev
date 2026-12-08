@@ -108,20 +108,12 @@ async def text_to_speech_edge(
         # Ensure output path is a string and uses forward slashes (Windows compatibility)
         output_path_str = str(output_path).replace('\\', '/')
         
-        # Create SSML for better control (rate, pitch, volume)
-        # Ensure text is properly encoded as UTF-8
-        ssml_text = f"""
-<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="{language[:2]}">
-    <voice name="{selected_voice}">
-        <prosody rate="{rate}" pitch="{pitch}" volume="{volume}">
-            {text}
-        </prosody>
-    </voice>
-</speak>
-        """.strip()
-        
-        # Generate audio
-        communicate = edge_tts.Communicate(ssml_text, selected_voice)
+        # Plain text, with rate, pitch and volume as arguments. edge-tts builds the SSML itself
+        # and escapes what it is given, so SSML passed in here would be read out loud
+        # ("speak version 1.0 ... 2001 10 ... rate 10%").
+        communicate = edge_tts.Communicate(
+            text, selected_voice, rate=rate, pitch=pitch, volume=volume
+        )
         
         # Save to file - edge_tts handles binary file writing internally
         # Ensure path is absolute and uses forward slashes for cross-platform compatibility
@@ -137,9 +129,9 @@ async def text_to_speech_edge(
         import traceback
         traceback.print_exc()
         
-        # Fallback: try without SSML
+        # Fallback: try with the voice's own rate, pitch and volume
         try:
-            print("🔄 Trying Edge-TTS without SSML (fallback)...")
+            print("🔄 Trying Edge-TTS without rate/pitch/volume (fallback)...")
             output_path_str = str(output_path).replace('\\', '/')
             communicate = edge_tts.Communicate(text, selected_voice)
             
@@ -149,7 +141,7 @@ async def text_to_speech_edge(
             print(f"✅ Generated audio with Edge-TTS (fallback): {abs_output_path}")
             return abs_output_path
         except Exception as e2:
-            raise Exception(f"Edge-TTS error (with and without SSML): {str(e2)}")
+            raise Exception(f"Edge-TTS error (with and without rate/pitch/volume): {str(e2)}")
 
 
 async def find_best_male_voice_for_language(language: str) -> str:
