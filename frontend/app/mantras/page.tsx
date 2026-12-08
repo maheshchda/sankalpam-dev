@@ -19,9 +19,13 @@ export const metadata: Metadata = {
     'Mantras, Hanuman Chalisa, aartis and stotras in the original script, with Roman and Telugu script, the meaning, and when to chant them.',
 }
 
-/** First line of the mantra, for the card (without the full stops and verse numbers) */
+/** First line of the mantra, for the card (without the full stops, verse numbers or a closing comma) */
 function firstLine(text: string): string {
-  return text.split('\n')[0].replace(/[।॥०-९]/g, '').trim()
+  return text
+    .split('\n')[0]
+    .replace(/[।॥०-९]/g, '')
+    .trim()
+    .replace(/,$/, '')
 }
 
 function MantraCard({ m }: { m: Mantra }) {
