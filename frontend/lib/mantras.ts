@@ -19,6 +19,11 @@ export interface MantraAudio {
   /** who listened and checked the pronunciation; empty means not checked yet (RULEBOOK Section 6) */
   chant_reviewed_by?: string
   meaning?: Langs
+  /** the second each line of the text starts in the chant, one per line that is not empty, for the
+   *  highlight (audio/make-line-timings.py; content/sync-to-site.py checks they fit the chant) */
+  line_starts?: number[]
+  /** the chant file the times were measured on */
+  line_starts_sha1?: string
 }
 
 export interface Mantra {
@@ -88,12 +93,19 @@ export function findJapaMantra(id: string | null | undefined): Mantra | undefine
  * RULEBOOK Section 6: on the live site only after a person has listened and checked the
  * pronunciation. A local computer also plays the ones not checked yet, marked "Draft audio".
  */
-export function chantFor(m: Mantra): { src: string; checked: boolean; reviewedBy?: string } | null {
+export function chantFor(
+  m: Mantra,
+): { src: string; checked: boolean; reviewedBy?: string; lineStarts?: number[] } | null {
   const a = m.audio
   if (!a?.chant) return null
   const checked = Boolean(a.chant_reviewed_by)
   if (!checked && !SHOW_DRAFTS) return null
-  return { src: `/audio/${a.chant}`, checked, reviewedBy: a.chant_reviewed_by || undefined }
+  return {
+    src: `/audio/${a.chant}`,
+    checked,
+    reviewedBy: a.chant_reviewed_by || undefined,
+    lineStarts: a.line_starts?.length ? a.line_starts : undefined,
+  }
 }
 
 export const DEITY_LABEL: Record<string, string> = {

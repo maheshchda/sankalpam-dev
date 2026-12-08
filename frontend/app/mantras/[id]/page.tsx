@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronDown, ChevronLeft, CircleDotDashed } from 'lucide-react'
+import { ChantSync, ChantText } from '@/components/ChantText'
 import MantraPlayer from '@/components/MantraPlayer'
 import SiteHeader from '@/components/SiteHeader'
 import { DEITY_LABEL, STATUS_TEXT, TYPE_LABEL, chantFor, findMantra, isLongText, textLang, visibleMantras } from '@/lib/mantras'
@@ -13,6 +14,9 @@ import { DEITY_LABEL, STATUS_TEXT, TYPE_LABEL, chantFor, findMantra, isLongText,
  * A chalisa, aarti or stotra (owner, 8 Dec 2026) uses the same page, a little differently: the
  * player comes before the text, the text is smaller because it is long, there is no mala button
  * (it is read, not counted), and the Roman and Telugu are folded away until opened.
+ *
+ * While the chant plays, the line being sung is highlighted (owner, 8 Dec 2026: "voice ke saath text
+ * highlight hoga chlte huye"): the text and the player sit in one ChantSync.
  */
 
 type Props = { params: { id: string } }
@@ -48,7 +52,7 @@ export default function MantraPage({ params }: Props) {
 
   const player = chant && (
     <div className="flex justify-center">
-      <MantraPlayer src={chant.src} name={m.name.en} checked={chant.checked} />
+      <MantraPlayer src={chant.src} name={m.name.en} checked={chant.checked} lineStarts={chant.lineStarts} />
     </div>
   )
 
@@ -106,28 +110,34 @@ export default function MantraPage({ params }: Props) {
           {checked && m.reviewed_by ? ` (${m.reviewed_by})` : ''}
         </p>
 
-        {long ? (
-          <section aria-label="The text" className="sacred-card mt-6 px-5 py-7 text-center sm:px-8 sm:py-10">
-            {/* A long text: the player first, so it can play while the reader follows along */}
-            {player && <div className="mb-8">{player}</div>}
-            <p lang={lang} className="whitespace-pre-line font-display text-xl leading-loose text-sacred-800 sm:text-2xl">
-              {m.moolpath}
-            </p>
-          </section>
-        ) : (
-          <section aria-label="The mantra" className="sacred-card mt-6 px-5 py-7 text-center sm:px-8 sm:py-10">
-            <p lang={lang} className="whitespace-pre-line font-display text-2xl leading-relaxed text-sacred-800 sm:text-3xl">
-              {m.moolpath}
-            </p>
-            {/* Listen first (owner, 8 Dec 2026: "play button"), then the mala. With nothing to play,
-                the mala stays the main button. */}
-            {player && <div className="mt-7">{player}</div>}
-            <Link href={`/mala?mantra=${m.id}`} className={`${chant ? 'outline-btn' : 'gold-btn'} mt-7`}>
-              <CircleDotDashed className="h-5 w-5" aria-hidden="true" />
-              Chant with the mala
-            </Link>
-          </section>
-        )}
+        <ChantSync>
+          {long ? (
+            <section aria-label="The text" className="sacred-card mt-6 px-5 py-7 text-center sm:px-8 sm:py-10">
+              {/* A long text: the player first, so it can play while the reader follows along */}
+              {player && <div className="mb-8">{player}</div>}
+              <ChantText
+                text={m.moolpath}
+                lang={lang}
+                className="whitespace-pre-line font-display text-xl leading-loose text-sacred-800 sm:text-2xl"
+              />
+            </section>
+          ) : (
+            <section aria-label="The mantra" className="sacred-card mt-6 px-5 py-7 text-center sm:px-8 sm:py-10">
+              <ChantText
+                text={m.moolpath}
+                lang={lang}
+                className="whitespace-pre-line font-display text-2xl leading-relaxed text-sacred-800 sm:text-3xl"
+              />
+              {/* Listen first (owner, 8 Dec 2026: "play button"), then the mala. With nothing to play,
+                  the mala stays the main button. */}
+              {player && <div className="mt-7">{player}</div>}
+              <Link href={`/mala?mantra=${m.id}`} className={`${chant ? 'outline-btn' : 'gold-btn'} mt-7`}>
+                <CircleDotDashed className="h-5 w-5" aria-hidden="true" />
+                Chant with the mala
+              </Link>
+            </section>
+          )}
+        </ChantSync>
 
         {long ? (
           <details className="group sacred-card mt-6 p-5 sm:p-6">
