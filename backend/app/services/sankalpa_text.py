@@ -221,6 +221,16 @@ _CURATED_NAMES = {
         "rani": "రాణి", "lakshman": "లక్ష్మణ్", "narayan": "నారాయణ్", "narayana": "నారాయణ",
         "gopal": "గోపాల్", "ganesh": "గణేష్", "venkatesh": "వెంకటేష్", "sai": "సాయి", "balaji": "బాలాజీ",
         "nagaraj": "నాగరాజ్", "aditya": "ఆదిత్య",
+        "annapurna": "అన్నపూర్ణ", "annapoorna": "అన్నపూర్ణ", "kavya": "కావ్య", "kaavya": "కావ్య",
+        "usha": "ఉష", "asha": "ఆశ", "sunita": "సునీత", "gita": "గీత", "radhika": "రాధిక",
+        "shanti": "శాంతి", "parvati": "పార్వతి", "saraswati": "సరస్వతి", "swati": "స్వాతి",
+        "pushpa": "పుష్ప", "bhavani": "భవాని", "janaki": "జానకి", "mala": "మాల", "devi": "దేవి",
+        "kumari": "కుమారి", "rakesh": "రాకేష్", "kishore": "కిషోర్", "kishor": "కిషోర్",
+        "prakash": "ప్రకాష్", "akash": "ఆకాష్", "aakash": "ఆకాష్", "vikas": "వికాస్", "rahul": "రాహుల్",
+        "vishal": "విశాల్", "sunil": "సునీల్", "sudhir": "సుధీర్", "ashish": "ఆశిష్", "ram": "రామ్",
+        "shyam": "శ్యామ్", "singh": "సింగ్", "yadav": "యాదవ్", "tiwari": "తివారీ", "agarwal": "అగర్వాల్",
+        "chauhan": "చౌహాన్", "thakur": "ఠాకూర్", "arun": "అరుణ్", "verma": "వర్మ", "joshi": "జోషి",
+        "patel": "పటేల్",
         # Rivers (for "<river> nadī tīre")
         "godavari": "గోదావరి", "ganga": "గంగా", "ganges": "గంగా", "yamuna": "యమునా", "kaveri": "కావేరీ",
         "cauvery": "కావేరీ", "narmada": "నర్మదా", "musi": "మూసీ", "tungabhadra": "తుంగభద్రా",
@@ -235,6 +245,17 @@ _CURATED_NAMES = {
         "rani": "रानी", "lakshman": "लक्ष्मण", "narayan": "नारायण", "narayana": "नारायण",
         "gopal": "गोपाल", "ganesh": "गणेश", "venkatesh": "वेंकटेश", "sai": "साई", "balaji": "बालाजी",
         "nagaraj": "नागराज", "aditya": "आदित्य",
+        "annapurna": "अन्नपूर्णा", "annapoorna": "अन्नपूर्णा", "kavya": "काव्या", "kaavya": "काव्या",
+        "usha": "उषा", "asha": "आशा", "sunita": "सुनीता", "gita": "गीता", "radhika": "राधिका",
+        "shanti": "शान्ति", "parvati": "पार्वती", "saraswati": "सरस्वती", "swati": "स्वाति",
+        "aarti": "आरती", "arti": "आरती", "pushpa": "पुष्पा", "bhavani": "भवानी", "janaki": "जानकी",
+        "mala": "माला", "gauri": "गौरी", "devi": "देवी", "kumari": "कुमारी", "anjali": "अंजलि",
+        "rakesh": "राकेश", "shankar": "शंकर", "kishore": "किशोर", "kishor": "किशोर",
+        "prakash": "प्रकाश", "akash": "आकाश", "aakash": "आकाश", "vikas": "विकास", "rahul": "राहुल",
+        "vishal": "विशाल", "sunil": "सुनील", "sudhir": "सुधीर", "ashish": "आशीष", "ram": "राम",
+        "shyam": "श्याम", "sanjay": "संजय", "singh": "सिंह", "yadav": "यादव", "tiwari": "तिवारी",
+        "shah": "शाह", "agarwal": "अग्रवाल", "aggarwal": "अग्रवाल", "chauhan": "चौहान", "thakur": "ठाकुर",
+        "arun": "अरुण", "verma": "वर्मा", "joshi": "जोशी", "patel": "पटेल",
     },
 }
 
@@ -591,15 +612,19 @@ def panchang_words(p: Dict[str, Any], lang: str) -> Dict[str, str]:
     Calendar words for one panchang (from panchang_calendar.compute_panchang).
     Hindi uses the purnimanta month name (North Indian panchang): in Krishna paksha the month
     is already named after the next one. Telugu and Sanskrit keep amanta.
+    The ritu goes with the month that is named, two months to a ritu: मार्गशीर्ष is हेमन्त, so a
+    Hindi sankalp never says "शरदृतौ ... मार्गशीर्ष मासे" (amanta कार्तिक is शरद).
     """
     script = script_for(lang)
     masa_index = int(p.get("masa_index", 0)) % 12
+    ritu_index = int(p.get("ritu_index", masa_index // 2)) % 6
     paksha_en = p.get("paksha") or "Shukla"
     adhika = bool(p.get("adhika_masa"))
     nija = bool(p.get("nija_masa"))
     if (lang or "").strip().lower() in ("hi", "hindi") and paksha_en == "Krishna" and not adhika:
         masa_index = (masa_index + 1) % 12
         nija = False
+        ritu_index = masa_index // 2
     masa = MASA[script][masa_index]
     if adhika:
         masa = f"{ADHIKA[script]} {masa}"
@@ -615,7 +640,7 @@ def panchang_words(p: Dict[str, Any], lang: str) -> Dict[str, str]:
     return {
         "samvatsara": SAMVATSARA[script][int(p.get("samvatsara_index", 0)) % 60],
         "ayana": AYANA[script].get(p.get("ayana") or "", ""),
-        "ritu": RITU_LOC[script][int(p.get("ritu_index", 0)) % 6],
+        "ritu": RITU_LOC[script][ritu_index],
         "masa": masa,
         "paksha": PAKSHA[script].get(paksha_en, ""),
         "tithi": tithi_loc,
