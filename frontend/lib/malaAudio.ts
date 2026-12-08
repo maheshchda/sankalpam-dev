@@ -6,8 +6,9 @@
  *
  * The jap (owner, 8 Dec 2026): "jap start hone pe bell ki awaaz aayegi fir mantra chlega jo bhi select
  * hoga, complete hone pr 2 bell ki awaaz, second beat pe jayega mala ki ... 11 ka krra hoga toh 11 baar,
- * 108 ka kiya hoga toh 108 baar". So: one bell, the mantra, two bells, and on the second bell the mala
- * moves on one bead; then the mantra again, until the mala is full.
+ * 108 ka kiya hoga toh 108 baar". Then, the same day: "bell 2 baar hoo raha hai, single time krr usko".
+ * So: a bell, the mantra, a bell, and with that bell the mala moves on one bead; then the mantra again,
+ * until the mala is full.
  *
  * Everything plays through one AudioContext, so the bells and the mantra keep time on its clock, and
  * after the first tap no browser stops the next mantra from starting. The bells are a sound of their
@@ -160,17 +161,13 @@ function chantBuffer(c: AudioContext, src: string): Promise<AudioBuffer> {
 }
 
 // ── The jap that plays by itself ───────────────────────────────────────────────────
-export type JapPhase = 'off' | 'starting' | 'chanting' | 'bells'
+export type JapPhase = 'off' | 'starting' | 'chanting' | 'bell'
 
-/** seconds from the first bell to the mantra (the bell rings out a little first) */
+/** seconds from a bell to the mantra after it (the bell rings out a little first) */
 const BELL_TO_MANTRA = 1.8
-/** seconds between the two bells after each mantra */
-const BELL_GAP = 0.7
-/** seconds from the second bell to the next mantra */
-const BELLS_TO_MANTRA = 1.6
 
 export interface AutoJapEvents {
-  /** The mantra was chanted through and the second bell rang: count one bead. True if that filled the mala. */
+  /** The mantra was chanted through and its bell rang: count one bead. True if that filled the mala. */
   bead: () => boolean
   phase: (p: JapPhase) => void
   /** the chant could not be loaded or played */
@@ -250,18 +247,17 @@ export class AutoJap {
     const out = this.out as GainNode
     const t = c.currentTime + 0.02
     ghanti(c, out, t)
-    ghanti(c, out, t + BELL_GAP)
     this.voice = null
     this.beadDue = true
-    this.on.phase('bells')
-    this.when(t + BELL_GAP, () => {
+    this.on.phase('bell')
+    this.when(t, () => {
       this.beadDue = false
       if (this.on.bead()) this.end(false)
-      else this.sing(c.currentTime + BELLS_TO_MANTRA)
+      else this.sing(Math.max(t + BELL_TO_MANTRA, c.currentTime + 0.05))
     })
   }
 
-  /** cut: stop the sound now (pause); otherwise let the last two bells ring out (the mala is full) */
+  /** cut: stop the sound now (pause); otherwise let the last bell ring out (the mala is full) */
   private end(cut: boolean) {
     if (this.over) return
     this.over = true

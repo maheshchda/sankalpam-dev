@@ -89,7 +89,7 @@ export default function MalaPage() {
     setS(next)
   }
 
-  /** One bead. auto: counted by the jap that plays by itself (its two bells have just rung). True if the mala is full. */
+  /** One bead. auto: counted by the jap that plays by itself (its bell has just rung). True if the mala is full. */
   const countBead = useCallback(
     (auto = false): boolean => {
       if (!ready) return false
@@ -287,7 +287,7 @@ export default function MalaPage() {
           </section>
         )}
 
-        {/* The jap that plays by itself: a bell, the mantra, two bells and the next bead, until the mala is full.
+        {/* The jap that plays by itself: a bell, the mantra, a bell and the next bead, until the mala is full.
             Above the mala, so it shows on a phone without scrolling. */}
         {chant ? (
           <div className="mt-5 flex flex-col items-center gap-2 text-center">
@@ -310,7 +310,7 @@ export default function MalaPage() {
                 ? 'The bell, then the mantra…'
                 : running
                   ? `Mantra ${repetition} of ${s.target}`
-                  : `A bell, then the mantra ${left} ${left === 1 ? 'time' : 'times'}. Two bells after each one move the mala on.`}
+                  : `A bell, then the mantra ${left} ${left === 1 ? 'time' : 'times'}. A bell after each one moves the mala on.`}
               {!chant.checked && (
                 <span className="block text-xs">Draft recording: the pronunciation is not checked yet.</span>
               )}
