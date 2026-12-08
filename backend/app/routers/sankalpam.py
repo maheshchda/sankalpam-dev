@@ -46,6 +46,14 @@ async def _make_audio_url(
     city: Optional[str] = None,
 ) -> Optional[str]:
     """Text-to-speech for a sankalpam; None (and a log line) if it fails, so the text still works."""
+    test_file = (settings.sankalpam_test_audio or "").strip()
+    if test_file:
+        # Local testing: a ready-made file (see config.py) instead of a voice
+        test_path = Path(settings.audio_storage_path) / Path(test_file).name
+        if test_path.is_file():
+            print(f"[Sankalpam] Test audio instead of TTS: {test_path.name}")
+            return f"/audio/{test_path.name}"
+        print(f"[Sankalpam] Test audio not found, using TTS: {test_path.name}")
     try:
         # English and some scripts are read by the Sanskrit voice, from Devanagari
         speech_text, voice_language = speech_text_for(text, lang_code, keep_names or [], city)

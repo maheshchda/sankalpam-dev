@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # ElevenLabs Voice Cloning (optional, for custom voice - paid)
     elevenlabs_api_key: str = ""
     elevenlabs_voice_id: str = ""  # Voice ID of cloned voice for Sankalpam
+    # Local testing only: name of an mp3 in audio_storage_path that every sankalpam plays
+    # instead of a TTS voice, e.g. a voice sample made on the ElevenLabs website. One file
+    # fits only the one text it was made from, so leave this empty on the live site.
+    sankalpam_test_audio: str = ""
     
     # XTTS-v2 Voice Cloning (optional, for custom voice - FREE & OPEN SOURCE)
     xtts_reference_audio_path: str = ""  # Path to reference voice audio file (6+ seconds)
