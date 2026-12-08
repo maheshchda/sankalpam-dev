@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
-import { BookOpen, Minus, RotateCcw } from 'lucide-react'
+import { BookOpen, Minus, Pause, Play, RotateCcw } from 'lucide-react'
 import SiteHeader from '@/components/SiteHeader'
 import RudrakshaMala from '@/components/RudrakshaMala'
 import { Painting } from '@/components/art/Paintings'
-import { STATUS_TEXT, findJapaMantra, japaMantras } from '@/lib/mantras'
+import { STATUS_TEXT, chantFor, findJapaMantra, japaMantras } from '@/lib/mantras'
+import { AutoJap, getAudio, playGhanti, playTick, prefetchChant, type JapPhase } from '@/lib/malaAudio'
 import {
   DEFAULT_JAPA,
   TARGETS,
@@ -22,69 +23,12 @@ import {
 /**
  * Digital rudraksha jap mala (owner, 7 Dec 2026: "digital rudrasks mala ... jisko count laga krr
  * meditation krrr ske"). Tap the mala for each mantra; a bell and a buzz mark a full mala.
- * No login: the count is kept in this browser only. Plan: docs/mantra-and-jap-mala-plan.md
+ * Or press "Start jap" and the chosen mantra plays by itself, bead by bead (owner, 8 Dec 2026;
+ * lib/malaAudio.ts). No login: the count is kept in this browser only. Plan: docs/mantra-and-jap-mala-plan.md
  */
 
 type WakeLockLike = { release: () => Promise<void>; addEventListener?: (type: 'release', fn: () => void) => void }
 type NavigatorWithWakeLock = Navigator & { wakeLock?: { request: (type: 'screen') => Promise<WakeLockLike> } }
-
-// ── Sounds, made in the browser (no audio files to download) ──────────────────────
-let audioCtx: AudioContext | null = null
-
-function getAudio(): AudioContext | null {
-  if (typeof window === 'undefined') return null
-  const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-  if (!AC) return null
-  if (!audioCtx) audioCtx = new AC()
-  if (audioCtx.state === 'suspended') void audioCtx.resume()
-  return audioCtx
-}
-
-/** A short, quiet tick for one bead */
-function playTick() {
-  const c = getAudio()
-  if (!c) return
-  const t = c.currentTime
-  const o = c.createOscillator()
-  const g = c.createGain()
-  o.type = 'triangle'
-  o.frequency.setValueAtTime(900, t)
-  o.frequency.exponentialRampToValueAtTime(500, t + 0.04)
-  g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(0.08, t + 0.004)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06)
-  o.connect(g)
-  g.connect(c.destination)
-  o.start(t)
-  o.stop(t + 0.08)
-}
-
-/** A bell-like tone (a few sine partials fading out) for a full mala */
-function playBell() {
-  const c = getAudio()
-  if (!c) return
-  const t = c.currentTime
-  const partials: Array<[number, number, number]> = [
-    // [frequency ratio, loudness, seconds to fade]
-    [1, 0.18, 3.2],
-    [2, 0.08, 2.2],
-    [2.76, 0.06, 1.6],
-    [5.4, 0.03, 0.9],
-  ]
-  partials.forEach(([ratio, vol, dur]) => {
-    const o = c.createOscillator()
-    const g = c.createGain()
-    o.type = 'sine'
-    o.frequency.value = 523.25 * ratio
-    g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(vol, t + 0.01)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-    o.connect(g)
-    g.connect(c.destination)
-    o.start(t)
-    o.stop(t + dur + 0.05)
-  })
-}
 
 function buzz(pattern: number | number[]) {
   if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
@@ -102,6 +46,9 @@ export default function MalaPage() {
   const [canVibrate, setCanVibrate] = useState(false)
   const [canWakeLock, setCanWakeLock] = useState(false)
   const [screenHeld, setScreenHeld] = useState(false)
+  // The jap that plays by itself: what it is doing now, and why it stopped if it could not play
+  const [phase, setPhase] = useState<JapPhase>('off')
+  const [japError, setJapError] = useState('')
 
   // The latest state, so fast taps never count from an old value
   const sRef = useRef(s)
@@ -110,10 +57,15 @@ export default function MalaPage() {
   const resetRef = useRef<HTMLButtonElement>(null)
   const noRef = useRef<HTMLButtonElement>(null)
   const wakeRef = useRef<WakeLockLike | null>(null)
+  const japRef = useRef<AutoJap | null>(null)
 
   // Only the short mantras: a chalisa or aarti is read, not counted bead by bead
   const mantras = japaMantras()
   const mantra = findJapaMantra(s.mantraId)
+  // Its chant, for the jap that plays by itself (on the live site only once a person has checked it)
+  const chant = mantra ? chantFor(mantra) : null
+  const chantSrc = chant?.src
+  const running = phase !== 'off'
 
   // Load what this browser remembers. ?mantra=<id> (from a mantra page) picks the mantra.
   useEffect(() => {
@@ -137,22 +89,68 @@ export default function MalaPage() {
     setS(next)
   }
 
-  const countBead = useCallback(() => {
-    if (!ready) return
-    const { state, completed } = addBead(sRef.current)
-    sRef.current = state
-    setS(state)
+  /** One bead. auto: counted by the jap that plays by itself (its two bells have just rung). True if the mala is full. */
+  const countBead = useCallback(
+    (auto = false): boolean => {
+      if (!ready) return false
+      // While the jap plays, the mala moves by itself: a tap must not count a bead twice
+      if (!auto && japRef.current) return false
+      const { state, completed } = addBead(sRef.current)
+      sRef.current = state
+      setS(state)
+      setConfirmReset(false)
+      if (completed) {
+        if (state.sound && !auto) playGhanti()
+        if (state.vibrate) buzz([90, 60, 90, 60, 220])
+        setAnnounce(`Mala ${state.rounds} complete.`)
+      } else {
+        if (state.tick && !auto) playTick()
+        if (state.vibrate) buzz(15)
+        setAnnounce(String(state.count))
+      }
+      return completed
+    },
+    [ready],
+  )
+
+  // Start the chant downloading as soon as a mantra is chosen, so "Start jap" does not wait
+  useEffect(() => {
+    if (chantSrc) prefetchChant(chantSrc)
+  }, [chantSrc])
+
+  const startJap = () => {
+    if (!ready || !chantSrc || japRef.current) return
+    setJapError('')
     setConfirmReset(false)
-    if (completed) {
-      if (state.sound) playBell()
-      if (state.vibrate) buzz([90, 60, 90, 60, 220])
-      setAnnounce(`Mala ${state.rounds} complete.`)
-    } else {
-      if (state.tick) playTick()
-      if (state.vibrate) buzz(15)
-      setAnnounce(String(state.count))
+    const jap = new AutoJap(chantSrc, {
+      bead: () => countBead(true),
+      phase: (p) => {
+        if (p === 'off' && japRef.current === jap) japRef.current = null
+        setPhase(p)
+      },
+      failed: () => setJapError('The mantra could not be played. Check the internet connection and press Start jap again.'),
+    })
+    japRef.current = jap
+    jap.start()
+  }
+
+  const pauseJap = () => {
+    japRef.current?.stop()
+    setAnnounce(`Paused. ${sRef.current.count} of ${sRef.current.target} counted.`)
+  }
+
+  // Leaving the page stops the jap
+  useEffect(() => () => japRef.current?.dispose(), [])
+
+  // A phone may pause the sound while the page is hidden; take it up again when the page comes back
+  useEffect(() => {
+    if (!running) return
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') getAudio()
     }
-  }, [ready])
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [running])
 
   // Space or Enter counts when nothing else on the page has focus
   useEffect(() => {
@@ -178,10 +176,12 @@ export default function MalaPage() {
     }
   }, [confirmReset])
 
-  // Keep the screen on while this page is open (where the browser allows it).
+  // Keep the screen on while this page is open (where the browser allows it), and always while the
+  // jap plays by itself (RULEBOOK Section 6: "screen on rahe"; a phone that locks may stop the sound).
   // The browser lets go when the tab is hidden, so take it again when the tab comes back.
+  const wantAwake = s.keepAwake || running
   useEffect(() => {
-    if (!ready || !s.keepAwake || !canWakeLock) return
+    if (!ready || !wantAwake || !canWakeLock) return
     let stopped = false
     const nav = navigator as NavigatorWithWakeLock
     const take = async () => {
@@ -215,7 +215,7 @@ export default function MalaPage() {
       setScreenHeld(false)
       if (lock) void lock.release()
     }
-  }, [ready, s.keepAwake, canWakeLock])
+  }, [ready, wantAwake, canWakeLock])
 
   const undo = () => {
     const next = removeBead(sRef.current)
@@ -236,6 +236,10 @@ export default function MalaPage() {
   const complete = s.count >= s.target
   // The size can change between malas, not in the middle of one (that would lose the count)
   const midMala = s.count > 0 && !complete
+  // The jap: which mantra of the mala is playing now, and how many a start would play (a full mala starts a new one)
+  const done = complete ? 0 : s.count
+  const repetition = done + 1
+  const left = s.target - done
   const today = s.days[dayKey()] || { b: 0, m: 0 }
   const streak = streakDays(s.days)
 
@@ -245,14 +249,15 @@ export default function MalaPage() {
       <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
         <h1 className="font-display text-3xl font-bold text-sacred-800 sm:text-4xl">Jap Mala</h1>
         <p className="mt-1 text-stone-600">
-          Tap the mala once for each mantra you chant.
+          Tap the mala once for each mantra you chant
+          {chant ? ', or press Start jap and the mantra plays by itself, bead by bead.' : '.'}
           {mantras.length > 0 && !mantra && (
             <>
               {' '}
               <a href="#mala-mantra" className="gold-link">
                 Choose a mantra
               </a>{' '}
-              or chant your own.
+              to hear it chanted, or chant your own.
             </>
           )}
         </p>
@@ -282,6 +287,48 @@ export default function MalaPage() {
           </section>
         )}
 
+        {/* The jap that plays by itself: a bell, the mantra, two bells and the next bead, until the mala is full.
+            Above the mala, so it shows on a phone without scrolling. */}
+        {chant ? (
+          <div className="mt-5 flex flex-col items-center gap-2 text-center">
+            <button
+              type="button"
+              onClick={running ? pauseJap : startJap}
+              disabled={!ready}
+              aria-describedby="jap-state"
+              className="sacred-btn min-h-[52px] min-w-[12rem] justify-center px-6 text-lg"
+            >
+              {running ? (
+                <Pause className="h-5 w-5" aria-hidden="true" />
+              ) : (
+                <Play className="h-5 w-5" aria-hidden="true" />
+              )}
+              {running ? 'Pause jap' : midMala ? 'Continue jap' : 'Start jap'}
+            </button>
+            <p id="jap-state" className="text-sm text-stone-600">
+              {phase === 'starting'
+                ? 'The bell, then the mantra…'
+                : running
+                  ? `Mantra ${repetition} of ${s.target}`
+                  : `A bell, then the mantra ${left} ${left === 1 ? 'time' : 'times'}. Two bells after each one move the mala on.`}
+              {!chant.checked && (
+                <span className="block text-xs">Draft recording: the pronunciation is not checked yet.</span>
+              )}
+            </p>
+            {japError && (
+              <p role="alert" className="text-sm font-medium text-red-700">
+                {japError}
+              </p>
+            )}
+          </div>
+        ) : (
+          mantra && (
+            <p className="mt-4 text-center text-sm text-stone-600">
+              This mantra has no checked recording yet. Chant it yourself and tap the mala.
+            </p>
+          )
+        )}
+
         <div className="relative mt-6 flex flex-col items-center">
           {/* Hanuman ji dancing in bhakti (owner's idea, 8 Dec 2026; made larger the same day: "bahut
               chhote dikh rahe hain"), to the right of the mala and level with its bottom (the mala is
@@ -294,12 +341,17 @@ export default function MalaPage() {
           <button
             ref={malaRef}
             type="button"
-            onClick={countBead}
+            onClick={() => countBead()}
             onKeyDown={(e) => {
               // Holding Enter down should not count many beads
               if (e.repeat) e.preventDefault()
             }}
-            aria-label={`Count one bead. ${s.count} of ${s.target} counted.`}
+            aria-label={
+              running
+                ? `The jap is playing. ${s.count} of ${s.target} counted.`
+                : `Count one bead. ${s.count} of ${s.target} counted.`
+            }
+            aria-disabled={running || undefined}
             aria-describedby="mala-hint"
             className="relative w-full max-w-[23rem] select-none rounded-[2rem] touch-manipulation [-webkit-tap-highlight-color:transparent] focus:outline-none focus-visible:ring-4 focus-visible:ring-gold-500 focus-visible:ring-offset-4 focus-visible:ring-offset-cream-100 sm:max-w-[26rem]"
           >
@@ -317,14 +369,16 @@ export default function MalaPage() {
             </span>
           </button>
           <p id="mala-hint" className="mt-2 text-center text-sm text-stone-600">
-            Tap anywhere on the mala. On a keyboard, press Space.
+            {running
+              ? 'The mala moves on by itself after each mantra.'
+              : 'Tap anywhere on the mala. On a keyboard, press Space.'}
           </p>
           <p role="status" aria-live="polite" className="sr-only">
             {announce}
           </p>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <button type="button" onClick={undo} disabled={s.count === 0} className="outline-btn">
+            <button type="button" onClick={undo} disabled={s.count === 0 || running} className="outline-btn">
               <Minus className="h-4 w-4" aria-hidden="true" />
               Undo one bead
             </button>
@@ -333,7 +387,7 @@ export default function MalaPage() {
                 ref={resetRef}
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                disabled={s.count === 0 && s.rounds === 0}
+                disabled={(s.count === 0 && s.rounds === 0) || running}
                 className="outline-btn"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -396,6 +450,8 @@ export default function MalaPage() {
                 id="mala-mantra"
                 className="sacred-input mt-1"
                 value={s.mantraId}
+                disabled={running}
+                aria-describedby={running ? 'mala-running-hint' : undefined}
                 onChange={(e) => update({ mantraId: e.target.value })}
               >
                 <option value="">No mantra (chant your own)</option>
@@ -415,8 +471,8 @@ export default function MalaPage() {
             id="mala-size"
             className="sacred-input mt-1 max-w-[12rem]"
             value={s.target}
-            disabled={midMala}
-            aria-describedby={midMala ? 'mala-size-hint' : undefined}
+            disabled={midMala || running}
+            aria-describedby={running ? 'mala-running-hint' : midMala ? 'mala-size-hint' : undefined}
             onChange={(e) => update({ target: Number(e.target.value), count: 0 })}
           >
             {TARGETS.map((t) => (
@@ -425,10 +481,16 @@ export default function MalaPage() {
               </option>
             ))}
           </select>
-          {midMala && (
-            <p id="mala-size-hint" className="mt-1 text-sm text-stone-600">
-              To change this, finish the mala or start again.
+          {running ? (
+            <p id="mala-running-hint" className="mt-1 text-sm text-stone-600">
+              To change the mantra or the mala, pause the jap first.
             </p>
+          ) : (
+            midMala && (
+              <p id="mala-size-hint" className="mt-1 text-sm text-stone-600">
+                To change this, finish the mala or start again.
+              </p>
+            )
           )}
 
           <div className="mt-4 space-y-1">
