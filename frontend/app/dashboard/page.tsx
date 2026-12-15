@@ -25,6 +25,8 @@ import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
 import FloatingAura from '@/components/art/FloatingAura'
 import { Painting } from '@/components/art/Paintings'
+import BannerSlider from '@/components/home/BannerSlider'
+import { SlideLayout, featureSlides } from '@/components/home/FeatureSlides'
 import ChakraSection from '@/components/home/ChakraSection'
 import SevaSection from '@/components/home/SevaSection'
 import StorySection from '@/components/home/StorySection'
@@ -97,13 +99,18 @@ function windowTo12h(w?: string): string {
   return parts.length === 2 ? `${to12h(parts[0])} – ${to12h(parts[1])}` : w
 }
 
+// What the site was made for, first (owner, 15 Dec 2026: "phele vohi dikhyi de")
 const TILES = [
   { href: '/pooja', icon: Flame, title: 'Do a Pooja', text: 'Step by step, in your language' },
   { href: '/sankalpam?autoGenerate=1', icon: AudioLines, title: 'Hear your Sankalpam', text: "Read and listen, with today's details" },
-  { href: '/mala', icon: CircleDotDashed, title: 'Jap Mala', text: 'Count your jaap, bead by bead' },
-  { href: '/mantras', icon: ScrollText, title: 'Mantras', text: 'Words, meaning, when to chant' },
   { href: '/pooja-calendar', icon: CalendarDays, title: 'Pooja Calendar', text: 'Poojas for each day' },
   { href: '/schedule-pooja', icon: CalendarPlus, title: 'Schedule a Pooja', text: 'Pick a date, invite family' },
+]
+
+// Added later, so everything is in one place (owner: "extra"): after the main things, smaller
+const MORE_TILES = [
+  { href: '/mantras', icon: ScrollText, title: 'Mantras', text: 'Words, meaning, when to chant' },
+  { href: '/mala', icon: CircleDotDashed, title: 'Jap Mala', text: 'Count your jaap, bead by bead' },
   { href: '/family-tree', icon: Network, title: 'Family Tree', text: 'Your family across generations' },
   { href: '/profile', icon: UserRound, title: 'Your profile', text: 'Your details and gotram' },
 ]
@@ -180,10 +187,16 @@ export default function DashboardPage() {
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         {/* Welcome */}
+        {/* The banner takes turns: the welcome, then the site's other main things (owner, 15 Dec 2026:
+            the site's own work first, "banner me bhi"). The page's heading is for screen readers,
+            because a slide that is not showing is not read out. */}
         <section
           aria-labelledby="welcome-title"
-          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-sacred-800 via-sacred-700 to-sacred-600 px-6 py-8 shadow-lg ring-1 ring-gold-500/30 sm:px-10 sm:py-12"
+          className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-sacred-800 via-sacred-700 to-sacred-600 px-6 pt-6 pb-8 shadow-lg ring-1 ring-gold-500/30 sm:px-10 sm:pt-8 sm:pb-12"
         >
+          <h1 id="welcome-title" className="sr-only">
+            Welcome back, {firstName}
+          </h1>
           {/* Soft gold glow, drawn with CSS only (no deity images in decoration) */}
           <div
             aria-hidden="true"
@@ -194,39 +207,54 @@ export default function DashboardPage() {
             }}
           />
 
-          <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-            <div className="max-w-2xl">
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gold-300/90">Welcome back</p>
-              <h1 id="welcome-title" className="mt-2 font-display text-4xl font-bold leading-tight text-cream-100 sm:text-5xl">
-                Namaste, <span className="text-gold-400">{firstName}</span>
-              </h1>
-              <p className="mt-3 text-lg text-cream-200">{today}</p>
-              {p?.tithi && (
-                <p className="mt-1 text-cream-300">
-                  {p.tithi}
-                  {p.nakshatra ? ` · ${p.nakshatra} nakshatra` : ''}
-                </p>
-              )}
+          <div className="relative">
+            <BannerSlider
+              label="What you can do"
+              slides={[
+                {
+                  label: 'Welcome',
+                  content: (
+                    <SlideLayout
+                      visual={
+                        // Hanuman ji with folded hands (owner, 8 Dec 2026: "front banner me"; it was the sage
+                        // in the chakra). The picture ends at his arms, so the negative bottom margin takes
+                        // it down to the banner's edge: below the buttons on phones, beside the words on
+                        // wide screens.
+                        <Painting
+                          name="hanumanPrayer"
+                          eager
+                          className="mt-auto -mb-8 h-64 w-64 shrink-0 sm:-mb-12 sm:h-72 sm:w-72 lg:mt-0 lg:h-[20rem] lg:w-[20rem] lg:self-end"
+                        />
+                      }
+                    >
+                      <p className="text-sm font-semibold uppercase tracking-[0.2em] text-gold-300/90">Welcome back</p>
+                      <h2 className="mt-2 font-display text-4xl font-bold leading-tight text-cream-100 sm:text-5xl">
+                        Namaste, <span className="text-gold-400">{firstName}</span>
+                      </h2>
+                      <p className="mt-3 text-lg text-cream-200">{today}</p>
+                      {p?.tithi && (
+                        <p className="mt-1 text-cream-300">
+                          {p.tithi}
+                          {p.nakshatra ? ` · ${p.nakshatra} nakshatra` : ''}
+                        </p>
+                      )}
 
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <Link href="/pooja" className="gold-btn text-lg sm:whitespace-nowrap">
-                  <Flame className="h-5 w-5" aria-hidden="true" /> Start a Pooja
-                </Link>
-                <Link
-                  href="/sankalpam?autoGenerate=1"
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border-2 border-gold-400/70 sm:whitespace-nowrap px-5 py-2.5 text-lg font-semibold text-cream-100 transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 sm:min-h-[48px] sm:px-6 sm:py-3"
-                >
-                  <AudioLines className="h-5 w-5" aria-hidden="true" /> Hear your Sankalpam
-                </Link>
-              </div>
-            </div>
-            {/* Hanuman ji with folded hands (owner, 8 Dec 2026: "front banner me"; it was the sage in the
-                chakra). The picture ends at his arms, so the negative bottom margin takes it down to the
-                banner's edge: below the buttons on phones, beside the words on wide screens. */}
-            <Painting
-              name="hanumanPrayer"
-              eager
-              className="-mb-8 mt-6 h-56 w-56 self-center sm:-mb-12 sm:h-64 sm:w-64 lg:mt-0 lg:h-[20rem] lg:w-[20rem] lg:shrink-0 lg:self-end"
+                      <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center lg:justify-start">
+                        <Link href="/pooja" className="gold-btn text-lg sm:whitespace-nowrap">
+                          <Flame className="h-5 w-5" aria-hidden="true" /> Start a Pooja
+                        </Link>
+                        <Link
+                          href="/sankalpam?autoGenerate=1"
+                          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[10px] border-2 border-gold-400/70 sm:whitespace-nowrap px-5 py-2.5 text-lg font-semibold text-cream-100 transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 sm:min-h-[48px] sm:px-6 sm:py-3"
+                        >
+                          <AudioLines className="h-5 w-5" aria-hidden="true" /> Hear your Sankalpam
+                        </Link>
+                      </div>
+                    </SlideLayout>
+                  ),
+                },
+                ...featureSlides(false),
+              ]}
             />
           </div>
         </section>
@@ -274,6 +302,25 @@ export default function DashboardPage() {
                   </span>
                   <span className="mt-3 font-semibold leading-snug text-sacred-800">{title}</span>
                   <span className="mt-1 text-sm leading-snug text-stone-600">{text}</span>
+                </Link>
+              ))}
+            </div>
+
+            <h3 className="mt-6 font-display text-lg font-semibold text-sacred-800">Also here, for every day</h3>
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
+              {MORE_TILES.map(({ href, icon: Icon, title, text }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="group flex items-center gap-3 rounded-xl border border-cream-300 bg-white/70 px-4 py-3 shadow-sm transition duration-200 hover:border-gold-500/60 hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-600"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-cream-200 text-gold-700">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-semibold leading-snug text-sacred-800">{title}</span>
+                    <span className="block text-sm leading-snug text-stone-600">{text}</span>
+                  </span>
                 </Link>
               ))}
             </div>
