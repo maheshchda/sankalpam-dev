@@ -1,10 +1,31 @@
 """
 Service to replace template variables with actual data from database and external sources
 """
-from typing import Dict, Optional
-from datetime import datetime, time
+from typing import Any, Dict, List, Optional
+from datetime import datetime, timezone
 from app.models import User, FamilyMember, Language
-from app.services.astronomical_service import get_astronomical_data
+from app.services.astronomical_service import (
+    get_astronomical_data,
+    local_wall_time,
+    resolve_place,
+    timezone_for_place,
+)
+from app.services.sankalpa_text import (
+    INTENT,
+    TE,
+    city_word,
+    closing_line,
+    deity_for_pooja,
+    geo_feature_line,
+    gotra_word,
+    invocation_for_pooja,
+    latin_to_script,
+    nakshatra_word,
+    normalize_sankalpa_text,
+    person_lines,
+    rashi_word,
+    script_for,
+)
 from app.services.continent_dweepa_varsha import (
     parse_coords,
     resolve_geographical_reference,
@@ -70,6 +91,22 @@ def identify_variables(text: str) -> list[str]:
     unique_variables = list(set(matches))
     return sorted(unique_variables)
 
+_SPOUSE_RELATIONS = ("wife", "spouse", "husband")
+
+
+def _template_lang(template_language: Optional[str], template_language_enum: Optional[Language], is_telugu: bool) -> str:
+    """te / hi / sa / en ... for the template."""
+    if is_telugu:
+        return "te"
+    return template_language_to_iso(template_language, template_language_enum)
+
+
+def _is_female_user(user: User) -> bool:
+    g = getattr(user, "gender", None)
+    g = str(getattr(g, "value", g) or "").strip().lower()
+    return g.endswith("female") or g in ("f", "woman")
+
+
 async def get_all_variables(
     user: User,
     family_members: list[FamilyMember],
@@ -90,98 +127,111 @@ async def get_all_variables(
 ) -> Dict[str, str]:
     """
     Gather all variables needed for Sankalpam template replacement.
-    Returns a dictionary mapping variable names to their values.
-    
-    Supported variables:
-    - User variables: {{user_name}}, {{gotram}}, {{birth_place}}, {{birth_time}}, etc.
-    - Astronomical variables: {{samvathsarE}}, {{ayanam}}, {{rithou}}, {{mAsE}}, {{thithou}}, {{vAsara}}, {{nakshatra}}, etc.
-    - Location variables: {{current_location}}, {{nearby_river}}, {{nearby_mountain}}, {{nearby_sea}}, {{geographical_feature}}
-    - Family variables: {{family_members}}
-    - Pooja variables: {{pooja_name}}
+    Returns a dictionary mapping variable names to their values (all strings).
+
+    For a Telugu, Hindi or Sanskrit template every word is in that script, with the same
+    spelling as the pooja page (app.services.sankalpa_text). Supported variables:
+    - Kartā: {{user_name}}, {{gotram}}, {{birth_nakshatra}}, {{birth_rashi}}, {{karta_lines}}
+      (the whole śrīmataḥ ... gotrasya ... nāmadheyasya ... mama sakuṭumbasya block), {{family_members}}
+    - Calendar: {{samvathsarE}}, {{ayanam}}, {{rithou}}, {{mAsE}}, {{pakshE}}, {{thithou}}, {{vAsara}},
+      {{nakshatra}}, {{yoga}}, {{karaNa}}, {{rashi}} (see astronomical_service for what each holds)
+    - Place: {{geographical_reference}}, {{location_city}}, {{current_location}}, {{geographical_feature}},
+      {{nearby_river}}, {{nearby_mountain}}, {{nearby_sea}}, {{nearby_ocean}}
+    - Purpose and offering: {{invocation}}, {{sankalpa_intent}}, {{devata_preetyartham}},
+      {{sankalpa_closing}}, {{pooja_name}}
+    - Birth details (not part of a traditional sankalpam, kept for other templates): {{birth_place}},
+      {{birth_city}}, {{birth_state}}, {{birth_country}}, {{birth_date}}, {{birth_time}}
+    - Date: {{date}}, {{time}}, {{date_formatted}} (clock time at the place)
     """
-    
     if date is None:
-        date = datetime.now()
-    
-    variables: Dict[str, str] = {}
-    
-    # User variables — prefer DB Language enum so SQLAlchemy str/enum quirks do not skip Telugu path
+        date = datetime.now(timezone.utc)
+
+    variables: Dict[str, Any] = {}
+
+    # Prefer the DB Language enum so SQLAlchemy str/enum quirks do not skip the Telugu path
     is_telugu = is_telugu_template_language(template_language, template_language_enum)
+    lang = _template_lang(template_language, template_language_enum, is_telugu)
+    indic = lang != "en"
+    script = script_for(lang)
     astro_lang = "telugu" if is_telugu else (template_language or "sanskrit")
+
+    def in_script(text: Optional[str]) -> str:
+        t = (text or "").strip()
+        return latin_to_script(t, script) if indic and t else t
+
+    # Kartā
+    first = (user.first_name or "").strip()
+    last = (user.last_name or "").strip()
+    variables["user_first_name"] = in_script(first)
+    variables["user_last_name"] = in_script(last)
+    variables["user_name"] = in_script(f"{first} {last}".strip())
+    gotra_raw = ((override_gotram if override_gotram is not None else user.gotram) or "").strip()
+    variables["gotram"] = gotra_word(gotra_raw, script) if (indic and gotra_raw) else gotra_raw
+
+    # Birth details
     if is_telugu:
-        from app.services.divineapi_service import (
-            _latin_name_to_telugu,
-            _english_to_telugu,
-            _TE_RELATION as _TE_REL,
-            _TE_POOJA_NAMES,
-            _nakshatra_to_telugu,
-            _TE_RASHI,
-        )
         from app.services.telugu_sankalpam_output import (
             format_birth_date_telugu,
             format_birth_time_telugu,
             force_telugu_place_segment,
         )
 
-        variables["user_first_name"] = _latin_name_to_telugu(user.first_name or "")
-        variables["user_last_name"] = _latin_name_to_telugu(user.last_name or "")
-        variables["user_name"] = f"{variables['user_first_name']} {variables['user_last_name']}".strip()
-        gotra_raw = ((override_gotram if override_gotram is not None else user.gotram) or "").strip()
-        variables["gotram"] = _latin_name_to_telugu(gotra_raw) if gotra_raw else ""
-
         variables["birth_city"] = force_telugu_place_segment(user.birth_city or "")
         variables["birth_state"] = force_telugu_place_segment(user.birth_state or "")
         variables["birth_country"] = force_telugu_place_segment(user.birth_country or "")
-        _bp_parts = [variables["birth_city"], variables["birth_state"], variables["birth_country"]]
-        variables["birth_place"] = ", ".join(p for p in _bp_parts if p)
         variables["birth_time"] = format_birth_time_telugu(user.birth_time or "")
         variables["birth_date"] = format_birth_date_telugu(user.birth_date)
     else:
-        variables["user_first_name"] = user.first_name
-        variables["user_last_name"] = user.last_name
-        variables["user_name"] = f"{user.first_name} {user.last_name}"
-        variables["gotram"] = ((override_gotram if override_gotram is not None else user.gotram) or "").strip()
-        variables["birth_place"] = f"{user.birth_city}, {user.birth_state}, {user.birth_country}"
-        variables["birth_city"] = user.birth_city
-        variables["birth_state"] = user.birth_state
-        variables["birth_country"] = user.birth_country
-        variables["birth_time"] = user.birth_time
+        variables["birth_city"] = user.birth_city or ""
+        variables["birth_state"] = user.birth_state or ""
+        variables["birth_country"] = user.birth_country or ""
+        variables["birth_time"] = user.birth_time or ""
         variables["birth_date"] = user.birth_date.strftime("%Y-%m-%d") if user.birth_date else ""
+    variables["birth_place"] = ", ".join(
+        p for p in (variables["birth_city"], variables["birth_state"], variables["birth_country"]) if p
+    )
 
-    # Translate location names based on template language
+    # Place of the pooja
     from app.services.translation_service import translate_location
 
-    _tr_lang = "telugu" if is_telugu else ("hindi" if "hindi" in (template_language or "").lower() else "sanskrit")
+    _tr_lang = "telugu" if is_telugu else ("hindi" if lang == "hi" else "sanskrit")
     translated_location = translate_location(
         city=location_city,
         state=location_state,
         country=location_country,
         language=_tr_lang,
     )
-    
-    # Current location variables (translated; Telugu forces no Latin in place names)
     if is_telugu:
-        _cc = force_telugu_place_segment(translated_location["city"] or location_city or "")
         _cs = force_telugu_place_segment(translated_location["state"] or location_state or "")
         _cco = force_telugu_place_segment(translated_location["country"] or location_country or "")
-        variables["current_location"] = ", ".join(x for x in (_cc, _cs) if x)
-        variables["location_city"] = _cc
+        variables["location_city"] = city_word(location_city, script)
         variables["location_state"] = _cs
         variables["location_country"] = _cco
+        variables["current_location"] = ", ".join(x for x in (variables["location_city"], _cs) if x)
+    elif indic:
+        variables["location_city"] = city_word(location_city, script)
+        variables["location_state"] = translated_location["state"] or location_state or ""
+        variables["location_country"] = translated_location["country"] or location_country or ""
+        variables["current_location"] = ", ".join(
+            x for x in (variables["location_city"], variables["location_state"]) if x
+        )
     else:
-        variables["current_location"] = f"{translated_location['city']}, {translated_location['state']}"
-        variables["location_city"] = translated_location["city"]
-        variables["location_state"] = translated_location["state"]
-        variables["location_country"] = translated_location["country"]
-    
-    # Keep original English names for internal use (if needed)
+        variables["location_city"] = translated_location["city"] or location_city or ""
+        variables["location_state"] = translated_location["state"] or location_state or ""
+        variables["location_country"] = translated_location["country"] or location_country or ""
+        variables["current_location"] = ", ".join(
+            x for x in (variables["location_city"], variables["location_state"]) if x
+        )
     variables["location_city_en"] = location_city
     variables["location_state_en"] = location_state
     variables["location_country_en"] = location_country
-    
-    # Astronomical data for current date at selected location (Divine API when configured)
+
+    # Calendar for this moment at this place (computed in-house, no guessing)
+    latitude, longitude = await resolve_place(latitude, longitude, location_city, location_state, location_country)
+    tz = timezone_for_place(location_country, location_state, longitude)
+    local_now = local_wall_time(date, tz)
     astronomical_data = await get_astronomical_data(
-        date,
+        local_now,
         latitude,
         longitude,
         location_city=location_city,
@@ -190,194 +240,143 @@ async def get_all_variables(
         template_language=astro_lang,
     )
     variables.update(astronomical_data)
-    
-    # Birth nakshatra / rashi: profile + ritual overrides first (same as pooja flow); else compute from birth time
+
+    # Birth nakshatra / rashi: from the profile or the ritual overrides only, the same as the pooja
+    # page. When the profile has none, the "... nakshatre ... rashau jatasya" line is left out
+    # (it used to be filled from a guessed calendar, which gave a wrong star).
     bn_profile = ((override_birth_nakshatra if override_birth_nakshatra is not None else user.birth_nakshatra) or "").strip()
     br_profile = ((override_birth_rashi if override_birth_rashi is not None else user.birth_rashi) or "").strip()
     variables["birth_nakshatra"] = ""
     variables["birth_rashi"] = ""
     if bn_profile:
-        if is_telugu:
-            bn_clean = re.sub(r"\s*nakshatra\s*$", "", bn_profile, flags=re.I).strip()
-            variables["birth_nakshatra"] = _nakshatra_to_telugu(bn_clean) or _latin_name_to_telugu(bn_clean)
-            if br_profile:
-                br_clean = re.sub(r"\s*(rAshi|rashi|raśi)\s*$", "", br_profile, flags=re.I).strip()
-                _br = _english_to_telugu(br_clean, _TE_RASHI)
-                if not _br or _br.strip().lower() == br_clean.lower():
-                    variables["birth_rashi"] = _latin_name_to_telugu(br_clean)
-                else:
-                    variables["birth_rashi"] = _br
-            else:
-                variables["birth_rashi"] = ""
-        else:
-            variables["birth_nakshatra"] = bn_profile
-            variables["birth_rashi"] = br_profile
-    else:
-        try:
-            birth_time_parts = (user.birth_time or "0:0").split(":")
-            birth_hour = int(birth_time_parts[0])
-            birth_minute = int(birth_time_parts[1]) if len(birth_time_parts) > 1 else 0
-            if isinstance(user.birth_date, datetime):
-                birth_datetime = datetime.combine(user.birth_date.date(), time(hour=birth_hour, minute=birth_minute))
-            else:
-                from datetime import date as date_type
-                if isinstance(user.birth_date, date_type):
-                    birth_datetime = datetime.combine(user.birth_date, time(hour=birth_hour, minute=birth_minute))
-                else:
-                    birth_datetime = datetime.now()
-            birth_astronomical_data = await get_astronomical_data(
-                birth_datetime,
-                None,
-                None,
-                template_language=astro_lang,
-            )
-            nak = birth_astronomical_data.get("nakshatra", "") or ""
-            rash = birth_astronomical_data.get("rashi", "") or ""
-            if is_telugu:
-                nak2 = re.sub(r"\s*nakshatra\s*$", "", nak, flags=re.I).strip()
-                variables["birth_nakshatra"] = (
-                    _nakshatra_to_telugu(nak2) or _latin_name_to_telugu(nak2) if nak2 else ""
-                )
-                if rash:
-                    r2 = re.sub(r"\s*(rAshi|rashi|raśi)\s*$", "", rash, flags=re.I).strip()
-                    _rz = _english_to_telugu(r2, _TE_RASHI)
-                    variables["birth_rashi"] = _rz if _rz.lower() != r2.lower() else _latin_name_to_telugu(r2)
-                else:
-                    variables["birth_rashi"] = ""
-            else:
-                variables["birth_nakshatra"] = nak
-                variables["birth_rashi"] = rash
-        except Exception as e:
-            print(f"Error calculating birth astronomical data: {e}")
-    
-    # Geographical features
+        variables["birth_nakshatra"] = nakshatra_word(bn_profile, script) if indic else bn_profile
+    if br_profile:
+        variables["birth_rashi"] = rashi_word(br_profile, script) if indic else br_profile
+
+    # Geographical features near the place of the pooja
     geo_features = await get_nearby_geographical_features(
-        lat=str(latitude) if latitude else None,
-        lon=str(longitude) if longitude else None,
+        lat=str(latitude) if latitude is not None else None,
+        lon=str(longitude) if longitude is not None else None,
         city=location_city,
         state=location_state,
-        country=location_country
+        country=location_country,
     )
-    
-    # Handle None values properly - use empty string as default
     variables["nearby_river"] = geo_features.get("river") or ""
     variables["nearby_mountain"] = geo_features.get("mountain") or ""
     variables["nearby_sea"] = geo_features.get("sea") or ""
     variables["nearby_ocean"] = geo_features.get("ocean") or ""
-    
-    # Translate geographical feature names based on language
-    from app.services.translation_service import translate_geographical_feature
-    
-    # Geographical feature line: full Telugu script when template is Telugu
-    if is_telugu:
-        if geo_features.get("river"):
-            tr = translate_geographical_feature(geo_features["river"], "river", "telugu")
-            tr = force_telugu_place_segment(tr)
-            variables["geographical_feature"] = f"{tr} నదీ తీరం"
-        elif geo_features.get("sea"):
-            tr = translate_geographical_feature(geo_features["sea"], "sea", "telugu")
-            tr = force_telugu_place_segment(tr)
-            variables["geographical_feature"] = f"{tr} సముద్ర తీరం"
-        elif geo_features.get("ocean"):
-            tr = translate_geographical_feature(geo_features["ocean"], "ocean", "telugu")
-            tr = force_telugu_place_segment(tr)
-            variables["geographical_feature"] = f"{tr} సముద్ర తీరం"
-        elif geo_features.get("mountain"):
-            tr = translate_geographical_feature(geo_features["mountain"], "mountain", "telugu")
-            tr = force_telugu_place_segment(tr)
-            variables["geographical_feature"] = f"{tr} పర్వత సమీపం"
-        elif geo_features.get("primary_feature"):
-            variables["geographical_feature"] = force_telugu_place_segment(geo_features.get("primary_feature") or "")
-        else:
-            variables["geographical_feature"] = ""
-    elif geo_features.get("river"):
-        translated_river = translate_geographical_feature(geo_features["river"], "river", template_language)
-        variables["geographical_feature"] = f"{translated_river} nadi tere"
-    elif geo_features.get("sea"):
-        translated_sea = translate_geographical_feature(geo_features["sea"], "sea", template_language)
-        variables["geographical_feature"] = f"{translated_sea} samudra tere"
-    elif geo_features.get("ocean"):
-        translated_ocean = translate_geographical_feature(geo_features["ocean"], "ocean", template_language)
-        variables["geographical_feature"] = f"{translated_ocean} samudra tere"
-    elif geo_features.get("mountain"):
-        translated_mountain = translate_geographical_feature(geo_features["mountain"], "mountain", template_language)
-        variables["geographical_feature"] = f"{translated_mountain} parvata pArshvE"
-    elif geo_features.get("primary_feature"):
-        variables["geographical_feature"] = geo_features.get("primary_feature")
+
+    if indic:
+        variables["geographical_feature"] = geo_feature_line(
+            {
+                "nearby_river": variables["nearby_river"],
+                "nearby_sea": variables["nearby_sea"],
+                "nearby_ocean": variables["nearby_ocean"],
+                "nearby_mountain": variables["nearby_mountain"],
+                "primary_geographical_feature": geo_features.get("primary_feature") or "",
+            },
+            script,
+        )
     else:
-        variables["geographical_feature"] = ""
-    
-    # Family members (names and relations in selected language when Telugu)
-    family_list = []
-    for member in family_members:
-        if is_telugu:
-            # Keep names exactly as stored; per-letter Latin→Telugu mangles many personal names.
-            name_disp = (member.name or "").strip()
-            rel_raw = (member.relation or "").strip()
-            rel_te = _english_to_telugu(rel_raw, _TE_REL)
-            if not rel_te or rel_te.strip().lower() == rel_raw.lower():
-                rel_te = rel_raw
-            if rel_te:
-                family_list.append(f"{name_disp} ({rel_te})")
-            else:
-                family_list.append(name_disp)
+        from app.services.translation_service import translate_geographical_feature
+
+        if geo_features.get("river"):
+            variables["geographical_feature"] = f"{translate_geographical_feature(geo_features['river'], 'river', template_language)} nadi tere"
+        elif geo_features.get("sea"):
+            variables["geographical_feature"] = f"{translate_geographical_feature(geo_features['sea'], 'sea', template_language)} samudra tere"
+        elif geo_features.get("ocean"):
+            variables["geographical_feature"] = f"{translate_geographical_feature(geo_features['ocean'], 'ocean', template_language)} samudra tere"
+        elif geo_features.get("mountain"):
+            variables["geographical_feature"] = f"{translate_geographical_feature(geo_features['mountain'], 'mountain', template_language)} parvata pArshvE"
         else:
-            family_list.append(f"{member.name} ({member.relation})")
-    variables["family_members"] = ", ".join(family_list) if family_list else ("" if is_telugu else "None")
+            variables["geographical_feature"] = geo_features.get("primary_feature") or ""
+
+    # Family: names in the template's script; the spouse is named on its own in karta_lines
+    spouse_name = ""
+    others: List[str] = []
+    family_list: List[str] = []
+    for member in family_members:
+        raw = (member.name or "").strip()
+        if not raw:
+            continue
+        rel = (member.relation or "").strip()
+        if indic:
+            n = in_script(raw)
+            family_list.append(n)
+            if rel.lower() in _SPOUSE_RELATIONS and not spouse_name:
+                spouse_name = n
+            else:
+                others.append(n)
+        else:
+            family_list.append(f"{raw} ({rel})" if rel else raw)
+    variables["family_members"] = ", ".join(family_list) if family_list else ("" if indic else "None")
     variables["family_members_count"] = str(len(family_members))
-    
+
     # Pooja / generic sankalpam title
     if pooja_name:
         if is_telugu:
+            from app.services.divineapi_service import _english_to_telugu, _TE_POOJA_NAMES
+
             _pn = pooja_name.strip()
             _mapped = _english_to_telugu(_pn, _TE_POOJA_NAMES)
-            if _mapped.strip().lower() == _pn.lower():
-                variables["pooja_name"] = _latin_name_to_telugu(_pn)
-            else:
-                variables["pooja_name"] = _mapped
+            variables["pooja_name"] = in_script(_pn) if _mapped.strip().lower() == _pn.lower() else _mapped
         else:
             variables["pooja_name"] = pooja_name
     else:
         variables["pooja_name"] = "సాధారణ సంకల్పం" if is_telugu else "Pooja"
 
-    # Date and time variables (Telugu month names; digits stay 0–9 when template is Telugu)
+    # Date and time at the place (Telugu month names; digits stay 0-9)
     if is_telugu:
-        variables["date"] = format_birth_date_telugu(date)
-        variables["time"] = format_birth_time_telugu(date.strftime("%H:%M"))
-        variables["date_formatted"] = format_birth_date_telugu(date)
+        variables["date"] = format_birth_date_telugu(local_now)
+        variables["time"] = format_birth_time_telugu(local_now.strftime("%H:%M"))
+        variables["date_formatted"] = format_birth_date_telugu(local_now)
     else:
-        variables["date"] = date.strftime("%Y-%m-%d")
-        variables["time"] = date.strftime("%H:%M")
-        variables["date_formatted"] = date.strftime("%B %d, %Y")
+        variables["date"] = local_now.strftime("%Y-%m-%d")
+        variables["time"] = local_now.strftime("%H:%M")
+        variables["date_formatted"] = local_now.strftime("%B %d, %Y")
 
-    # Location-based geographical references: Puranic dvīpa / varṣa by continent (all Indic scripts)
+    # Puranic dvīpa / varṣa by continent (all Indic scripts)
     geo_iso = template_language_to_iso(template_language, template_language_enum)
     lat_p, lon_p = parse_coords(latitude, longitude)
     variables["geographical_reference"] = resolve_geographical_reference(
         geo_iso, location_country, lat_p, lon_p
     )
 
-    # Telugu sankalpa purpose phrase (matches /api/sankalpam/generate intent options)
-    if is_telugu:
-        from app.services.sankalpa_family_builder import sankalpa_intent_phrase_te
-        variables["sankalpa_intent"] = sankalpa_intent_phrase_te(sankalpa_intent or "general")
+    # Purpose, kartā block and offering, in the same words as the pooja page
+    if indic:
+        intent_key = (sankalpa_intent or "general").strip().lower()
+        variables["sankalpa_intent"] = INTENT[script].get(intent_key, INTENT[script]["general"])
+        variables["karta_lines"] = "\n".join(
+            person_lines(
+                script,
+                variables["user_name"],
+                variables["gotram"],
+                _is_female_user(user),
+                variables["birth_nakshatra"],
+                variables["birth_rashi"],
+                spouse_name,
+                others,
+            )
+        )
+        variables["invocation"] = invocation_for_pooja(pooja_name, script)
+        deity = deity_for_pooja(pooja_name, script)
+        variables["devata_preetyartham"] = (
+            f"{deity} {'ప్రీత్యర్థం' if script == TE else 'प्रीत्यर्थं'}" if deity else ""
+        )
+        variables["sankalpa_closing"] = closing_line(pooja_name, script)
     else:
-        variables["sankalpa_intent"] = ""
+        for k in ("sankalpa_intent", "karta_lines", "invocation", "devata_preetyartham", "sankalpa_closing"):
+            variables[k] = ""
 
-    return variables
+    return {k: "" if v is None else str(v) for k, v in variables.items()}
+
 
 async def replace_template_variables(
     template_text: str,
     variables: Dict[str, str]
 ) -> str:
     """
-    Replace all variables in template text with actual values.
-    
-    Args:
-        template_text: Text with variables in {{variable_name}} format
-        variables: Dictionary of variable names and their values
-    
-    Returns:
-        Text with all variables replaced
+    Replace all variables in template text with actual values, then fix the known spelling
+    slips and drop lines whose value came out empty (see sankalpa_text.normalize_sankalpa_text).
     """
-    return replace_variables(template_text, variables)
+    return normalize_sankalpa_text(replace_variables(template_text, variables))

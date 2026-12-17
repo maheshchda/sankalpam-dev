@@ -70,6 +70,78 @@ LANGUAGE_CODES = {
     "punjabi": "pa",
 }
 
+def _elevenlabs_language(language: str) -> Optional[str]:
+    """The language code ElevenLabs is told to speak, for a sankalp in a language's own words.
+
+    None for the Sanskrit sankalp (in any script), which is read as it always was.
+    """
+    from app.services.sankalpa_translate import is_translated
+
+    code = LANGUAGE_CODES.get((language or "").lower())
+    return code if is_translated(code) else None
+
+
+def _elevenlabs_saved_path(text: str, folder: str = "", language_code: Optional[str] = None) -> Path:
+    """Where one ElevenLabs generation is kept: the same text, voice, model and language give the same file.
+
+    Every generation costs credits, so audio is made once and played again from this file
+    (RULEBOOK section 6). Change the "v2" if the voice settings in elevenlabs_tts.py change.
+    """
+    import hashlib
+    parts = ["v2", settings.elevenlabs_voice_id, settings.elevenlabs_model_id or "", text]
+    if language_code:
+        parts.append(f"language={language_code}")
+    key = "\n".join(parts)
+    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
+    audio_dir = Path(settings.audio_storage_path or "uploads/audio") / folder
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    return audio_dir / f"el-{digest}.mp3"
+
+
+def _is_saved(path: Path) -> bool:
+    return path.is_file() and path.stat().st_size > 0
+
+
+async def _elevenlabs_by_lines(text: str, language: str, saved_path: Path) -> str:
+    """A sankalp in the ElevenLabs voice, made line by line.
+
+    Most lines are the same in every sankalp (the mantra); a few change (name, gotra, family,
+    place, the day's panchang). Each line is made once and kept in el-lines/, and the sankalp
+    is joined from the kept lines, so a new sankalp spends credits only on its new lines.
+    Where each line starts is kept next to the audio (el-<...>.json), for the line highlight
+    (frontend lib/sankalpamTiming.ts).
+    """
+    import asyncio
+    import json
+    from app.services.mp3_join import join_mp3
+
+    lines = [line.strip() for line in text.split("\n") if line.strip()]
+    language_code = _elevenlabs_language(language)
+    line_paths = {line: _elevenlabs_saved_path(line, "el-lines", language_code) for line in lines}
+    new_lines = [line for line, path in line_paths.items() if not _is_saved(path)]
+
+    at_once = asyncio.Semaphore(2)  # ElevenLabs takes only a few requests at a time
+
+    async def make(line: str) -> None:
+        async with at_once:
+            await text_to_speech_elevenlabs(
+                text=line,
+                voice_id=settings.elevenlabs_voice_id,
+                output_path=str(line_paths[line]),
+                language=language,
+                language_code=language_code,
+            )
+
+    await asyncio.gather(*(make(line) for line in new_lines))
+    print(
+        f"✅ ElevenLabs: {len(new_lines)} new lines ({sum(len(line) for line in new_lines)} characters), "
+        f"{len(line_paths) - len(new_lines)} lines already saved"
+    )
+    starts = join_mp3([line_paths[line] for line in lines], saved_path)
+    saved_path.with_suffix(".json").write_text(json.dumps({"line_starts": starts}), encoding="utf-8")
+    return str(saved_path)
+
+
 async def text_to_speech(
     text: str,
     language: str = "sanskrit",
@@ -138,13 +210,22 @@ async def text_to_speech(
     if ELEVENLABS_AVAILABLE and hasattr(settings, 'elevenlabs_api_key') and settings.elevenlabs_api_key:
         if hasattr(settings, 'elevenlabs_voice_id') and settings.elevenlabs_voice_id:
             try:
+                saved_path = _elevenlabs_saved_path(text, language_code=_elevenlabs_language(language))
+                if _is_saved(saved_path):
+                    print(f"✅ ElevenLabs audio already saved, no new credits: {saved_path.name}")
+                    return str(saved_path)
                 print(f"✅ Using ElevenLabs custom cloned voice: {settings.elevenlabs_voice_id}")
-                result = await text_to_speech_elevenlabs(
-                    text=text,
-                    voice_id=settings.elevenlabs_voice_id,
-                    output_path=output_path,
-                    language=language
-                )
+                if "\n" in text.strip():
+                    # A sankalp: only its new lines are made, the rest come from saved lines
+                    result = await _elevenlabs_by_lines(text, language, saved_path)
+                else:
+                    result = await text_to_speech_elevenlabs(
+                        text=text,
+                        voice_id=settings.elevenlabs_voice_id,
+                        output_path=str(saved_path),
+                        language=language,
+                        language_code=_elevenlabs_language(language),
+                    )
                 print("✅ ElevenLabs voice generation successful")
                 return result
             except Exception as e:

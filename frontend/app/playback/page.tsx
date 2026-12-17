@@ -5,9 +5,10 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
-import { motion, AnimatePresence } from 'framer-motion'
+import SankalpamLines from '@/components/SankalpamLines'
+import { lineAtTime, lineStartTimes, savedLineStarts } from '@/lib/sankalpamTiming'
 import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 
 interface SankalpamData {
   sankalpam_text: string
@@ -17,7 +18,7 @@ interface SankalpamData {
 }
 
 export default function PlaybackPage() {
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
   const sessionId = searchParams.get('session_id')
@@ -30,8 +31,11 @@ export default function PlaybackPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
+    // Wait until the saved login has been checked (see family page)
+    if (authLoading) return
     if (!user) {
-      router.push('/login')
+      const back = '/playback' + (sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : '')
+      router.push(`/login?returnUrl=${encodeURIComponent(back)}`)
       return
     }
 
@@ -42,7 +46,7 @@ export default function PlaybackPage() {
     }
 
     generateSankalpam()
-  }, [sessionId, user, router])
+  }, [sessionId, user, authLoading, router])
 
   const generateSankalpam = async () => {
     try {
@@ -79,28 +83,6 @@ export default function PlaybackPage() {
       audioRef.current.play()
       setIsPlaying(true)
       
-      // Animation logic - highlight each line as audio plays
-      const lines = sankalpam?.sankalpam_text.split('\n').filter(line => line.trim()) || []
-      if (audioRef.current.duration) {
-        const durationPerLine = audioRef.current.duration / lines.length
-        let lineIndex = 0
-
-        const interval = setInterval(() => {
-          if (lineIndex < lines.length - 1 && audioRef.current && !audioRef.current.paused) {
-            setCurrentLine(lineIndex)
-            lineIndex++
-          } else {
-            clearInterval(interval)
-          }
-        }, durationPerLine * 1000)
-        
-        // When audio ends
-        audioRef.current.onended = () => {
-          clearInterval(interval)
-          setIsPlaying(false)
-          setCurrentLine(0)
-        }
-      }
     } else {
       // Fallback: visual animation if no audio
       setIsPlaying(true)
@@ -120,6 +102,41 @@ export default function PlaybackPage() {
     }
   }
 
+  // The highlighted line follows the audio's own position (see lib/sankalpamTiming.ts)
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!sankalpam || !audioUrl || !audio) return
+    const lines = sankalpam.sankalpam_text.split('\n').filter((line) => line.trim())
+    if (lines.length === 0) return
+    let starts: number[] = []
+    let startsFor = 0
+    // Exact line starts when the backend kept them (ElevenLabs audio made line by line)
+    let saved: number[] | null = null
+    let stopped = false
+    savedLineStarts(audioUrl, lines.length).then((s) => {
+      if (!stopped) saved = s
+    })
+    const follow = () => {
+      if (audio.ended) return
+      if (saved) {
+        setCurrentLine(lineAtTime(saved, audio.currentTime))
+        return
+      }
+      if (startsFor !== audio.duration) {
+        starts = lineStartTimes(lines, audio.duration)
+        startsFor = audio.duration
+      }
+      if (starts.length > 0) setCurrentLine(lineAtTime(starts, audio.currentTime))
+    }
+    audio.addEventListener('timeupdate', follow)
+    audio.addEventListener('seeked', follow)
+    return () => {
+      stopped = true
+      audio.removeEventListener('timeupdate', follow)
+      audio.removeEventListener('seeked', follow)
+    }
+  }, [sankalpam, audioUrl, loading])
+
   const handlePause = () => {
     if (audioRef.current) {
       audioRef.current.pause()
@@ -132,7 +149,7 @@ export default function PlaybackPage() {
       <div className="page-bg flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold-500 mx-auto"></div>
-          <p className="font-cinzel mt-4 text-sacred-700">Generating Sankalpam...</p>
+          <p className="font-display mt-4 text-sacred-700">Generating Sankalpam...</p>
         </div>
       </div>
     )
@@ -153,27 +170,17 @@ export default function PlaybackPage() {
 
   return (
     <div className="page-bg">
-      <nav className="sacred-header">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:h-16 items-stretch sm:items-center gap-3 sm:gap-3 py-3 sm:py-0">
-            <Link href="/dashboard" className="font-cinzel text-xl font-bold text-gold-400 truncate">Pooja Sankalpam</Link>
-            <div className="flex flex-wrap items-center gap-2 justify-end">
-              <HomeButton />
-              <Link href="/dashboard" className="btn-glossy btn-glossy-purple">Dashboard</Link>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="sacred-card p-8">
           <div className="mb-6 text-center">
-            <h2 className="font-cinzel text-3xl font-bold text-sacred-800 mb-2">Sankalpam</h2>
+            <h2 className="font-display text-3xl font-bold text-sacred-800 mb-2">Sankalpam</h2>
             <p className="text-stone-500">Nearby River: {sankalpam.nearby_river}</p>
           </div>
 
           <div className="mb-6 text-center">
-            {audioUrl && <audio ref={audioRef} src={audioUrl} preload="auto" onEnded={() => setIsPlaying(false)} />}
+            {audioUrl && <audio ref={audioRef} src={audioUrl} preload="auto" onEnded={() => { setIsPlaying(false); setCurrentLine(0) }} />}
             <div className="flex justify-center gap-4">
               <button onClick={handlePlay} disabled={isPlaying} className="gold-btn px-6 py-3 text-lg flex items-center gap-2">
                 {isPlaying ? (
@@ -192,25 +199,7 @@ export default function PlaybackPage() {
             {!audioUrl && <p className="text-sm text-stone-500 mt-2">Audio generation in progress... Visual playback available</p>}
           </div>
 
-          <div className="bg-cream-200 rounded-lg p-6 min-h-[400px]">
-            <AnimatePresence mode="wait">
-              {lines.map((line, index) => (
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: currentLine === index ? 1 : 0.5, y: 0, scale: currentLine === index ? 1.05 : 1 }}
-                  transition={{ duration: 0.5 }}
-                  className={`mb-4 text-lg ${
-                    currentLine === index
-                      ? 'text-sacred-800 font-semibold bg-gold-500/20 border border-gold-500/30 p-2 rounded'
-                      : 'text-stone-600'
-                  }`}
-                >
-                  {line}
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </div>
+          <SankalpamLines lines={lines} currentLine={currentLine} isPlaying={isPlaying} />
 
           <div className="mt-6 text-center">
             <button onClick={() => router.push('/pooja')} className="px-4 py-2 bg-cream-200 text-stone-700 rounded-md hover:bg-cream-300 border border-cream-300">

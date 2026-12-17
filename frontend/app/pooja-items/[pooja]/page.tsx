@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import SiteHeader from '@/components/SiteHeader'
 
 type Props = {
   params: { pooja: string }
@@ -28,35 +29,25 @@ export async function generateStaticParams() {
   ]
 }
 
-export default function PoojaItemsPage({ params, searchParams }: Props) {
+export default function PoojaItemsPage({ params }: Props) {
   const name = prettyName(params.pooja)
-  const fromCalendar = searchParams?.from === 'calendar'
 
   return (
-    <section className="min-h-[70vh] bg-gradient-to-b from-teal-50 to-cyan-100 px-4 py-12">
-      <div className="mx-auto max-w-3xl rounded-xl bg-white p-8 shadow">
-        {fromCalendar && (
-          <div className="mb-6">
-            <Link
-              href="/pooja-calendar"
-              className="inline-flex items-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-teal-800"
-            >
-              Go Back
-            </Link>
-          </div>
-        )}
-        <h1 className="text-2xl font-bold text-teal-800">Pooja Items List</h1>
-        <p className="mt-3 text-gray-700">
-          Placeholder items page for <span className="font-semibold">{name || 'selected pooja'}</span>. You can add the full items list later.
-        </p>
-        {!fromCalendar && (
-          <div className="mt-6">
-            <Link href="/pooja-calendar" className="rounded-md bg-teal-600 px-4 py-2 text-white hover:bg-teal-700">
-              Back to Pooja Calendar
-            </Link>
-          </div>
-        )}
-      </div>
-    </section>
+    <div className="page-bg flex flex-col">
+      <SiteHeader />
+      <main className="flex-1 px-4 py-12">
+        <div className="sacred-card mx-auto max-w-2xl p-8 text-center">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-sacred-800">Pooja Items List</h1>
+          {name && <p className="mt-2 text-lg font-medium text-sacred-700">{name}</p>}
+          <div className="gold-divider mx-auto max-w-xs" />
+          <p className="text-stone-600">
+            The list of items (samagri) needed for this pooja is being prepared. Please check again soon.
+          </p>
+          <Link href="/pooja-calendar" className="gold-btn mt-8">
+            <span aria-hidden="true">←</span> Back to Pooja Calendar
+          </Link>
+        </div>
+      </main>
+    </div>
   )
 }

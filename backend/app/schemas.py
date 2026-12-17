@@ -108,9 +108,11 @@ class FamilyMemberBase(BaseModel):
     birth_nakshatra: Optional[str] = Field(None, max_length=50)  # Janma Nakshatra (Birth Star)
     birth_rashi: Optional[str] = Field(None, max_length=50)  # Janma Raasi (Birth Zodiac Sign)
     birth_pada: Optional[str] = Field(None, max_length=10)  # Janma Pada (1–4)
-    birth_city: str = Field(..., min_length=1, max_length=100)
-    birth_state: str = Field(..., min_length=1, max_length=100)
-    birth_country: str = Field(..., min_length=1, max_length=100)
+    # Optional (owner, 7 Dec 2026): most people do not know where a grandparent was born.
+    # Saved as "" when not given, because the database column does not allow empty (NULL).
+    birth_city: str = Field("", max_length=100)
+    birth_state: str = Field("", max_length=100)
+    birth_country: str = Field("", max_length=100)
     is_married: bool = False
     is_deceased: bool = False
     date_of_death: Optional[date] = None
@@ -125,6 +127,11 @@ class FamilyMemberBase(BaseModel):
     death_vara: Optional[str] = Field(None, max_length=50)
     death_yoga: Optional[str] = Field(None, max_length=100)
     death_karana: Optional[str] = Field(None, max_length=100)
+
+    @field_validator("birth_city", "birth_state", "birth_country", mode="before")
+    @classmethod
+    def _place_or_empty(cls, v):
+        return (v or "").strip() if isinstance(v, str) or v is None else v
 
 class FamilyMemberCreate(FamilyMemberBase):
     unique_id: Optional[str] = Field(None, max_length=15)   # caller-supplied; auto-generated if blank
@@ -244,6 +251,17 @@ class SankalpamRequest(BaseModel):
     # One-off overrides for this ritual (does not update profile)
     override_gotram: Optional[str] = None
     override_birth_nakshatra: Optional[str] = None
+    # False = return the text right away and make the audio later with POST /session/{id}/audio
+    # (the pooja page does this so people can start reading in a second or two). Default True keeps
+    # older callers (playback page, mobile app) working as before.
+    with_audio: bool = True
+
+class SankalpamAudioRequest(BaseModel):
+    language_code: Optional[str] = None  # same code as the generate request, e.g. 'te', 'hi'
+
+class SankalpamAudioResponse(BaseModel):
+    session_id: int
+    sankalpam_audio_url: Optional[str] = None  # None when text-to-speech failed
 
 class SankalpamResponse(BaseModel):
     sankalpam_text: str
@@ -273,8 +291,12 @@ class SankalpamTemplateResponse(SankalpamTemplateBase):
     model_config = {"from_attributes": True}
 
 class TemplateGenerateRequest(BaseModel):
-    template_id: int
+    # None: no template for this language, so the sankalpam comes from the same builder as the
+    # pooja page (app.services.sankalpa_text), in sankalpam_language_code
+    template_id: Optional[int] = None
     session_id: Optional[int] = None
+    # The browser's UTC offset, so the panchang is for the clock where the sankalpam is said
+    timezone_offset_hours: Optional[float] = None
     location_city: str
     location_state: str
     location_country: str

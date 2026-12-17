@@ -338,7 +338,7 @@ def _fetch_and_add_linked_family(
             mapped_rel = RELATION_TO_INLAW.get(o.relation, o.relation)
 
         seen_ids.add(uid)
-        ext = _member_to_extended(o, source="linked", linked_via=linked_via, db=db_session)
+        ext = _member_to_extended(o, source="linked", linked_via=linked_via, db=db)
         ext.relation = mapped_rel
         result.append(ext)
 
@@ -367,7 +367,6 @@ def _fetch_and_add_linked_family(
                     owned_relations=owned_relations,
                     result=result,
                     fetched_user_ids=fetched,
-                    db_session=db_session,
                 )
 
 
@@ -426,7 +425,6 @@ async def get_extended_family_tree(
             owned_relations=owned_relations,
             result=result,
             fetched_user_ids=set(),
-            db_session=db,
         )
 
     return result

@@ -27,7 +27,7 @@ interface Template {
 }
 
 export default function AdminPage() {
-  const { user, logout } = useAuth()
+  const { user, loading: authLoading, logout } = useAuth()
   const router = useRouter()
   const [poojas, setPoojas] = useState<Pooja[]>([])
   const [templates, setTemplates] = useState<Template[]>([])
@@ -48,8 +48,10 @@ export default function AdminPage() {
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null)
 
   useEffect(() => {
+    // Wait for the saved login to load first, or a page refresh sends admins to /login
+    if (authLoading) return
     if (!user) {
-      router.push('/login')
+      router.push('/login?returnUrl=/admin')
     } else if (!user.is_admin) {
       toast.error('Admin access required')
       router.push('/dashboard')
@@ -57,7 +59,7 @@ export default function AdminPage() {
       fetchPoojas()
       fetchTemplates()
     }
-  }, [user, router])
+  }, [user, authLoading, router])
 
   const fetchPoojas = async () => {
     try {
@@ -150,13 +152,13 @@ export default function AdminPage() {
 
   if (loading) {
     return <div className="page-bg flex items-center justify-center">
-      <p className="font-cinzel text-sacred-700 text-xl">Loading...</p>
+      <p className="font-display text-sacred-700 text-xl">Loading...</p>
     </div>
   }
 
-  const thCls = 'px-6 py-3 text-left text-xs font-cinzel font-semibold text-gold-400 uppercase'
+  const thCls = 'px-6 py-3 text-left text-xs font-semibold tracking-wider text-gold-400 uppercase'
   const tdCls = 'px-6 py-4'
-  const inputCls = 'mt-1 block w-full rounded-md border-cream-300 bg-white shadow-sm focus:border-gold-500 focus:ring-1 focus:ring-gold-500 text-stone-800'
+  const inputCls = 'mt-1 block w-full rounded-md border border-stone-400 bg-white shadow-sm min-h-[44px] px-3 py-2 text-base focus:border-gold-500 focus:ring-1 focus:ring-gold-500 text-stone-800'
 
   return (
     <div className="page-bg">
@@ -164,7 +166,7 @@ export default function AdminPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
             <div className="flex items-center gap-3">
-              <h1 className="font-cinzel text-xl font-bold text-gold-400">Sankalpam Admin Portal</h1>
+              <h1 className="font-display text-xl font-bold text-gold-400">Sankalpam Admin Portal</h1>
               <span className="text-cream-300/60 text-sm hidden sm:inline">Welcome, {user?.first_name}!</span>
             </div>
             <button onClick={() => { logout(); router.push('/login') }} className="rounded-md border border-gold-600/40 px-3 py-1.5 text-sm text-cream-300 hover:bg-sacred-700 transition-colors">Logout</button>
@@ -190,7 +192,7 @@ export default function AdminPage() {
 
         <div className="sacred-card p-6">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="font-cinzel text-2xl font-bold text-sacred-800">Manage Poojas</h2>
+            <h2 className="font-display text-2xl font-bold text-sacred-800">Manage Poojas</h2>
             <button onClick={() => setShowForm(!showForm)} className="gold-btn">{showForm ? 'Cancel' : '+ Add New Pooja'}</button>
           </div>
 
@@ -249,7 +251,7 @@ export default function AdminPage() {
 
         <div className="mt-6 sacred-card p-6">
           <div className="flex justify-between items-center mb-6">
-            <h2 className="font-cinzel text-2xl font-bold text-sacred-800">Manage Sankalpam Templates</h2>
+            <h2 className="font-display text-2xl font-bold text-sacred-800">Manage Sankalpam Templates</h2>
             <button onClick={() => { setShowTemplateForm(!showTemplateForm); setEditingTemplate(null); setTemplateFormData({ name: '', description: '', template_text: '', language: 'sanskrit' }) }} className="sacred-btn">
               {showTemplateForm ? 'Cancel' : '+ Add New Template'}
             </button>

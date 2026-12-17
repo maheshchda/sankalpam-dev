@@ -20,6 +20,14 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Text size from Settings (lib/textSize.ts). Tailwind sizes are in rem, so the whole page grows. */
+html[data-text-size='large'] {
+  font-size: 112.5%;
+}
+html[data-text-size='xlarge'] {
+  font-size: 125%;
+}
+
 body {
   background-color: var(--cream-100);
   color: #2d1f10;
@@ -27,6 +35,17 @@ body {
   -webkit-tap-highlight-color: transparent;
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+@layer base {
+  /* Form fields always show a border. Tailwind's reset sets border-width to 0, so
+     classes like "border-cream-300" on their own drew no border at all and the
+     boxes were hard to see. :where() keeps this at zero specificity, so any class
+     on the element (or a library such as react-select) still wins. */
+  :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='color'], [type='hidden'], [type='submit'], [type='button'], [type='reset'], [type='image']), select, textarea) {
+    border-width: 1px;
+    border-color: #a8a29e; /* stone-400 */
+  }
 }
 
 @layer components {
@@ -51,23 +70,44 @@ body {
     @apply bg-white rounded-xl shadow-md ring-1 ring-gold-500/30 border border-cream-300;
   }
 
-  /* Primary gold button — 30% bg, full opacity text, inset border; hover: 100% bg, white text */
+  /* ── Buttons: one look across the site ─────────────────────────────
+     gold-btn    = the main action on a screen (solid gold, dark text)
+     outline-btn = other actions (white, maroon border)
+     sacred-btn  = strong action on light backgrounds (solid maroon)
+     All are at least 44px tall so they are easy to tap. */
+
+  /* Main action. Solid gold with dark text: about 8.6:1 contrast. */
   .gold-btn {
-    @apply rounded-[10px] px-4 py-2.5 sm:px-6 sm:py-3 min-h-[44px] sm:min-h-[48px] font-bold touch-manipulation inline-flex items-center justify-center transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-gold-400 focus:ring-offset-2 disabled:opacity-50;
-    background: rgba(245,158,11,0.3);
-    color: #f59e0b;
-    box-shadow: inset 0 0 0 2px #f59e0b;
-  }
-  .gold-btn:hover:not(:disabled) {
-    background: #f59e0b;
-    color: #fff;
-    transform: translateY(-1px);
-    box-shadow: inset 0 0 0 2px #f59e0b, 0 6px 20px rgba(0,0,0,0.2);
+    @apply rounded-[10px] px-5 py-2.5 sm:px-6 sm:py-3 min-h-[44px] sm:min-h-[48px] font-bold touch-manipulation inline-flex items-center justify-center gap-2 transition duration-200 ease-out
+      bg-gold-500 text-sacred-900 shadow-sm hover:bg-gold-400 disabled:hover:bg-gold-500
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-600 focus-visible:ring-offset-2
+      disabled:opacity-60 disabled:cursor-not-allowed;
   }
 
-  /* Secondary sacred/maroon button */
+  /* Other actions. White with a maroon border. */
+  .outline-btn {
+    @apply rounded-[10px] px-5 py-2.5 sm:px-6 sm:py-3 min-h-[44px] sm:min-h-[48px] font-semibold touch-manipulation inline-flex items-center justify-center gap-2 transition duration-200 ease-out
+      bg-white text-sacred-700 border-2 border-sacred-500/60 hover:bg-cream-200 disabled:hover:bg-white hover:border-sacred-500
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-600 focus-visible:ring-offset-2
+      disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  /* Strong action on light backgrounds. Solid maroon. */
   .sacred-btn {
-    @apply bg-sacred-700 hover:bg-sacred-600 text-cream-100 font-semibold rounded-md px-4 py-2 transition-colors focus:outline-none focus:ring-2 focus:ring-gold-500 focus:ring-offset-2 disabled:opacity-50;
+    @apply rounded-[10px] px-5 py-2.5 min-h-[44px] font-semibold touch-manipulation inline-flex items-center justify-center gap-2 transition duration-200 ease-out
+      bg-sacred-700 hover:bg-sacred-600 text-cream-100
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2
+      disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+
+  /* Links in the dark header menu */
+  .nav-link {
+    @apply inline-flex items-center gap-2 rounded-lg px-3 min-h-[44px] text-[15px] font-medium text-cream-100 transition-colors touch-manipulation
+      hover:bg-white/10 hover:text-gold-300
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400;
+  }
+  .nav-link-active {
+    @apply bg-white/10 text-gold-300;
   }
 
   /* Ornamental gold divider */
@@ -75,19 +115,19 @@ body {
     @apply border-t border-gold-500/40 my-4;
   }
 
-  /* Section heading in Cinzel gold */
+  /* Section heading in the display font */
   .sacred-heading {
-    @apply font-cinzel text-sacred-800 font-bold;
+    @apply font-display text-sacred-800 font-bold;
   }
 
-  /* Gold text link */
+  /* Gold text link. gold-700 on white is about 4.6:1, readable for small text. */
   .gold-link {
-    @apply text-gold-600 hover:text-gold-500 transition-colors;
+    @apply text-gold-700 hover:text-gold-600 font-medium underline-offset-2 hover:underline transition-colors;
   }
 
   /* Form input — touch-friendly (min 44px), mobile-friendly font size */
   .sacred-input {
-    @apply block w-full rounded-md border-cream-300 bg-white shadow-sm min-h-[44px] px-3 py-2.5 text-base
+    @apply block w-full rounded-md border border-stone-400 bg-white shadow-sm min-h-[44px] px-3 py-2.5 text-base
       focus:border-gold-500 focus:ring-gold-500 focus:ring-1
       placeholder-stone-400 text-stone-800;
   }
@@ -96,6 +136,9 @@ body {
   .sacred-pill {
     @apply rounded-full border border-gold-600/40 bg-cream-100 px-4 py-2 text-sm font-medium text-sacred-700 hover:bg-cream-200 hover:border-gold-500 transition-colors min-h-[44px] touch-manipulation inline-flex items-center justify-center;
   }
+
+  /* Legacy styles below (nav-curvy, btn-glossy-*): the old multicolour buttons.
+     Being replaced page by page with gold-btn / outline-btn; delete when unused. */
 
   /* Curvy nav button appearance — pill shape, generous padding, shadow */
   .nav-curvy {
@@ -183,5 +226,123 @@ body {
   /* Admin sidebar link */
   .admin-nav-item {
     @apply text-cream-200 hover:bg-sacred-700 hover:text-cream-50 transition-colors;
+  }
+}
+
+/* ── Motion: one calm style across the site ───────────────────────────
+   Short (about 0.4 s), eases out, moves only a few pixels. Nothing bounces,
+   zooms or spins for show. People who ask their phone for less motion get none. */
+:root {
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* A page fades in gently when it opens: the block right after the header */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+.sacred-header + * {
+  animation: page-enter 0.42s var(--ease-out-soft) both;
+}
+
+/* Toast messages: fade and rise a little, instead of the default bounce */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-6px); }
+}
+.toast-in  { animation: toast-in 0.32s var(--ease-out-soft) both; }
+/* Profile menu under the round icon in the header: same soft drop */
+.account-menu { animation: toast-in 0.18s var(--ease-out-soft) both; }
+.toast-out { animation: toast-out 0.22s ease-in both; }
+
+/* Buttons sink a hair when pressed, so a tap feels answered */
+.gold-btn:not(:disabled):active,
+.outline-btn:not(:disabled):active,
+.sacred-btn:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+/* Behind the figures (components/art/FloatingAura.tsx, owner 8 Dec 2026: "still bhi na lage"):
+   a warm glow that slowly brightens and dims, and motes of light that drift up and fade.
+   Slow and soft on purpose: opacity and a drift of a few dozen pixels, never a bounce or a spin. */
+.aura-glow {
+  background: radial-gradient(
+    circle at var(--glow-at, 50% 50%),
+    rgba(240, 180, 41, 0.42) 0%,
+    rgba(240, 180, 41, 0.18) 32%,
+    rgba(240, 180, 41, 0) 62%
+  );
+  animation: aura-breathe 7s ease-in-out infinite alternate;
+}
+@keyframes aura-breathe {
+  from { opacity: 0.55; }
+  to   { opacity: 1; }
+}
+.aura-mote {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff6d6 0%, #f0b429 55%, rgba(240, 180, 41, 0) 100%);
+  box-shadow: 0 0 8px 2px rgba(240, 180, 41, 0.5);
+  opacity: 0;
+  animation-name: aura-mote;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+@keyframes aura-mote {
+  0%   { opacity: 0;    transform: translate3d(0, 0, 0); }
+  25%  { opacity: 0.85; }
+  70%  { opacity: 0.6; }
+  100% { opacity: 0;    transform: translate3d(10px, -70px, 0); }
+}
+
+/* The seven chakra points: a soft light rises from the base of the spine to the crown, one point
+   after the other, and then rests (components/home/ChakraSection.tsx sets the colour and delay). */
+.chakra-glow {
+  position: absolute;
+  width: 11%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--chakra) 0%, var(--chakra) 14%, transparent 68%);
+  opacity: 0.2;
+  animation: chakra-rise 8s ease-in-out infinite;
+}
+@keyframes chakra-rise {
+  0%   { opacity: 0.2; }
+  7%   { opacity: 0.95; }
+  22%  { opacity: 0.2; }
+  100% { opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sacred-header + *,
+  .account-menu,
+  .toast-in,
+  .toast-out {
+    animation-duration: 0.01ms !important;
+  }
+  /* Still glow, no motes, chakra points softly lit */
+  .aura-glow {
+    animation: none;
+    opacity: 0.8;
+  }
+  .aura-mote {
+    display: none;
+  }
+  .chakra-glow {
+    animation: none;
+    opacity: 0.35;
+  }
+  .gold-btn:active,
+  .outline-btn:active,
+  .sacred-btn:active {
+    transform: none;
+  }
+  html {
+    scroll-behavior: auto;
   }
 }

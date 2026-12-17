@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
+import { safeReturnUrl } from '@/lib/safeReturnUrl'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
+import AuthShell from '@/components/AuthShell'
 
 export default function LoginPage() {
   const [username, setUsername] = useState('')
@@ -15,7 +17,15 @@ export default function LoginPage() {
   const { login } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const returnUrl = searchParams.get('returnUrl')
+  const returnUrl = safeReturnUrl(searchParams.get('returnUrl'))
+  // Tell people why they landed here instead of the page they clicked
+  const notice = searchParams.get('reason') === 'expired'
+    ? 'Your login has ended. Please sign in again to carry on where you left off.'
+    : returnUrl && /^\/(pooja|sankalpam)(\/|\?|$)/.test(returnUrl)
+      ? 'Please sign in to open this pooja. You will come straight back to it.'
+      : returnUrl
+        ? 'Please sign in to continue. You will come straight back to this page.'
+        : null
 
   useEffect(() => {
     setMounted(true)
@@ -28,7 +38,7 @@ export default function LoginPage() {
     try {
       const loggedInUser = await login(username, password)
       toast.success('Login successful!')
-      if (returnUrl && returnUrl.startsWith('/')) {
+      if (returnUrl) {
         router.push(returnUrl)
       } else if (loggedInUser?.is_admin) {
         router.push('/admin')
@@ -38,8 +48,8 @@ export default function LoginPage() {
     } catch (error: any) {
       const msg = error.response?.data?.detail || error.message || 'Login failed'
       const isNetwork = !error.response && (error.message === 'Network Error' || error.code === 'ERR_NETWORK')
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-      toast.error(isNetwork ? `Cannot reach server. Is the backend running at ${apiUrl}? Check browser console (F12) for CORS or network errors.` : msg)
+      if (isNetwork) console.error('Login: cannot reach API at', process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000', error)
+      toast.error(isNetwork ? 'Cannot reach the server right now. Please check your internet connection and try again.' : msg)
     } finally {
       setLoading(false)
     }
@@ -47,24 +57,32 @@ export default function LoginPage() {
 
   if (!mounted) {
     return (
-      <div className="page-bg flex items-center justify-center">
-        <p className="font-cinzel text-sacred-700 text-xl">Loading...</p>
-      </div>
+      <AuthShell>
+        <p className="text-center font-display text-sacred-700 text-xl">Loading...</p>
+      </AuthShell>
     )
   }
 
   return (
-    <div className="page-bg flex flex-col items-center justify-center py-16 px-4">
-      <div className="w-full max-w-md">
+    <AuthShell>
         <div className="text-center mb-8">
-          <div className="mx-auto h-16 w-16 rounded-full bg-sacred-800 flex items-center justify-center mb-4">
-            <span className="font-cinzel text-gold-400 font-bold text-lg">PS</span>
-          </div>
-          <h2 className="font-cinzel text-3xl font-bold text-sacred-800">
+          <h2 className="font-display text-3xl font-bold text-sacred-800">
             Sign In
           </h2>
           <p className="text-stone-500 mt-2">Welcome back to Pooja Sankalpam</p>
         </div>
+
+        {notice && (
+          <div role="status" className="mb-5 rounded-lg border border-gold-500/50 bg-cream-50 px-4 py-3 text-sacred-800">
+            <p className="font-medium">{notice}</p>
+            <p className="text-sm text-stone-600 mt-1">
+              New here?{' '}
+              <Link href={`/register?returnUrl=${encodeURIComponent(returnUrl || '/dashboard')}`} className="gold-link underline">
+                Create a free account
+              </Link>
+            </p>
+          </div>
+        )}
 
         <div className="sacred-card p-8">
           <form className="space-y-5" onSubmit={handleSubmit}>
@@ -159,12 +177,8 @@ export default function LoginPage() {
                 Don&apos;t have an account? Register here
               </Link>
             </div>
-            <p className="text-xs text-stone-400 text-center">
-              API: {process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}
-            </p>
           </form>
         </div>
-      </div>
-    </div>
+    </AuthShell>
   )
 }

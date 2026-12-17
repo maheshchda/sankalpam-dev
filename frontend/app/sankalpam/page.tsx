@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import SankalpamLines from '@/components/SankalpamLines'
+import { lineAtTime, lineStartTimes, savedLineStarts } from '@/lib/sankalpamTiming'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
+import { isIdList, isString, readDraft, saveDraft } from '@/lib/formDraft'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
-import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 import Select from 'react-select'
 import { Country, State, City } from 'country-state-city'
 import {
@@ -47,8 +48,25 @@ function isSankalpaProfileReady(u: {
   return Boolean(g && (nak || rashi))
 }
 
+/** What this page keeps in the tab, so Back or a reload does not lose it (see lib/formDraft.ts) */
+type SankalpamDraft = {
+  /** The profile values the place and language were based on; if the profile changed since, the profile wins */
+  profileStamp: string
+  location: { city: string; state: string; country: string; latitude: string; longitude: string }
+  countryCode: string
+  stateCode: string
+  language: string
+  participantIds: number[] | null
+  intent: string
+  showGotraNakEdit: boolean
+  gotra: string
+  nakshatra: string
+}
+
+const SANKALPA_INTENTS = ['general', 'health', 'wealth', 'papam', 'business']
+
 export default function SankalpamPage() {
-  const { user, loading: authLoading, logout } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const router = useRouter()
   const [wantAutoGenerate, setWantAutoGenerate] = useState(false)
   const autoGenerateStartedRef = useRef(false)
@@ -90,6 +108,9 @@ export default function SankalpamPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const profileInitDoneRef = useRef(false)
   const placeKeyRef = useRef<string>('')
+  // The chosen language, for messages shown from effects that do not re-run when it changes
+  const langRef = useRef(sankalpamLanguageCode)
+  langRef.current = sankalpamLanguageCode
   const familyHydratedRef = useRef(false)
 
   const [familyMembers, setFamilyMembers] = useState<FamilyMemberRow[] | null>(null)
@@ -98,6 +119,26 @@ export default function SankalpamPage() {
   const [showGotraNakEdit, setShowGotraNakEdit] = useState(false)
   const [gotraOverride, setGotraOverride] = useState('')
   const [nakshatraOverride, setNakshatraOverride] = useState('')
+
+  // What was filled in earlier in this tab (Back, or a reload after the page got stuck)
+  const draftRef = useRef<Partial<SankalpamDraft> | null>(null)
+  const draftReadRef = useRef(false)
+  const profileStampRef = useRef('')
+  // True once the profile has been read (or could not be): only then is the form worth keeping
+  const [formReady, setFormReady] = useState(false)
+  const draftKey = user ? `sankalpam:${user.id}` : ''
+
+  useEffect(() => {
+    if (!draftKey || draftReadRef.current) return
+    draftReadRef.current = true
+    const d = readDraft<SankalpamDraft>(draftKey)
+    draftRef.current = d
+    if (!d) return
+    if (isString(d.intent) && SANKALPA_INTENTS.includes(d.intent)) setSankalpaIntent(d.intent)
+    if (typeof d.showGotraNakEdit === 'boolean') setShowGotraNakEdit(d.showGotraNakEdit)
+    if (isString(d.gotra)) setGotraOverride(d.gotra)
+    if (isString(d.nakshatra)) setNakshatraOverride(d.nakshatra)
+  }, [draftKey])
 
   const [userProfileForLocation, setUserProfileForLocation] = useState<{
     current_city?: string
@@ -125,13 +166,14 @@ export default function SankalpamPage() {
     [selectedCountryCode]
   )
 
+  // A language with no template still works: the backend builds it like the pooja page does
   const canGenerate = useMemo(
     () =>
-      Boolean(templateForLanguage) &&
+      Boolean(sankalpamLanguageCode) &&
       Boolean(location.city?.trim()) &&
       Boolean(location.country?.trim()) &&
       (!needStateForCountry || Boolean(location.state?.trim())),
-    [templateForLanguage, location.city, location.country, location.state, needStateForCountry]
+    [sankalpamLanguageCode, location.city, location.country, location.state, needStateForCountry]
   )
 
   const fetchTemplates = useCallback(async () => {
@@ -144,9 +186,6 @@ export default function SankalpamPage() {
           index === self.findIndex((x: Template) => x.id === template.id)
       )
       setTemplates(uniqueTemplates)
-      if (uniqueTemplates.length === 0) {
-        toast.warning('No templates available. Please contact admin to upload templates.')
-      }
     } catch (error: unknown) {
       const err = error as { response?: { data?: { detail?: string } }; message?: string }
       console.error('Error fetching templates:', error)
@@ -161,7 +200,7 @@ export default function SankalpamPage() {
     api
       .get('/api/auth/me')
       .then((res) => setUserProfileForLocation(res.data))
-      .catch(() => {})
+      .catch(() => setFormReady(true))
   }, [authLoading, user])
 
   useEffect(() => {
@@ -190,6 +229,12 @@ export default function SankalpamPage() {
       setParticipantIds([])
       return
     }
+    const saved = draftRef.current?.participantIds
+    if (isIdList(saved)) {
+      const ids = new Set(familyMembers.map((m) => m.id))
+      setParticipantIds(saved.filter((id) => ids.has(id)))
+      return
+    }
     setParticipantIds(alive.map((m) => m.id))
   }, [familyMembers])
 
@@ -207,6 +252,26 @@ export default function SankalpamPage() {
     const state = currentState || birthState
     const country = currentCountry || birthCountry
     const prefLang = userProfileForLocation.preferred_language
+
+    // Filled in earlier in this tab, and the profile has not changed since: keep what they chose
+    const stamp = JSON.stringify([currentCity, currentState, currentCountry, birthCity, birthState, birthCountry, prefLang || ''])
+    profileStampRef.current = stamp
+    const d = draftRef.current
+    if (d && d.profileStamp === stamp && d.location && typeof d.location === 'object') {
+      const loc = d.location
+      setLocation({
+        city: isString(loc.city) ? loc.city : '',
+        state: isString(loc.state) ? loc.state : '',
+        country: isString(loc.country) ? loc.country : '',
+        latitude: isString(loc.latitude) ? loc.latitude : '',
+        longitude: isString(loc.longitude) ? loc.longitude : '',
+      })
+      setSelectedCountryCode(isString(d.countryCode) ? d.countryCode : '')
+      setSelectedStateCode(isString(d.stateCode) ? d.stateCode : '')
+      setSankalpamLanguageCode(isString(d.language) && d.language ? d.language : preferredLanguageToCode(prefLang) || 'en')
+      setFormReady(true)
+      return
+    }
 
     if (country || state || city) {
       let countryCode = ''
@@ -236,7 +301,39 @@ export default function SankalpamPage() {
 
     const langCode = preferredLanguageToCode(prefLang)
     setSankalpamLanguageCode(langCode || 'en')
+    setFormReady(true)
   }, [userProfileForLocation])
+
+  // Keep what is filled in, so Back or a reload does not make them fill it in again
+  useEffect(() => {
+    if (!draftKey || !formReady) return
+    const savedIds = draftRef.current?.participantIds
+    saveDraft<SankalpamDraft>(draftKey, {
+      profileStamp: profileStampRef.current,
+      location,
+      countryCode: selectedCountryCode,
+      stateCode: selectedStateCode,
+      language: sankalpamLanguageCode,
+      // Family list not loaded yet: keep the earlier choice instead of forgetting it
+      participantIds: participantIds ?? (isIdList(savedIds) ? savedIds : null),
+      intent: sankalpaIntent,
+      showGotraNakEdit,
+      gotra: gotraOverride,
+      nakshatra: nakshatraOverride,
+    })
+  }, [
+    draftKey,
+    formReady,
+    location,
+    selectedCountryCode,
+    selectedStateCode,
+    sankalpamLanguageCode,
+    participantIds,
+    sankalpaIntent,
+    showGotraNakEdit,
+    gotraOverride,
+    nakshatraOverride,
+  ])
 
   useEffect(() => {
     if (location.country && !selectedCountryCode) {
@@ -261,9 +358,11 @@ export default function SankalpamPage() {
     fetchTemplates()
   }, [authLoading, user, fetchTemplates])
 
+  // Not logged in: send to login, and come back to this same page afterwards
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login')
+      const back = window.location.pathname + window.location.search
+      router.push(`/login?returnUrl=${encodeURIComponent(back)}`)
     }
   }, [authLoading, user, router])
 
@@ -281,13 +380,13 @@ export default function SankalpamPage() {
       const lon = response.data?.longitude ?? ''
       setLocation((prev) => ({ ...prev, latitude: lat, longitude: lon }))
       if (lat && lon) {
-        toast.success('Coordinates updated for selected place.')
+        toast.success(t('coordsUpdated', sankalpamLanguageCode))
       } else {
-        toast.warning('Could not resolve coordinates for this place. Sankalpam may use default location.')
+        toast.warning(t('coordsNotFound', sankalpamLanguageCode))
       }
     } catch (err) {
       console.error('Forward geocode failed:', err)
-      toast.error('Could not get coordinates for this place.')
+      toast.error(t('coordsFailed', sankalpamLanguageCode))
       setLocation((prev) => ({ ...prev, latitude: '', longitude: '' }))
     } finally {
       setGeocodeLoading(false)
@@ -311,7 +410,7 @@ export default function SankalpamPage() {
   }, [location.country, location.state, location.city, location.latitude, location.longitude, hasStates])
 
   const getApproximateLocationFromIP = async () => {
-    toast.info('Getting approximate location from your internet connection…')
+    toast.info(t('ipLocating', sankalpamLanguageCode))
     setLocationBusy(true)
     try {
       const res = await fetch('https://ipapi.co/json/')
@@ -329,10 +428,10 @@ export default function SankalpamPage() {
         latitude: lat,
         longitude: lon,
       })
-      toast.success('Approximate location set from your IP. You can edit the fields if needed.')
+      toast.success(t('ipLocated', sankalpamLanguageCode))
     } catch (err) {
       console.error('[Sankalpam Location] IP lookup failed:', err)
-      toast.error('Could not get location from IP. Please enter city, state, and country manually.')
+      toast.error(t('ipFailed', sankalpamLanguageCode))
     } finally {
       setLocationBusy(false)
     }
@@ -340,7 +439,7 @@ export default function SankalpamPage() {
 
   const getCurrentLocation = async () => {
     if (!navigator.geolocation) {
-      toast.error('Geolocation is not supported by your browser. Use "Use approximate location" below.')
+      toast.error(t('geoUnsupported', sankalpamLanguageCode))
       return
     }
 
@@ -348,7 +447,7 @@ export default function SankalpamPage() {
       try {
         const result = await navigator.permissions.query({ name: 'geolocation' as PermissionName })
         if (result.state === 'denied') {
-          toast.error('Location is blocked for this site. Use "Use approximate location" or allow location in site settings.')
+          toast.error(t('geoBlocked', sankalpamLanguageCode))
           return
         }
       } catch {
@@ -356,7 +455,7 @@ export default function SankalpamPage() {
       }
     }
 
-    toast.info('Getting your location… Allow when your browser asks.')
+    toast.info(t('geoAsking', sankalpamLanguageCode))
     try {
       setLocationBusy(true)
 
@@ -387,9 +486,9 @@ export default function SankalpamPage() {
                   latitude: lat,
                   longitude: lon,
                 })
-                toast.success('Location detected from coordinates!')
+                toast.success(t('geoDetected', sankalpamLanguageCode))
               } else {
-                toast.warning('Coordinates obtained. Enter city, state, and country manually if needed.')
+                toast.warning(t('geoCoordsOnly', sankalpamLanguageCode))
               }
             } catch (err: unknown) {
               const e = err as { response?: { status?: number; data?: { detail?: string } } }
@@ -397,37 +496,32 @@ export default function SankalpamPage() {
               const status = e.response?.status
               const detail = e.response?.data?.detail
               if (status === 401) {
-                toast.error('Please log in again, then try Get Location.')
+                toast.error(t('geoLoginAgain', sankalpamLanguageCode))
               } else if (detail && typeof detail === 'string') {
-                toast.error(`Address lookup failed: ${detail}`)
+                toast.error(`${t('geoLookupFailed', sankalpamLanguageCode)}${detail}`)
               } else {
-                toast.error('Could not get address from coordinates. Enter city, state, and country manually.')
+                toast.error(t('geoAddressFailed', sankalpamLanguageCode))
               }
             }
           } catch (error) {
             console.error('[Sankalpam Location] Process error:', error)
-            toast.error('Error processing location data. Please enter manually.')
+            toast.error(t('geoProcessFailed', sankalpamLanguageCode))
           } finally {
             setLocationBusy(false)
           }
         },
         (error) => {
           console.error('[Sankalpam Location] Geolocation error:', error.code, error.message)
-          let errorMessage = 'Could not get your location. '
-          switch (error.code) {
-            case 1:
-              errorMessage += 'Use "Use approximate location" below or allow location in site settings.'
-              break
-            case 2:
-              errorMessage += 'Use "Use approximate location" below or enter address manually.'
-              break
-            case 3:
-              errorMessage += 'Use "Use approximate location" below or try again.'
-              break
-            default:
-              errorMessage += 'Use "Use approximate location" below or enter manually.'
-          }
-          toast.error(errorMessage)
+          // 1: not allowed, 2: no position, 3: took too long
+          const errorKey =
+            error.code === 1
+              ? 'geoDenied'
+              : error.code === 2
+                ? 'geoUnavailable'
+                : error.code === 3
+                  ? 'geoTimeout'
+                  : 'geoOtherError'
+          toast.error(t(errorKey, sankalpamLanguageCode))
           setLocationBusy(false)
         },
         {
@@ -438,7 +532,7 @@ export default function SankalpamPage() {
       )
     } catch (error) {
       console.error('[Sankalpam Location] getCurrentLocation error:', error)
-      toast.error('An error occurred. Try "Use approximate location" or enter manually.')
+      toast.error(t('geoUnexpected', sankalpamLanguageCode))
       setLocationBusy(false)
     }
   }
@@ -448,7 +542,10 @@ export default function SankalpamPage() {
       setTimeout(() => {
         const playbackSection = document.getElementById('sankalpam-playback')
         if (playbackSection) {
-          playbackSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          playbackSection.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'start',
+          })
         }
       }, 100)
 
@@ -459,11 +556,10 @@ export default function SankalpamPage() {
             .play()
             .then(() => {
               setIsPlaying(true)
-              startTextAnimation()
             })
             .catch((err) => {
               console.error('Error auto-playing audio:', err)
-              toast.info('Click play button to start Sankalpam playback')
+              toast.info(t('clickPlayToStart', langRef.current))
             })
           audio.removeEventListener('canplay', handleCanPlay)
         }
@@ -486,44 +582,44 @@ export default function SankalpamPage() {
     })
   }
 
-  const startTextAnimation = () => {
-    if (!generatedSankalpam || !audioRef.current) return
-
+  // The highlighted line follows the audio's own position (see lib/sankalpamTiming.ts)
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!generatedSankalpam || !audio) return
     const lines = generatedSankalpam.text.split('\n').filter((line) => line.trim())
     if (lines.length === 0) return
-
-    const audio = audioRef.current
-    const checkDuration = setInterval(() => {
-      if (audio.duration && audio.duration > 0) {
-        clearInterval(checkDuration)
-        const durationPerLine = audio.duration / lines.length
-        let lineIndex = 0
-
-        const interval = setInterval(() => {
-          if (lineIndex < lines.length && audio && !audio.paused) {
-            setCurrentLine(lineIndex)
-            lineIndex++
-          } else {
-            clearInterval(interval)
-          }
-        }, durationPerLine * 1000)
-
-        audio.onended = () => {
-          clearInterval(interval)
-          setIsPlaying(false)
-          setCurrentLine(0)
-        }
+    let starts: number[] = []
+    let startsFor = 0
+    // Exact line starts when the backend kept them (ElevenLabs audio made line by line)
+    let saved: number[] | null = null
+    let stopped = false
+    savedLineStarts(generatedSankalpam.audioUrl, lines.length).then((s) => {
+      if (!stopped) saved = s
+    })
+    const follow = () => {
+      if (audio.ended) return
+      if (saved) {
+        setCurrentLine(lineAtTime(saved, audio.currentTime))
+        return
       }
-    }, 100)
-
-    return () => {
-      clearInterval(checkDuration)
+      if (startsFor !== audio.duration) {
+        starts = lineStartTimes(lines, audio.duration)
+        startsFor = audio.duration
+      }
+      if (starts.length > 0) setCurrentLine(lineAtTime(starts, audio.currentTime))
     }
-  }
+    audio.addEventListener('timeupdate', follow)
+    audio.addEventListener('seeked', follow)
+    return () => {
+      stopped = true
+      audio.removeEventListener('timeupdate', follow)
+      audio.removeEventListener('seeked', follow)
+    }
+  }, [generatedSankalpam])
 
   const handleGenerate = useCallback(async () => {
-    if (!templateForLanguage) {
-      toast.error(t('noTemplateForLang', sankalpamLanguageCode))
+    if (!sankalpamLanguageCode) {
+      toast.error(t('chooseLanguageFirst', sankalpamLanguageCode))
       return
     }
 
@@ -533,7 +629,7 @@ export default function SankalpamPage() {
 
     if (!city || !country || (needStateForCountry && !state)) {
       toast.error(
-        needStateForCountry ? 'Please select Country, State, and City.' : 'Please select Country and City.'
+        t(needStateForCountry ? 'selectCountryStateCity' : 'selectCountryCity', sankalpamLanguageCode)
       )
       return
     }
@@ -541,7 +637,9 @@ export default function SankalpamPage() {
     setGenerating(true)
     try {
       const requestData = {
-        template_id: templateForLanguage.id,
+        // None for most languages: the backend then builds it the same way as the pooja page
+        template_id: templateForLanguage?.id,
+        timezone_offset_hours: -new Date().getTimezoneOffset() / 60,
         location_city: city,
         location_state: state || '',
         location_country: country,
@@ -566,21 +664,24 @@ export default function SankalpamPage() {
           text: response.data.text,
           audioUrl,
         })
-        toast.success('Sankalpam generated successfully! Starting playback...')
+        toast.success(t('generatedToast', sankalpamLanguageCode))
         if (wantAutoGenerate) {
           router.replace('/sankalpam', { scroll: false })
         }
         setTimeout(() => {
           const playbackSection = document.getElementById('sankalpam-playback')
           if (playbackSection) {
-            playbackSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            playbackSection.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'start',
+          })
           }
         }, 100)
       }
     } catch (error: unknown) {
       const err = error as { response?: { data?: { detail?: string } }; message?: string }
       console.error('Error generating Sankalpam:', error)
-      toast.error(err.response?.data?.detail || err.message || 'Failed to generate Sankalpam')
+      toast.error(err.response?.data?.detail || err.message || t('generateFailed', sankalpamLanguageCode))
     } finally {
       setGenerating(false)
     }
@@ -606,7 +707,6 @@ export default function SankalpamPage() {
     if (audioRef.current) {
       audioRef.current.play()
       setIsPlaying(true)
-      startTextAnimation()
     }
   }
 
@@ -622,9 +722,10 @@ export default function SankalpamPage() {
     if (autoGenerateStartedRef.current) return
     if (!canGenerate || generating || locationBusy) return
     autoGenerateStartedRef.current = true
-    toast.info('Generating your Sankalpam…')
+    toast.info(t('generatingYourSankalpam', sankalpamLanguageCode))
     void handleGenerate()
   }, [
+    sankalpamLanguageCode,
     wantAutoGenerate,
     authLoading,
     templatesLoading,
@@ -644,31 +745,13 @@ export default function SankalpamPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100">
-      <nav className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
-            <Link href="/dashboard" className="text-2xl font-bold text-amber-600">
-              {t('appName', sankalpamLanguageCode)}
-            </Link>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-              <HomeButton variant="light" />
-              <Link href="/dashboard" className="px-4 py-2 text-gray-700 hover:text-amber-600">
-                {t('backToDashboard', sankalpamLanguageCode)}
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  logout()
-                  router.push('/login')
-                }}
-                className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-              >
-                {t('logout', sankalpamLanguageCode)}
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader
+        labels={{
+          logout: t('logout', sankalpamLanguageCode),
+          yourProfile: t('yourProfile', sankalpamLanguageCode),
+          settings: t('settings', sankalpamLanguageCode),
+        }}
+      />
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-white rounded-lg shadow p-6 mb-6">
@@ -843,8 +926,8 @@ export default function SankalpamPage() {
                 ))}
               </select>
             </div>
-            {sankalpamLanguageCode && !templateForLanguage && templates.length > 0 && (
-              <p className="text-amber-800 text-sm mt-3">{t('noTemplateForLang', sankalpamLanguageCode)}</p>
+            {sankalpamLanguageCode && sankalpamLanguageCode !== 'sa' && (
+              <p className="text-amber-800 text-sm mt-3">{t('inLanguageNote', sankalpamLanguageCode)}</p>
             )}
           </div>
 
@@ -996,8 +1079,8 @@ export default function SankalpamPage() {
         {generatedSankalpam && (
           <div id="sankalpam-playback" className="bg-white rounded-lg shadow p-6 mt-6">
             <div className="mb-6 text-center">
-              <h2 className="font-cinzel text-3xl font-bold text-amber-950 mb-2">Sankalpam</h2>
-              <p className="text-stone-500">Your personalized Sankalpam</p>
+              <h2 className="font-display text-3xl font-bold text-amber-950 mb-2">{t('resultTitle', sankalpamLanguageCode)}</h2>
+              <p className="text-stone-500">{t('resultSubtitle', sankalpamLanguageCode)}</p>
             </div>
 
             <div className="mb-6 text-center">
@@ -1032,32 +1115,11 @@ export default function SankalpamPage() {
               </div>
             </div>
 
-            <div className="bg-amber-50/50 rounded-lg p-6 min-h-[300px] max-h-[600px] overflow-y-auto border border-amber-100">
-              <AnimatePresence mode="wait">
-                {generatedSankalpam.text
-                  .split('\n')
-                  .filter((line) => line.trim())
-                  .map((line, index) => (
-                    <motion.div
-                      key={index}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{
-                        opacity: currentLine === index ? 1 : 0.5,
-                        y: 0,
-                        scale: currentLine === index ? 1.02 : 1,
-                      }}
-                      transition={{ duration: 0.3 }}
-                      className={`mb-3 text-lg ${
-                        currentLine === index
-                          ? 'text-amber-950 font-semibold bg-amber-100 border border-amber-200 p-3 rounded-lg'
-                          : 'text-stone-600'
-                      }`}
-                    >
-                      {line}
-                    </motion.div>
-                  ))}
-              </AnimatePresence>
-            </div>
+            <SankalpamLines
+              lines={generatedSankalpam.text.split('\n').filter((line) => line.trim())}
+              currentLine={currentLine}
+              isPlaying={isPlaying}
+            />
 
             <div className="mt-6 text-center">
               <button
@@ -1073,7 +1135,7 @@ export default function SankalpamPage() {
                 }}
                 className="px-4 py-2 bg-gray-100 text-stone-700 rounded-md hover:bg-gray-200 border border-gray-200"
               >
-                Generate another Sankalpam
+                {t('generateAnother', sankalpamLanguageCode)}
               </button>
             </div>
           </div>

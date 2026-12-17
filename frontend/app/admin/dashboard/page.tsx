@@ -174,7 +174,7 @@ export default function AdminDashboard() {
       {/* Page header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="font-cinzel text-2xl font-bold text-sacred-800">Admin Dashboard</h1>
+          <h1 className="font-display text-2xl font-bold text-sacred-800">Admin Dashboard</h1>
           <p className="text-sm text-stone-500 mt-0.5">Overview and role management</p>
         </div>
       </div>
@@ -206,7 +206,7 @@ export default function AdminDashboard() {
       {tab === 'stats' && (
         <div>
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-cinzel text-lg font-semibold text-sacred-700">System Overview</h2>
+            <h2 className="font-display text-lg font-semibold text-sacred-700">System Overview</h2>
             <button onClick={fetchStats} className="text-sm gold-link hover:underline">Refresh</button>
           </div>
           {loadingStats ? (
@@ -240,7 +240,7 @@ export default function AdminDashboard() {
         <div>
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="font-cinzel text-lg font-semibold text-sacred-700">Roles &amp; Permissions</h2>
+              <h2 className="font-display text-lg font-semibold text-sacred-700">Roles &amp; Permissions</h2>
               <p className="text-sm text-stone-500">Define what each admin role can do.</p>
             </div>
             <button onClick={() => openEditor()} className="gold-btn text-sm py-2">+ Create Role</button>
@@ -255,7 +255,7 @@ export default function AdminDashboard() {
                   <div className="flex items-start justify-between mb-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-cinzel font-bold text-sacred-800">{role.name}</h3>
+                        <h3 className="font-display font-bold text-sacred-800">{role.name}</h3>
                         {role.is_system_role && (
                           <span className="text-xs bg-gold-500/20 text-gold-700 px-2 py-0.5 rounded-full font-medium border border-gold-500/30">System</span>
                         )}
@@ -290,7 +290,7 @@ export default function AdminDashboard() {
       {tab === 'users' && (
         <div>
           <div className="mb-4">
-            <h2 className="font-cinzel text-lg font-semibold text-sacred-700">User Management</h2>
+            <h2 className="font-display text-lg font-semibold text-sacred-700">User Management</h2>
             <p className="text-sm text-stone-500">View, create, edit, and manage all frontend user accounts.</p>
           </div>
           <UserManagementPanel />
@@ -301,7 +301,7 @@ export default function AdminDashboard() {
       {tab === 'admins' && (
         <div>
           <div className="mb-4">
-            <h2 className="font-cinzel text-lg font-semibold text-sacred-700">Admin Accounts</h2>
+            <h2 className="font-display text-lg font-semibold text-sacred-700">Admin Accounts</h2>
             <p className="text-sm text-stone-500">Manage administrator accounts, assign roles, and control admin access.</p>
           </div>
           <UserManagementPanel showAdmins />
@@ -312,7 +312,7 @@ export default function AdminDashboard() {
       {tab === 'db' && (
         <div>
           <div className="mb-4">
-            <h2 className="font-cinzel text-lg font-semibold text-sacred-700">Database Explorer</h2>
+            <h2 className="font-display text-lg font-semibold text-sacred-700">Database Explorer</h2>
             <p className="text-sm text-stone-500">
               Browse tables/rows and edit values using primary keys.
             </p>
@@ -326,7 +326,7 @@ export default function AdminDashboard() {
         <div className="fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4" onClick={() => setShowEditor(false)}>
           <div className="sacred-card w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-cinzel text-lg font-bold text-sacred-800">{editingRole ? 'Edit Role' : 'Create New Role'}</h3>
+              <h3 className="font-display text-lg font-bold text-sacred-800">{editingRole ? 'Edit Role' : 'Create New Role'}</h3>
               <button onClick={() => setShowEditor(false)} className="text-stone-400 hover:text-stone-600 text-xl">&times;</button>
             </div>
 

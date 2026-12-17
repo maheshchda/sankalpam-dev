@@ -6,24 +6,13 @@ import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 import Select from 'react-select'
 import { Country, State, City } from 'country-state-city'
+import ProfileView from '@/components/ProfileView'
+import { PROFILE_LANGUAGES } from '@/lib/profileLanguages'
 
-const LANGUAGES = [
-  { value: 'hindi', label: 'Hindi' },
-  { value: 'telugu', label: 'Telugu' },
-  { value: 'tamil', label: 'Tamil' },
-  { value: 'kannada', label: 'Kannada' },
-  { value: 'malayalam', label: 'Malayalam' },
-  { value: 'sanskrit', label: 'Sanskrit' },
-  { value: 'english', label: 'English' },
-  { value: 'marathi', label: 'Marathi' },
-  { value: 'gujarati', label: 'Gujarati' },
-  { value: 'bengali', label: 'Bengali' },
-  { value: 'oriya', label: 'Oriya' },
-  { value: 'punjabi', label: 'Punjabi' },
-]
+const LANGUAGES = PROFILE_LANGUAGES
 
 const NAKSHATRAS = [
   'Ashwini',
@@ -118,10 +107,13 @@ function getCurrentAddressStatePlaceholderKey(countryCode: string): keyof typeof
 }
 
 export default function ProfilePage() {
-  const { user, logout, refreshUser } = useAuth()
+  const { user, loading: authLoading, refreshUser } = useAuth()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [mounted, setMounted] = useState(false)
+  // Read mode first (all details at a glance). The form opens with "Edit details", or straight away
+  // from links like "Change it in your profile" (/profile?edit=1).
+  const [editing, setEditing] = useState(false)
   const [phoneCountryCode, setPhoneCountryCode] = useState(DEFAULT_PHONE_COUNTRY_CODE)
   const [phoneLocalNumber, setPhoneLocalNumber] = useState('')
   const [phoneSaving, setPhoneSaving] = useState(false)
@@ -183,11 +175,25 @@ export default function ProfilePage() {
 
   useEffect(() => {
     setMounted(true)
+    setEditing(new URLSearchParams(window.location.search).get('edit') === '1')
   }, [])
 
+  const openEdit = () => {
+    setEditing(true)
+    window.scrollTo(0, 0)
+  }
+
+  // Leaving the form drops unsaved changes (the form is filled again from the saved profile)
+  const closeEdit = () => {
+    setEditing(false)
+    window.scrollTo(0, 0)
+    if (window.location.search.includes('edit=1')) router.replace('/profile')
+  }
+
   useEffect(() => {
-    if (!user && mounted) {
-      router.push('/login')
+    // Wait until the saved login has been checked (see family page)
+    if (!user && mounted && !authLoading) {
+      router.push('/login?returnUrl=/profile')
       return
     }
     if (user) {
@@ -226,7 +232,7 @@ export default function ProfilePage() {
         }
       }
     }
-  }, [user, mounted, router])
+  }, [user, mounted, authLoading, router, editing])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({
@@ -287,7 +293,14 @@ export default function ProfilePage() {
       } catch {
         // ignore, form already saved
       }
+      // Update the saved profile everywhere (header icon, read mode), then show the details again
+      try {
+        await refreshUser()
+      } catch {
+        // ignore, form already saved
+      }
       toast.success('Profile updated successfully')
+      closeEdit()
     } catch (error: any) {
       toast.error(error.response?.data?.detail || 'Failed to update profile')
     } finally {
@@ -295,21 +308,7 @@ export default function ProfilePage() {
     }
   }
 
-  const handleDeleteAccount = async () => {
-    const confirmed = confirm(
-      'Are you sure you want to delete your account? This will delete all your family members and sessions.'
-    )
-    if (!confirmed) return
-
-    try {
-      await api.delete('/api/users/me')
-      toast.success('Account deleted successfully')
-      logout()
-      router.push('/login')
-    } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Failed to delete account')
-    }
-  }
+  // "Delete account" moved to Settings (app/settings/page.tsx), same confirm and same API.
 
   if (!mounted) {
     return (
@@ -327,23 +326,20 @@ export default function ProfilePage() {
 
   return (
     <div className="page-bg">
-      <nav className="sacred-header">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:h-16 items-stretch sm:items-center gap-3 sm:gap-3 py-3 sm:py-0">
-            <Link href="/dashboard" className="font-cinzel text-xl font-bold text-gold-400 truncate">Pooja Sankalpam</Link>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 justify-end">
-              <HomeButton />
-              <Link href="/dashboard" className="btn-glossy btn-glossy-purple">Back to Dashboard</Link>
-              <button onClick={() => { logout(); router.push('/login') }} className="btn-glossy btn-glossy-red">Logout</button>
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SiteHeader />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {!editing ? (
+          <ProfileView user={user} onEdit={openEdit} />
+        ) : (
         <div className="sacred-card p-6 space-y-6">
           <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-            <h2 className="font-cinzel text-2xl font-bold text-sacred-800">Your Profile</h2>
+            <div className="space-y-2">
+              <h2 className="font-display text-2xl font-bold text-sacred-800">Edit your details</h2>
+              <button type="button" onClick={closeEdit} className="gold-link inline-flex min-h-[44px] items-center">
+                ← Back to your profile
+              </button>
+            </div>
             <div className="text-sm text-stone-500 sm:text-right space-y-1">
               <div>Username: {user.username}</div>
               <div>Email: {user.email}</div>
@@ -807,16 +803,24 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <button type="button" onClick={closeEdit} className="outline-btn">
+                Cancel
+              </button>
               <button type="submit" disabled={loading} className="gold-btn">
                 {loading ? 'Saving...' : 'Save Changes'}
               </button>
-              <button type="button" onClick={handleDeleteAccount} className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm">
-                Delete Account
-              </button>
             </div>
+            <p className="text-sm text-stone-500">
+              To delete your account, go to{' '}
+              <Link href="/settings" className="gold-link">
+                Settings
+              </Link>
+              .
+            </p>
           </form>
         </div>
+        )}
       </div>
     </div>
   )

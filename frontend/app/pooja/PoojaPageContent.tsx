@@ -1,15 +1,19 @@
 'use client'
 
 import { useEffect, useState, useRef, useMemo, type ReactNode } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
+import { isFullyVerified, isNotVerifiedError, verifyHref } from '@/lib/verification'
+import { isIdList, isString, readDraft, saveDraft } from '@/lib/formDraft'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
-import HomeButton from '@/components/HomeButton'
+import SiteHeader from '@/components/SiteHeader'
 import { getPoojaSlug, poojaSlugMatchesFilter } from '@/lib/poojaSlugs'
-import { motion, AnimatePresence } from 'framer-motion'
-import Select from 'react-select'
+import SankalpamLines from '@/components/SankalpamLines'
+import { lineAtTime, lineStartTimes, savedLineStarts } from '@/lib/sankalpamTiming'
+import Select, { type StylesConfig } from 'react-select'
+import { Check, Globe, Loader2, LocateFixed, MapPin, ShieldCheck } from 'lucide-react'
 import { Country, State, City } from 'country-state-city'
 
 interface Pooja {
@@ -74,20 +78,37 @@ function renderLineWithNameHighlights(line: string, names: string[]): ReactNode 
   return <>{parts}</>
 }
 
+// Audio files are served by the API server
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
+
+// Same look as the site's other inputs: 44px high, clear border, gold focus ring
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const placeSelectStyles: StylesConfig<any, false> = {
+  control: (base, state) => ({
+    ...base,
+    minHeight: 44,
+    borderColor: state.isFocused ? '#c8860a' : '#a8a29e',
+    boxShadow: state.isFocused ? '0 0 0 1px #c8860a' : 'none',
+    '&:hover': { borderColor: state.isFocused ? '#c8860a' : '#78716c' },
+  }),
+}
+
 // Available languages for Sankalpam (must match backend Language enum codes)
-const SANKALPAM_LANGUAGES: { code: string; label: string }[] = [
-  { code: 'sa', label: 'Sanskrit' },
-  { code: 'hi', label: 'Hindi' },
-  { code: 'te', label: 'Telugu' },
-  { code: 'ta', label: 'Tamil' },
-  { code: 'kn', label: 'Kannada' },
-  { code: 'ml', label: 'Malayalam' },
-  { code: 'en', label: 'English' },
-  { code: 'mr', label: 'Marathi' },
-  { code: 'gu', label: 'Gujarati' },
-  { code: 'bn', label: 'Bengali' },
-  { code: 'or', label: 'Oriya' },
-  { code: 'pa', label: 'Punjabi' },
+// `label` (English) must stay as it is: the profile's preferred_language is matched against it.
+// `native` is what people see, in the language's own script.
+const SANKALPAM_LANGUAGES: { code: string; label: string; native: string }[] = [
+  { code: 'sa', label: 'Sanskrit', native: 'संस्कृतम्' },
+  { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
+  { code: 'te', label: 'Telugu', native: 'తెలుగు' },
+  { code: 'ta', label: 'Tamil', native: 'தமிழ்' },
+  { code: 'kn', label: 'Kannada', native: 'ಕನ್ನಡ' },
+  { code: 'ml', label: 'Malayalam', native: 'മലയാളം' },
+  { code: 'en', label: 'English', native: 'English' },
+  { code: 'mr', label: 'Marathi', native: 'मराठी' },
+  { code: 'gu', label: 'Gujarati', native: 'ગુજરાતી' },
+  { code: 'bn', label: 'Bengali', native: 'বাংলা' },
+  { code: 'or', label: 'Oriya', native: 'ଓଡ଼ିଆ' },
+  { code: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
 ]
 
 // Map profile preferred_language (API returns enum value e.g. "telugu" or code "te") to dropdown code
@@ -103,58 +124,114 @@ function preferredLanguageToCode(preferred: string | undefined): string {
 const POOJA_PAGE_LABELS: Record<string, Record<string, string>> = {
   appName: { en: 'Sankalpam', te: 'సంకల్పం' },
   backToDashboard: { en: 'Back to Dashboard', te: 'డాష్‌బోర్డ్‌కు తిరిగి' },
-  goBackToCalendar: { en: 'Go Back', te: 'వెనక్కి' },
-  logout: { en: 'Logout', te: 'లాగౌట్' },
-  location: { en: 'Location', te: 'స్థానం' },
-  getCurrentLocation: { en: 'Get current location', te: 'ప్రస్తుత స్థానం పొందండి' },
-  useApproxLocation: { en: 'Use approximate location', te: 'అంచనా స్థానం ఉపయోగించండి' },
-  locationDesc: { en: 'Location where the pooja and Sankalpam are being performed. Use "Get current location" (browser GPS) or "Use approximate location" (from your internet connection). You can also enter city, state, and country manually.', te: 'పూజ మరియు సంకల్పం నిర్వహించే స్థానం. "ప్రస్తుత స్థానం పొందండి" (బ్రౌజర్ GPS) లేదా "అంచనా స్థానం ఉపయోగించండి" ఉపయోగించండి. నగరం, రాష్ట్రం మరియు దేశాన్ని మాన్యువల్‌గా నమోదు చేయవచ్చు.' },
-  latitude: { en: 'Latitude', te: 'అక్షాంశం' },
-  longitude: { en: 'Longitude', te: 'రేఖాంశం' },
-  latitudeLongitudeDesc: { en: 'Shown after you select a place above.', te: 'పైన స్థానం ఎంచుకున్న తర్వాత చూపిస్తుంది.' },
-  selectCountry: { en: 'Select country...', te: 'దేశం ఎంచుకోండి...' },
-  selectState: { en: 'Select state...', te: 'రాష్ట్రం ఎంచుకోండి...' },
-  selectProvince: { en: 'Select province...', te: 'ప్రావిన్స్ ఎంచుకోండి...' },
-  selectRegion: { en: 'Select region...', te: 'ప్రాంతం ఎంచుకోండి...' },
-  selectCity: { en: 'Select city...', te: 'నగరం ఎంచుకోండి...' },
-  city: { en: 'City *', te: 'నగరం *' },
-  state: { en: 'State *', te: 'రాష్ట్రం *' },
-  province: { en: 'Province *', te: 'ప్రావిన్స్ *' },
-  stateProvince: { en: 'State / Province *', te: 'రాష్ట్రం / ప్రావిన్స్ *' },
-  country: { en: 'Country *', te: 'దేశం *' },
-  sankalpamLanguage: { en: 'Sankalpam Language', te: 'సంకల్పం భాష' },
-  languageDesc: { en: 'Choose the language in which the Sankalpam will be generated. This overrides your profile language for this pooja.', te: 'సంకల్పం ఏ భాషలో రూపొందించబడుతుందో ఎంచుకోండి. ఈ పూజకు మీ ప్రొఫైల్ భాషను ఇది ఓవర్రైడ్ చేస్తుంది.' },
-  language: { en: 'Language', te: 'భాష' },
-  selectLanguage: { en: 'Select language...', te: 'భాష ఎంచుకోండి...' },
-  selectAPooja: { en: 'Select a Pooja', te: 'పూజ ఎంచుకోండి' },
-  poojaListDesc: { en: 'Poojas listed below have a Sankalpam template in the selected language. Choose one to generate and play a personalized Sankalpam.', te: 'ఎంచుకున్న భాషలో సంకల్పం టెంప్లేట్ ఉన్న పూజలు క్రింద ఇవ్వబడ్డాయి. వ్యక్తిగత సంకల్పాన్ని రూపొందించడానికి మరియు ప్లే చేయడానికి ఒకటి ఎంచుకోండి.' },
+  pageTitle: { en: 'Do a Pooja', hi: 'पूजा करें', te: 'పూజ చేయండి' },
+  pageIntro: {
+    en: 'Three easy steps. We have filled in what we know from your profile.',
+    hi: 'तीन आसान चरण। आपकी प्रोफ़ाइल से जो पता था, वह भर दिया है।',
+    te: 'మూడు సులభమైన దశలు. మీ ప్రొఫైల్ నుండి తెలిసినవి నింపాము.',
+  },
+  stepWhereWho: { en: 'Where and who', hi: 'कहाँ और कौन', te: 'ఎక్కడ, ఎవరు' },
+  stepStart: { en: 'Start', hi: 'आरंभ', te: 'ప్రారంభం' },
+  placeLabel: { en: 'Place of the pooja', hi: 'पूजा का स्थान', te: 'పూజ స్థలం' },
+  changePlace: { en: 'Change place', hi: 'स्थान बदलें', te: 'స్థలం మార్చండి' },
+  donePlace: { en: 'Done', hi: 'ठीक है', te: 'సరే' },
+  placeMissing: {
+    en: 'Choose the place where you are doing the pooja.',
+    hi: 'जहाँ आप पूजा कर रहे हैं, वह स्थान चुनें।',
+    te: 'మీరు పూజ చేస్తున్న స్థలాన్ని ఎంచుకోండి.',
+  },
+  placeHint: {
+    en: 'Used for the date, time and nearby river in your Sankalpam.',
+    hi: 'आपके संकल्प में तिथि, समय और पास की नदी के लिए।',
+    te: 'మీ సంకల్పంలో తిథి, సమయం, దగ్గరి నది కోసం.',
+  },
+  locating: { en: 'Finding your location…', hi: 'आपका स्थान ढूँढ रहे हैं…', te: 'మీ స్థానాన్ని కనుగొంటున్నాం…' },
+  whoTakesPart: { en: 'Who is taking part', hi: 'कौन शामिल है', te: 'ఎవరు పాల్గొంటున్నారు' },
+  you: { en: 'You', hi: 'आप', te: 'మీరు' },
+  addFamily: { en: 'Add family members', hi: 'परिवार के सदस्य जोड़ें', te: 'కుటుంబ సభ్యులను జోడించండి' },
+  gotraLabel: { en: 'Gotra', hi: 'गोत्र', te: 'గోత్రం' },
+  nakshatraLabel: { en: 'Birth star (nakshatra)', hi: 'जन्म नक्षत्र', te: 'జన్మ నక్షత్రం' },
+  openProfile: { en: 'Open profile', hi: 'प्रोफ़ाइल खोलें', te: 'ప్రొఫైల్ తెరవండి' },
+  choosePoojaFirst: { en: 'Choose a pooja above.', hi: 'ऊपर एक पूजा चुनें।', te: 'పైన ఒక పూజను ఎంచుకోండి.' },
+  goBackToCalendar: { en: 'Back to Pooja Calendar', hi: 'पूजा कैलेंडर पर वापस', te: 'వెనక్కి' },
+  logout: { en: 'Logout', hi: 'लॉग आउट', te: 'లాగౌట్' },
+  yourProfile: { en: 'Your profile', hi: 'आपकी प्रोफ़ाइल', te: 'మీ ప్రొఫైల్' },
+  settings: { en: 'Settings', hi: 'सेटिंग्स', te: 'సెట్టింగ్‌లు' },
+  getCurrentLocation: { en: 'Use my current location', hi: 'मेरा अभी का स्थान लें', te: 'ప్రస్తుత స్థానం పొందండి' },
+  useApproxLocation: { en: 'Use approximate location', hi: 'अनुमानित स्थान लें', te: 'అంచనా స్థానం ఉపయోగించండి' },
+  selectCountry: { en: 'Select country...', hi: 'देश चुनें...', te: 'దేశం ఎంచుకోండి...' },
+  selectState: { en: 'Select state...', hi: 'राज्य चुनें...', te: 'రాష్ట్రం ఎంచుకోండి...' },
+  selectProvince: { en: 'Select province...', hi: 'प्रांत चुनें...', te: 'ప్రావిన్స్ ఎంచుకోండి...' },
+  selectRegion: { en: 'Select region...', hi: 'क्षेत्र चुनें...', te: 'ప్రాంతం ఎంచుకోండి...' },
+  selectCity: { en: 'Select city...', hi: 'शहर चुनें...', te: 'నగరం ఎంచుకోండి...' },
+  city: { en: 'City *', hi: 'शहर *', te: 'నగరం *' },
+  state: { en: 'State *', hi: 'राज्य *', te: 'రాష్ట్రం *' },
+  province: { en: 'Province *', hi: 'प्रांत *', te: 'ప్రావిన్స్ *' },
+  stateProvince: { en: 'State / Province *', hi: 'राज्य / प्रांत *', te: 'రాష్ట్రం / ప్రావిన్స్ *' },
+  country: { en: 'Country *', hi: 'देश *', te: 'దేశం *' },
+  sankalpamLanguage: { en: 'Language of the Sankalpam', hi: 'संकल्प की भाषा', te: 'సంకల్పం భాష' },
+  languageDesc: {
+    en: 'The Sankalpam will be read in this language. Your profile language stays the same.',
+    hi: 'संकल्प इसी भाषा में पढ़ा जाएगा। आपकी प्रोफ़ाइल की भाषा नहीं बदलेगी।',
+    te: 'సంకల్పం ఈ భాషలో చదవబడుతుంది. మీ ప్రొఫైల్ భాష మారదు.',
+  },
+  language: { en: 'Language', hi: 'भाषा', te: 'భాష' },
+  selectAPooja: { en: 'Choose a pooja', hi: 'पूजा चुनें', te: 'పూజ ఎంచుకోండి' },
+  poojaListDesc: {
+    en: 'These poojas are ready in the language you chose.',
+    hi: 'ये पूजाएँ आपकी चुनी हुई भाषा में तैयार हैं।',
+    te: 'ఈ పూజలు మీరు ఎంచుకున్న భాషలో సిద్ధంగా ఉన్నాయి.',
+  },
   selectLangFirst: { en: 'Select a language above to see available poojas.', te: 'అందుబాటులో ఉన్న పూజలను చూడడానికి పైన భాషను ఎంచుకోండి.' },
-  noPoojasForLang: { en: 'No poojas available for this language. Add template files under backend/templates/ for the selected language, or choose Sanskrit/Hindi.', te: 'ఈ భాషకు పూజలు అందుబాటులో లేవు. ఎంచుకున్న భాషకు backend/templates/ కింద టెంప్లేట్ ఫైల్‌లను జోడించండి, లేదా సంస్కృతం/హిందీ ఎంచుకోండి.' },
-  duration: { en: 'Duration', te: 'వ్యవధి' },
-  minutes: { en: 'minutes', te: 'నిమిషాలు' },
-  selected: { en: 'Selected', te: 'ఎంచుకున్నారు' },
-  selectAndStart: { en: 'Select & Start', te: 'ఎంచుకొని ప్రారంభించండి' },
-  sankalpam: { en: 'Sankalpam', te: 'సంకల్పం' },
-  nearbyRiver: { en: 'Nearby River', te: 'దగ్గరి నది' },
-  generatingSankalpam: { en: 'Generating Sankalpam...', te: 'సంకల్పం రూపొందిస్తోంది...' },
-  playSankalpam: { en: 'Play Sankalpam', te: 'సంకల్పం ప్లే చేయండి' },
-  playing: { en: 'Playing...', te: 'ప్లే అవుతోంది...' },
-  pause: { en: 'Pause', te: 'విరామం' },
-  rewind: { en: 'Rewind', te: 'వెనుకకు' },
-  forward: { en: 'Forward', te: 'ముందుకు' },
-  audioUnavailable: { en: 'Audio generation in progress or unavailable. Visual playback only.', te: 'ఆడియో రూపొందణ ప్రగతిలో లేదా అందుబాటులో లేదు. విజువల్ ప్లేబ్యాక్ మాత్రమే.' },
-  sankalpaSetupTitle: { en: 'Sankalpa setup', te: 'సంకల్ప తయారీ' },
-  sankalpaSetupParticipants: { en: 'Who is participating in this pooja with you?', te: 'ఈ పూజలో మీతో పాటు ఎవరెవరు పాల్గొంటున్నారు?' },
-  profileReadyBadge: { en: 'Your details are ready for Sankalpam', te: 'మీ వివరాలు సంకల్పానికి సిద్ధంగా ఉన్నాయి' },
-  profileIncompleteBadge: { en: 'Add gotra and nakshatra (or rashi) in your profile for the best experience', te: 'మంచి అనుభవానికి ప్రొఫైల్‌లో గోత్రం మరియు నక్షత్రం (లేదా రాశి) జోడించండి' },
-  gotraNakshatraSection: { en: 'Gotra & birth star', te: 'గోత్ర & నక్షత్ర నిర్ధారణ' },
-  editRitualDetails: { en: 'Edit for today', te: 'ఈ రోజు కోసం మార్చు' },
-  sankalpaIntentLabel: { en: 'Purpose (Telugu elaboration)', te: 'సంకల్ప ఉద్దేశం' },
+  noPoojasForLang: {
+    en: 'No pooja is ready in this language yet. Please choose another language above.',
+    hi: 'इस भाषा में अभी कोई पूजा तैयार नहीं है। कृपया ऊपर कोई दूसरी भाषा चुनें।',
+    te: 'ఈ భాషలో ఇంకా ఏ పూజా సిద్ధంగా లేదు. దయచేసి పైన మరో భాషను ఎంచుకోండి.',
+  },
+  duration: { en: 'Duration', hi: 'अवधि', te: 'వ్యవధి' },
+  minutes: { en: 'minutes', hi: 'मिनट', te: 'నిమిషాలు' },
+  sankalpam: { en: 'Sankalpam', hi: 'संकल्प', te: 'సంకల్పం' },
+  nearbyRiver: { en: 'Nearby river', hi: 'पास की नदी', te: 'దగ్గరి నది' },
+  generatingSankalpam: { en: 'Preparing your Sankalpam…', hi: 'आपका संकल्प तैयार हो रहा है…', te: 'మీ సంకల్పం సిద్ధమవుతోంది…' },
+  playSankalpam: { en: 'Play Sankalpam', hi: 'संकल्प चलाएँ', te: 'సంకల్పం ప్లే చేయండి' },
+  playing: { en: 'Playing...', hi: 'चल रहा है...', te: 'ప్లే అవుతోంది...' },
+  pause: { en: 'Pause', hi: 'रोकें', te: 'విరామం' },
+  rewind: { en: 'Back', hi: 'पीछे', te: 'వెనుకకు' },
+  forward: { en: 'Forward', hi: 'आगे', te: 'ముందుకు' },
+  audioPreparing: {
+    en: 'Preparing the audio. You can start reading meanwhile.',
+    hi: 'आवाज़ तैयार हो रही है। तब तक आप पढ़ना शुरू कर सकते हैं।',
+    te: 'ఆడియో సిద్ధమవుతోంది. ఈలోగా మీరు చదవడం ప్రారంభించవచ్చు.',
+  },
+  audioUnavailable: {
+    en: 'Audio is not available right now. Press Play to read along line by line.',
+    hi: 'अभी आवाज़ उपलब्ध नहीं है। "संकल्प चलाएँ" दबाएँ, पंक्तियाँ एक-एक करके आगे बढ़ेंगी।',
+    te: 'ప్రస్తుతం ఆడియో అందుబాటులో లేదు. వరుసగా చదవడానికి ప్లే నొక్కండి.',
+  },
+  profileIncompleteBadge: {
+    en: 'Add your gotra and birth star in your profile, so they are in your Sankalpam.',
+    hi: 'अपनी प्रोफ़ाइल में गोत्र और जन्म नक्षत्र जोड़ें, ताकि वे आपके संकल्प में आएँ।',
+    te: 'మంచి అనుభవానికి ప్రొఫైల్‌లో గోత్రం మరియు నక్షత్రం (లేదా రాశి) జోడించండి',
+  },
+  gotraNakshatraSection: { en: 'Gotra and birth star', hi: 'गोत्र और जन्म नक्षत्र', te: 'గోత్ర & నక్షత్ర నిర్ధారణ' },
+  editRitualDetails: { en: 'Edit for today', hi: 'आज के लिए बदलें', te: 'ఈ రోజు కోసం మార్చు' },
+  sankalpaIntentLabel: { en: 'Purpose of the Sankalpam', hi: 'संकल्प का उद्देश्य', te: 'సంకల్ప ఉద్దేశం' },
   intentGeneral: { en: 'General wellbeing', te: 'సాధారణ శ్రేయస్సు' },
   intentHealth: { en: 'Health & longevity', te: 'ఆరోగ్యం' },
   intentWealth: { en: 'Wealth', te: 'ఐశ్వర్యం' },
   intentPapam: { en: 'Removal of sins', te: 'పాప నివృత్తి' },
   intentBusiness: { en: 'Business growth', te: 'వ్యాపారాభివృద్ధి' },
+  verifyNeededTitle: {
+    en: 'One last step before you start',
+    hi: 'शुरू करने से पहले एक आख़िरी कदम',
+    te: 'ప్రారంభించే ముందు చివరి అడుగు',
+  },
+  verifyNeededBody: {
+    en: 'Please verify your email and phone. It takes about a minute, and then you come back to this page.',
+    hi: 'कृपया अपना ईमेल और फ़ोन वेरिफ़ाई करें। लगभग एक मिनट लगेगा, फिर आप इसी पेज पर लौट आएँगे।',
+    te: 'దయచేసి మీ ఇమెయిల్ మరియు ఫోన్‌ను ధృవీకరించండి. సుమారు ఒక నిమిషం పడుతుంది, తర్వాత మీరు ఈ పేజీకి తిరిగి వస్తారు.',
+  },
+  verifyNow: { en: 'Verify now', hi: 'अभी वेरिफ़ाई करें', te: 'ఇప్పుడే ధృవీకరించండి' },
   startThePooja: {
     en: 'Start the Pooja',
     te: 'పూజను ప్రారంభించండి',
@@ -196,62 +273,6 @@ const POOJA_PAGE_LABELS: Record<string, Record<string, string>> = {
     bn: 'পরিষ্কার পবিত্র স্থান প্রস্তুত করুন; স্নান করে উপযুক্ত বস্ত্র পরিধান করুন; সংকল্পের আগে বেদি সাজান।',
     or: 'ସ୍ୱଚ୍ଛ ପବିତ୍ର ସ୍ଥାନ ପ୍ରସ୍ତୁତ କରନ୍ତୁ; ସ୍ନାନ କରି ଉପଯୁକ୍ତ ବସ୍ତ୍ର ପିନ୍ଧନ୍ତୁ; ସଂକଳ୍ପ ପୂର୍ବେ ବେଦୀ ବ୍ୟବସ୍ଥା କରନ୍ତୁ।',
     pa: 'ਸਾਫ਼ ਪਵਿੱਤਰ ਸਥਾਨ ਤਿਆਰ ਕਰੋ; ਇਸ਼ਨਾਨ ਕਰਕੇ ਢੁਕਵੇਂ ਕਪੜੇ ਪਾਓ; ਸੰਕਲਪ ਤੋਂ ਪਹਿਲਾਂ ਵੇਦੀ ਤਿਆਰ ਕਰੋ।',
-  },
-  poojaMaterialTitle: {
-    en: 'Materials required',
-    te: 'అవసరమైన సామగ్రి',
-    hi: 'आवश्यक सामग्री',
-    sa: 'आवश्यकाः द्रव्याः',
-    ta: 'தேவையான பொருட்கள்',
-    kn: 'ಅಗತ್ಯವಿರುವ ಸಾಮಗ್ರಿಗಳು',
-    ml: 'ആവശ്യമായ സാമഗ്രികൾ',
-    mr: 'आवश्यक साहित्य',
-    gu: 'જરૂરી સામગ્રી',
-    bn: 'প্রয়োজনীয় সামগ্রী',
-    or: 'ଆବଶ୍ୟକ ସାମଗ୍ରୀ',
-    pa: 'ਲੋੜੀਂਦੀ ਸਮਗ੍ਰੀ',
-  },
-  poojaMaterialBody: {
-    en: 'Flowers, lamps, incense, naivedyam, and other items depend on your tradition. Open the full list for this pooja.',
-    te: 'పువ్వులు, దీపాలు, అగరువత్తులు, నైవేద్యం మొదలైనవి మీ సంప్రదాయాన్ని బట్టి మారుతాయి. ఈ పూజకు పూర్తి జాబితాను తెరవండి.',
-    hi: 'फूल, दीप, धूप, नैवेद्य आदि आपकी परंपरा पर निर्भर करते हैं। इस पूजा की पूरी सूची देखें।',
-    sa: 'पुष्पाणि, दीपाः, धूपः, नैवेद्यं च परम्परायाम् अधीनाः। अस्याः पूजायाः सम्पूर्णं सूच्यां पश्यतु।',
-    ta: 'மலர், விளக்கு, தூபம், நைவேத்யம் முதலியன பாரம்பரியத்தைப் பொறுத்து மாறும். முழு பட்டியலைத் திறக்கவும்.',
-    kn: 'ಹೂವು, ದೀಪ, ಧೂಪ, ನೈವೇದ್ಯ ಮುಂತಾದವು ಸಂಪ್ರದಾಯಕ್ಕೆ ಅನುಗುಣವಾಗುತ್ತವೆ. ಪೂರ್ಣ ಪಟ್ಟಿಗೆ ಹೋಗಿ.',
-    ml: 'പുഷ്പങ്ങൾ, വിളക്ക്, ധൂപം, നൈവേദ്യം എന്നിവ പാരമ്പര്യമനുസരിച്ച് വ്യത്യാസപ്പെടും. പൂർണ്ണ പട്ടിക തുറക്കുക.',
-    mr: 'फुले, दिवा, धूप, नैवेद्य इतर सामग्री परंपरेनुसार बदलते. पूर्ण यादी पाहा.',
-    gu: 'ફૂલ, દીવો, ધૂપ, નૈવેદ્ય વગેરે પરંપરા અનુસાર બદલાય છે. સંપૂર્ણ યાદી દેખો.',
-    bn: 'ফুল, প্রদীপ, ধূপ, নৈবেদ্য ইত্যাদি পরম্পরা অনুযায়ী ভিন্ন হতে পারে। সম্পূর্ণ তালিকা দেখুন।',
-    or: 'ଫୁଲ, ଦୀପ, ଧୂପ, ନୈବେଦ୍ୟ ଇତ୍ୟାଦି ପରମ୍ପରା ଅନୁସାରେ ଭିନ୍ନ ହୋଇପାରେ। ସମ୍ପୂର୍ଣ ତାଲିକା ଦେଖନ୍ତୁ।',
-    pa: 'ਫੁੱਲ, ਦੀਵੇ, ਧੂਪ, ਨੈਵੇਦ ਆਦਿ ਰੀਤ ਅਨੁਸਾਰ ਬਦਲਦੇ ਹਨ। ਪੂਰੀ ਸੂਚੀ ਖੋਲ੍ਹੋ।',
-  },
-  readinessLinkLabel: {
-    en: 'Preparation guide',
-    te: 'సిద్ధత మార్గదర్శకం',
-    hi: 'तैयारी मार्गदर्शिका',
-    sa: 'सन्नाह-निर्देशिका',
-    ta: 'தயாரிப்பு வழிகாட்டி',
-    kn: 'ತಯಾರಿ ಮಾರ್ಗದರ್ಶಿ',
-    ml: 'തയ്യാറെടുപ്പ് മാർഗ്ഗനിർദ്ദേശം',
-    mr: 'तयारी मार्गदर्शक',
-    gu: 'તૈયારી માર્ગદર્શિકા',
-    bn: 'প্রস্তুতি নির্দেশিকা',
-    or: 'ପ୍ରସ୍ତୁତି ମାର୍ଗଦର୍ଶିକା',
-    pa: 'ਤਿਆਰੀ ਗਾਈਡ',
-  },
-  itemsLinkLabel: {
-    en: 'Full materials list',
-    te: 'పూర్తి సామగ్రి జాబితా',
-    hi: 'पूरी सामग्री सूची',
-    sa: 'सम्पूर्ण-द्रव्य-सूची',
-    ta: 'முழு பொருட்கள் பட்டியல்',
-    kn: 'ಪೂರ್ಣ ಸಾಮಗ್ರಿ ಪಟ್ಟಿ',
-    ml: 'പൂർണ്ണ സാമഗ്രി പട്ടിക',
-    mr: 'संपूर्ण साहित्य यादी',
-    gu: 'સંપૂર્ણ સામગ્રી યાદી',
-    bn: 'সম্পূর্ণ সামগ্রীর তালিকা',
-    or: 'ସମ୍ପୂର୍ଣ ସାମଗ୍ରୀ ତାଲିକା',
-    pa: 'ਪੂਰੀ ਸਮਗ੍ਰੀ ਸੂਚੀ',
   },
 }
 
@@ -311,6 +332,24 @@ function matchesIncludedPooja(name: string, includedPooja: 'ganesha' | 'lakshmi'
   return true
 }
 
+/** What this page keeps in the tab, so Back or a reload does not lose it (see lib/formDraft.ts) */
+type PoojaDraft = {
+  /** The profile values the place and language were based on; if the profile changed since, the profile wins */
+  profileStamp: string
+  location: { city: string; state: string; country: string; latitude: string; longitude: string }
+  countryCode: string
+  stateCode: string
+  language: string
+  chosenPoojaId: number | null
+  participantIds: number[] | null
+  intent: string
+  showGotraNakEdit: boolean
+  gotra: string
+  nakshatra: string
+}
+
+const SANKALPA_INTENTS = ['general', 'health', 'wealth', 'papam', 'business']
+
 export function PoojaPageContent({
   includedPooja = null,
   filterPoojaSlug = null,
@@ -333,11 +372,19 @@ export function PoojaPageContent({
     setFromCalendar(fromQuery)
   }, [fromCalendarProp, searchParams])
   const effectivePoojaSlug = filterPoojaSlug ?? poojaSlugFromUrl
-  const { user, loading: authLoading, logout } = useAuth()
+  const { user, loading: authLoading, refreshUser } = useAuth()
   const router = useRouter()
+  const pathname = usePathname()
+  // Starting needs a verified email and phone; until then step 3 shows a "Verify now" button
+  const needsVerification = !!user && !isFullyVerified(user)
+  const queryString = searchParams.toString()
+  const verifyLink = verifyHref(queryString ? `${pathname}?${queryString}` : pathname)
 
   const [poojas, setPoojas] = useState<Pooja[]>([])
-  const [loading, setLoading] = useState(false)
+  // Only the pooja list waits for this; the rest of the page shows at once
+  const [poojasLoading, setPoojasLoading] = useState(true)
+  const poojaFetchIdRef = useRef(0)
+  const [chosenPoojaId, setChosenPoojaId] = useState<number | null>(null)
   const [selectedPooja, setSelectedPooja] = useState<Pooja | null>(null)
   const [sankalpamLanguageCode, setSankalpamLanguageCode] = useState<string>('en')
 
@@ -352,7 +399,11 @@ export function PoojaPageContent({
   // Country/state/city use country-state-city (states by country, cities by country+state or country-only)
   const [selectedCountryCode, setSelectedCountryCode] = useState<string>('')
   const [selectedStateCode, setSelectedStateCode] = useState<string>('')
-  const [geocodeLoading, setGeocodeLoading] = useState(false)
+  const [placeEditorOpen, setPlaceEditorOpen] = useState(false)
+  const [locating, setLocating] = useState(false)
+  // True once the profile has been read (or could not be), so an empty place means "really empty"
+  const [profileChecked, setProfileChecked] = useState(false)
+  const sankalpamPanelRef = useRef<HTMLElement | null>(null)
 
   // Some countries have no states/provinces; options depend on selected country
   const statesForCountry = useMemo(
@@ -366,6 +417,10 @@ export function PoojaPageContent({
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentLine, setCurrentLine] = useState(0)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  // The text comes back in 1-2 s; the audio takes 10-20 s more and is made separately
+  const [audioState, setAudioState] = useState<'idle' | 'loading' | 'ready' | 'failed'>('idle')
+  // Bumped on every new Start or language change, so a late answer for an older sankalpam is ignored
+  const generationIdRef = useRef(0)
   const [playbackCurrentTime, setPlaybackCurrentTime] = useState(0)
   const [playbackDuration, setPlaybackDuration] = useState(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -390,12 +445,32 @@ export function PoojaPageContent({
   const [nakshatraOverride, setNakshatraOverride] = useState('')
   const familyHydratedRef = useRef(false)
 
+  // What was filled in earlier in this tab (Back, or a reload after the page got stuck)
+  const draftRef = useRef<Partial<PoojaDraft> | null>(null)
+  const draftReadRef = useRef(false)
+  const profileStampRef = useRef('')
+  const draftKey = user ? `pooja:${user.id}` : ''
+
+  useEffect(() => {
+    if (!draftKey || draftReadRef.current) return
+    draftReadRef.current = true
+    const d = readDraft<PoojaDraft>(draftKey)
+    draftRef.current = d
+    if (!d) return
+    if (isString(d.intent) && SANKALPA_INTENTS.includes(d.intent)) setSankalpaIntent(d.intent)
+    if (typeof d.showGotraNakEdit === 'boolean') setShowGotraNakEdit(d.showGotraNakEdit)
+    if (isString(d.gotra)) setGotraOverride(d.gotra)
+    if (isString(d.nakshatra)) setNakshatraOverride(d.nakshatra)
+    // Kept only if that pooja is still in the list once it loads (see fetchPoojas)
+    if (typeof d.chosenPoojaId === 'number') setChosenPoojaId(d.chosenPoojaId)
+  }, [draftKey])
+
   // Fetch latest user profile when Pooja page loads so we have current Country, State, City
   useEffect(() => {
     if (authLoading || !user) return
     api.get('/api/auth/me')
       .then((res) => setUserProfileForLocation(res.data))
-      .catch(() => {})
+      .catch(() => setProfileChecked(true))
   }, [authLoading, user])
 
   useEffect(() => {
@@ -423,6 +498,12 @@ export function PoojaPageContent({
       setParticipantIds([])
       return
     }
+    const saved = draftRef.current?.participantIds
+    if (isIdList(saved)) {
+      const ids = new Set(familyMembers.map((m) => m.id))
+      setParticipantIds(saved.filter((id) => ids.has(id)))
+      return
+    }
     setParticipantIds(familyMembers.filter((m) => !m.is_deceased).map((m) => m.id))
   }, [familyMembers])
 
@@ -444,6 +525,26 @@ export function PoojaPageContent({
     const state = currentState || birthState
     const country = currentCountry || birthCountry
     const prefLang = userProfileForLocation.preferred_language
+
+    // Filled in earlier in this tab, and the profile has not changed since: keep what they chose
+    const stamp = JSON.stringify([currentCity, currentState, currentCountry, birthCity, birthState, birthCountry, prefLang || ''])
+    profileStampRef.current = stamp
+    const d = draftRef.current
+    if (d && d.profileStamp === stamp && d.location && typeof d.location === 'object') {
+      const loc = d.location
+      setLocation({
+        city: isString(loc.city) ? loc.city : '',
+        state: isString(loc.state) ? loc.state : '',
+        country: isString(loc.country) ? loc.country : '',
+        latitude: isString(loc.latitude) ? loc.latitude : '',
+        longitude: isString(loc.longitude) ? loc.longitude : '',
+      })
+      setSelectedCountryCode(isString(d.countryCode) ? d.countryCode : '')
+      setSelectedStateCode(isString(d.stateCode) ? d.stateCode : '')
+      setSankalpamLanguageCode(isString(d.language) && d.language ? d.language : preferredLanguageToCode(prefLang) || 'en')
+      setProfileChecked(true)
+      return
+    }
 
     if (country || state || city) {
       let countryCode = ''
@@ -477,6 +578,7 @@ export function PoojaPageContent({
 
     const langCode = preferredLanguageToCode(prefLang)
     setSankalpamLanguageCode(langCode || 'en')
+    setProfileChecked(true)
   }, [userProfileForLocation])
 
   // When location is set from Get current location / IP, sync country and state codes so dropdowns show correctly
@@ -497,16 +599,55 @@ export function PoojaPageContent({
     }
   }, [location.state, selectedCountryCode, selectedStateCode])
 
-  // Redirect to login only after auth state is known
+  // Keep what is filled in, so Back or a reload does not make them fill it in again
+  useEffect(() => {
+    if (!draftKey || !profileChecked) return
+    const savedIds = draftRef.current?.participantIds
+    saveDraft<PoojaDraft>(draftKey, {
+      profileStamp: profileStampRef.current,
+      location,
+      countryCode: selectedCountryCode,
+      stateCode: selectedStateCode,
+      language: sankalpamLanguageCode,
+      chosenPoojaId,
+      // Family list not loaded yet: keep the earlier choice instead of forgetting it
+      participantIds: participantIds ?? (isIdList(savedIds) ? savedIds : null),
+      intent: sankalpaIntent,
+      showGotraNakEdit,
+      gotra: gotraOverride,
+      nakshatra: nakshatraOverride,
+    })
+  }, [
+    draftKey,
+    profileChecked,
+    location,
+    selectedCountryCode,
+    selectedStateCode,
+    sankalpamLanguageCode,
+    chosenPoojaId,
+    participantIds,
+    sankalpaIntent,
+    showGotraNakEdit,
+    gotraOverride,
+    nakshatraOverride,
+  ])
+
+  // Not logged in: send to login, and come back to this same pooja (login page tells them why) afterwards
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/login')
+      const back = window.location.pathname + window.location.search
+      router.push(`/login?returnUrl=${encodeURIComponent(back)}`)
     }
   }, [authLoading, user, router])
 
   // When language is selected, load poojas for that language; when language is cleared or changed, clear selection
   useEffect(() => {
-    if (!authLoading && user) {
+    // Wait for the profile, so the list is fetched once, in the profile's language
+    if (!authLoading && user && profileChecked) {
+      generationIdRef.current++
+      stopVisualPlayback()
+      setSankalpamLoading(false)
+      setAudioState('idle')
       if (sankalpamLanguageCode) {
         fetchPoojas(sankalpamLanguageCode)
         setSelectedPooja(null)
@@ -519,15 +660,17 @@ export function PoojaPageContent({
         setSelectedPooja(null)
         setSankalpam(null)
         setAudioUrl(null)
-        setLoading(false)
+        setPoojasLoading(false)
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, user, sankalpamLanguageCode, includedPooja, filterPoojaSlug, effectivePoojaSlug])
+  }, [authLoading, user, profileChecked, sankalpamLanguageCode, includedPooja, filterPoojaSlug, effectivePoojaSlug])
 
   const fetchPoojas = async (languageCode: string) => {
+    // Ignore an older answer that arrives after a newer one (e.g. language changed quickly)
+    const fetchId = ++poojaFetchIdRef.current
     try {
-      setLoading(true)
+      setPoojasLoading(true)
       const response = await api.get('/api/pooja/list', {
         params: languageCode ? { language_code: languageCode } : undefined,
       })
@@ -559,12 +702,18 @@ export function PoojaPageContent({
         return a.name.localeCompare(b.name)
       })
 
+      if (fetchId !== poojaFetchIdRef.current) return
       setPoojas(poojaList)
+      // One pooja (e.g. opened from the calendar): it is chosen already. Several: keep the choice if still there.
+      setChosenPoojaId((prev) =>
+        poojaList.length === 1 ? poojaList[0].id : poojaList.some((p) => p.id === prev) ? prev : null
+      )
     } catch (error) {
+      if (fetchId !== poojaFetchIdRef.current) return
       console.error('Error fetching poojas:', error)
       toast.error('Failed to load poojas')
     } finally {
-      setLoading(false)
+      if (fetchId === poojaFetchIdRef.current) setPoojasLoading(false)
     }
   }
 
@@ -593,8 +742,7 @@ export function PoojaPageContent({
 
   // Fallback: get approximate location from IP (works when browser geolocation is blocked or fails)
   const getApproximateLocationFromIP = async () => {
-    toast.info('Getting approximate location from your internet connection…')
-    setSankalpamLoading(true)
+    setLocating(true)
     try {
       const res = await fetch('https://ipapi.co/json/')
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -604,6 +752,8 @@ export function PoojaPageContent({
       const country = data.country_name || data.country_code || ''
       const lat = data.latitude != null ? String(data.latitude) : ''
       const lon = data.longitude != null ? String(data.longitude) : ''
+      setSelectedCountryCode('')
+      setSelectedStateCode('')
       setLocation({
         city,
         state,
@@ -611,12 +761,12 @@ export function PoojaPageContent({
         latitude: lat,
         longitude: lon,
       })
-      toast.success('Approximate location set from your IP. You can edit the fields if needed.')
+      toast.success('Approximate location set. You can change it if needed.')
     } catch (err) {
       console.error('[Pooja Location] IP lookup failed:', err)
-      toast.error('Could not get location from IP. Please enter city, state, and country manually.')
+      toast.error('Could not find your location. Please choose country, state and city.')
     } finally {
-      setSankalpamLoading(false)
+      setLocating(false)
     }
   }
 
@@ -641,9 +791,8 @@ export function PoojaPageContent({
       }
     }
 
-    toast.info('Getting your location… Allow when your browser asks.')
     try {
-      setSankalpamLoading(true)
+      setLocating(true)
 
       navigator.geolocation.getCurrentPosition(
         async (position) => {
@@ -665,6 +814,8 @@ export function PoojaPageContent({
               })
 
               if (response.data.city || response.data.state || response.data.country) {
+                setSelectedCountryCode('')
+                setSelectedStateCode('')
                 setLocation({
                   city: response.data.city || '',
                   state: response.data.state || '',
@@ -672,7 +823,7 @@ export function PoojaPageContent({
                   latitude: lat,
                   longitude: lon,
                 })
-                toast.success('Location detected from coordinates!')
+                toast.success('Location found.')
               } else {
                 toast.warning('Coordinates obtained. Enter city, state, and country manually if needed.')
               }
@@ -692,7 +843,7 @@ export function PoojaPageContent({
             console.error('[Pooja Location] Process error:', error)
             toast.error('Error processing location data. Please enter manually.')
           } finally {
-            setSankalpamLoading(false)
+            setLocating(false)
           }
         },
         (error) => {
@@ -714,7 +865,7 @@ export function PoojaPageContent({
           }
 
           toast.error(errorMessage)
-          setSankalpamLoading(false)
+          setLocating(false)
         },
         {
           enableHighAccuracy: false, // false often works better on desktop (faster, fewer timeouts)
@@ -725,17 +876,18 @@ export function PoojaPageContent({
     } catch (error) {
       console.error('[Pooja Location] getCurrentLocation error:', error)
       toast.error('An error occurred. Try "Use approximate location" or enter manually.')
-      setSankalpamLoading(false)
+      setLocating(false)
     }
   }
 
-  // Forward geocode: when country, state, city are selected, fetch lat/lon and set display-only fields
+  // Forward geocode: when country, state, city are selected, fetch lat/lon in the background.
+  // No pop-up messages: people did not ask for this, and the sankalpam still works with
+  // city/state/country alone if it fails.
   const fetchLatLonFromPlace = async (city: string, state: string, country: string) => {
     const c = city?.trim()
     const s = state?.trim()
     const co = country?.trim()
     if (!c || !co) return
-    setGeocodeLoading(true)
     try {
       const response = await api.get('/api/templates/forward-geocode', {
         params: { city: c, state: s, country: co },
@@ -743,17 +895,9 @@ export function PoojaPageContent({
       const lat = response.data?.latitude ?? ''
       const lon = response.data?.longitude ?? ''
       setLocation((prev) => ({ ...prev, latitude: lat, longitude: lon }))
-      if (lat && lon) {
-        toast.success('Coordinates updated for selected place.')
-      } else {
-        toast.warning('Could not resolve coordinates for this place. Sankalpam may use default location.')
-      }
     } catch (err) {
       console.error('Forward geocode failed:', err)
-      toast.error('Could not get coordinates for this place.')
       setLocation((prev) => ({ ...prev, latitude: '', longitude: '' }))
-    } finally {
-      setGeocodeLoading(false)
     }
   }
 
@@ -784,7 +928,8 @@ export function PoojaPageContent({
     })
   }
 
-  const generateSankalpam = async (sessionId: number) => {
+  const generateSankalpam = async (sessionId: number, genId: number) => {
+    let textReady = false
     try {
       setSankalpamLoading(true)
 
@@ -798,9 +943,6 @@ export function PoojaPageContent({
         setSankalpamLoading(false)
         return
       }
-
-      // Ensure session exists (will raise if not found)
-      await api.get(`/api/pooja/session/${sessionId}`)
 
       // Generate sankalpam for this session, location, and selected language
       // Send browser timezone so Panchang (tithi, nakshatra, yoga, karana) is correct for user's location
@@ -820,35 +962,77 @@ export function PoojaPageContent({
           showGotraNakEdit && gotraOverride.trim() ? gotraOverride.trim() : undefined,
         override_birth_nakshatra:
           showGotraNakEdit && nakshatraOverride.trim() ? nakshatraOverride.trim() : undefined,
+        // Show the text at once; the audio is asked for below
+        with_audio: false,
       })
+      if (genId !== generationIdRef.current) return
 
       const sankalpamData: SankalpamData = response.data
       setSankalpam(sankalpamData)
+      textReady = true
 
+      // An older server makes the audio together with the text: use it as it is
       if (sankalpamData.sankalpam_audio_url) {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
-        setAudioUrl(`${baseUrl}${sankalpamData.sankalpam_audio_url}`)
+        setAudioUrl(`${API_BASE_URL}${sankalpamData.sankalpam_audio_url}`)
+        setAudioState('ready')
+        textReady = false
       } else {
         setAudioUrl(null)
       }
     } catch (error: any) {
+      if (genId !== generationIdRef.current) return
       console.error('Error generating sankalpam:', error)
       toast.error(error.response?.data?.detail || 'Failed to generate sankalpam')
       setSankalpam(null)
       setAudioUrl(null)
     } finally {
-      setSankalpamLoading(false)
-      setIsPlaying(false)
-      setCurrentLine(0)
-      setPlaybackCurrentTime(0)
-      setPlaybackDuration(0)
+      if (genId === generationIdRef.current) {
+        setSankalpamLoading(false)
+        setIsPlaying(false)
+        setCurrentLine(0)
+        setPlaybackCurrentTime(0)
+        setPlaybackDuration(0)
+      }
+    }
+    if (textReady) void loadAudio(sessionId, genId)
+  }
+
+  // Ask the server to make the audio for a sankalpam whose text is already on screen
+  const loadAudio = async (sessionId: number, genId: number) => {
+    setAudioState('loading')
+    try {
+      const response = await api.post(`/api/sankalpam/session/${sessionId}/audio`, {
+        language_code: sankalpamLanguageCode || undefined,
+      })
+      if (genId !== generationIdRef.current) return
+      const url = response.data?.sankalpam_audio_url
+      if (url) {
+        setAudioUrl(`${API_BASE_URL}${url}`)
+        setAudioState('ready')
+      } else {
+        setAudioState('failed')
+      }
+    } catch (error) {
+      if (genId !== generationIdRef.current) return
+      console.error('Error making sankalpam audio:', error)
+      setAudioState('failed')
+    }
+  }
+
+  const stopVisualPlayback = () => {
+    if (visualIntervalRef.current) {
+      clearInterval(visualIntervalRef.current)
+      visualIntervalRef.current = null
     }
   }
 
   const handleSelectPooja = async (pooja: Pooja) => {
+    const genId = ++generationIdRef.current
+    stopVisualPlayback()
     setSelectedPooja(pooja)
     setSankalpam(null)
     setAudioUrl(null)
+    setAudioState('idle')
     setIsPlaying(false)
     setCurrentLine(0)
     setPlaybackCurrentTime(0)
@@ -865,6 +1049,8 @@ export function PoojaPageContent({
         return
       }
 
+      // Busy from the first click, so a second click does not start a second session
+      setSankalpamLoading(true)
       const response = await api.post('/api/pooja/session', {
         pooja_id: pooja.id,
         location_city: city,
@@ -874,8 +1060,16 @@ export function PoojaPageContent({
         longitude: location.longitude || null,
       })
 
-      await generateSankalpam(response.data.id)
+      if (genId !== generationIdRef.current) return
+      await generateSankalpam(response.data.id, genId)
     } catch (error: any) {
+      if (genId !== generationIdRef.current) return
+      setSankalpamLoading(false)
+      if (isNotVerifiedError(error)) {
+        setSelectedPooja(null)
+        void refreshUser()
+        return
+      }
       toast.error(error.response?.data?.detail || 'Failed to start pooja session')
     }
   }
@@ -885,14 +1079,28 @@ export function PoojaPageContent({
     () => (sankalpam?.sankalpam_text ? sankalpam.sankalpam_text.split('\n').filter((line: string) => line.trim()) : []),
     [sankalpam]
   )
+  // Exact line starts when the backend kept them (ElevenLabs audio made line by line);
+  // otherwise longer lines get more of the audio's time (see lib/sankalpamTiming.ts)
+  const [savedStarts, setSavedStarts] = useState<number[] | null>(null)
   useEffect(() => {
-    if (!sankalpam || !audioUrl || playbackDuration <= 0 || lines.length === 0) return
-    const lineIndex = Math.min(
-      lines.length - 1,
-      Math.floor((playbackCurrentTime / playbackDuration) * lines.length)
-    )
-    setCurrentLine(lineIndex)
-  }, [sankalpam, audioUrl, playbackDuration, playbackCurrentTime, lines.length])
+    setSavedStarts(null)
+    if (!audioUrl || lines.length === 0) return
+    let stopped = false
+    savedLineStarts(audioUrl, lines.length).then((s) => {
+      if (!stopped) setSavedStarts(s)
+    })
+    return () => {
+      stopped = true
+    }
+  }, [audioUrl, lines])
+  const lineStarts = useMemo(
+    () => savedStarts ?? lineStartTimes(lines, playbackDuration),
+    [savedStarts, lines, playbackDuration]
+  )
+  useEffect(() => {
+    if (!sankalpam || !audioUrl || lineStarts.length === 0) return
+    setCurrentLine(lineAtTime(lineStarts, playbackCurrentTime))
+  }, [sankalpam, audioUrl, lineStarts, playbackCurrentTime])
 
   const handlePlay = () => {
     if (audioUrl && audioRef.current && sankalpam) {
@@ -959,293 +1167,273 @@ export function PoojaPageContent({
   }
 
   const onlyOnePooja = poojas.length === 1
+  const chosenPooja = poojas.find((p) => p.id === chosenPoojaId) || null
+  const placeComplete = Boolean(
+    location.city.trim() && location.country.trim() && (!hasStates || location.state.trim())
+  )
+  const placeText = [location.city, location.state, location.country]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(', ')
+  // The place editor opens by itself when the profile gave no complete place
+  const showPlaceEditor = placeEditorOpen || (profileChecked && !placeComplete)
+  const livingFamily = (familyMembers || []).filter((m) => !m.is_deceased)
+  const L = sankalpamLanguageCode
 
-  if (authLoading || loading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading...</div>
+  // On phones the sankalpam is far below the Start button: bring it into view when a pooja starts,
+  // and again when the text arrives (while it is loading the page is often too short to scroll that far)
+  useEffect(() => {
+    if (selectedPooja && (sankalpamLoading || sankalpam) && sankalpamPanelRef.current) {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      sankalpamPanelRef.current.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+    }
+  }, [sankalpamLoading, sankalpam, selectedPooja])
+
+  if (authLoading || !user) {
+    return <div className="page-bg flex items-center justify-center">Loading...</div>
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100">
-      <nav className="bg-white shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between h-16 items-center">
-            <Link href="/dashboard" className="text-2xl font-bold text-amber-600">
-              {t('appName', sankalpamLanguageCode)}
-            </Link>
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
-              {fromCalendar && (
-                <Link
-                  href="/pooja-calendar"
-                  className="px-3 py-2 text-sm font-medium rounded-md bg-amber-100 text-amber-900 hover:bg-amber-200 border border-amber-300"
-                >
-                  {t('goBackToCalendar', sankalpamLanguageCode)}
-                </Link>
-              )}
-              <HomeButton variant="light" />
-              <Link href="/dashboard" className="px-4 py-2 text-gray-700 hover:text-amber-600">
-                {t('backToDashboard', sankalpamLanguageCode)}
-              </Link>
-              <button
-                onClick={() => {
-                  logout()
-                  router.push('/login')
-                }}
-                className="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700"
-              >
-                {t('logout', sankalpamLanguageCode)}
-              </button>
-            </div>
-          </div>
-        </div>
-      </nav>
+    <div className="page-bg">
+      <SiteHeader labels={{ logout: t('logout', L), yourProfile: t('yourProfile', L), settings: t('settings', L) }} />
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Location section (similar to Generate Sankalpam page) */}
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <div className="flex justify-between items-center mb-2">
-            <h2 className="text-2xl font-bold">{t('location', sankalpamLanguageCode)}</h2>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={getCurrentLocation}
-                disabled={sankalpamLoading}
-                className="px-3 py-1.5 text-sm bg-blue-100 text-blue-700 rounded-md hover:bg-blue-200 disabled:opacity-50"
-              >
-                📍 {t('getCurrentLocation', sankalpamLanguageCode)}
-              </button>
-              <button
-                type="button"
-                onClick={getApproximateLocationFromIP}
-                disabled={sankalpamLoading}
-                className="px-3 py-1.5 text-sm bg-slate-100 text-slate-700 rounded-md hover:bg-slate-200 disabled:opacity-50"
-              >
-                🌐 {t('useApproxLocation', sankalpamLanguageCode)}
-              </button>
-            </div>
-          </div>
-          <p className="text-gray-600 mb-4 text-sm">
-            {t('locationDesc', sankalpamLanguageCode)}
-          </p>
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+        {fromCalendar && (
+          <Link href="/pooja-calendar" className="gold-link inline-flex items-center gap-1 min-h-[44px] mb-2">
+            <span aria-hidden="true">←</span> {t('goBackToCalendar', L)}
+          </Link>
+        )}
 
-          {/* Place selection: Country → (State/Province when country has them) → City */}
-            <div className={`grid grid-cols-1 gap-4 mb-4 ${hasStates ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">{t('country', sankalpamLanguageCode)}</label>
-                <Select<{ value: string; label: string }>
-                  options={Country.getAllCountries().map((c) => ({ value: c.isoCode, label: c.name }))}
-                  value={location.country ? { value: selectedCountryCode, label: location.country } : null}
-                  onChange={(opt) => {
-                    const code = opt?.value ?? ''
-                    const name = opt?.label ?? ''
-                    setSelectedCountryCode(code)
-                    setSelectedStateCode('')
-                    setLocation((prev) => ({
-                      ...prev,
-                      country: name,
-                      state: '',
-                      city: '',
-                      latitude: '',
-                      longitude: '',
-                    }))
-                  }}
-                  placeholder={t('selectCountry', sankalpamLanguageCode)}
-                  isClearable
-                  isSearchable
-                  className="react-select-container"
-                  classNamePrefix="react-select"
-                />
-              </div>
-              {hasStates && (
-                <div>
-                  <label className="block text-xs text-gray-600 mb-1">{t(getStateLevelLabelKey(selectedCountryCode), sankalpamLanguageCode)}</label>
-                  <Select<{ value: string; label: string }>
-                    options={statesForCountry.map((s) => ({ value: s.isoCode, label: s.name }))}
-                    value={location.state ? { value: selectedStateCode, label: location.state } : null}
-                    onChange={(opt) => {
-                      const code = opt?.value ?? ''
-                      const name = opt?.label ?? ''
-                      setSelectedStateCode(code)
-                      setLocation((prev) => ({
-                        ...prev,
-                        state: name,
-                        city: '',
-                        latitude: '',
-                        longitude: '',
-                      }))
-                    }}
-                    placeholder={t(getStateLevelPlaceholderKey(selectedCountryCode), sankalpamLanguageCode)}
-                    isClearable
-                    isSearchable
-                    isDisabled={!selectedCountryCode}
-                    className="react-select-container"
-                    classNamePrefix="react-select"
-                  />
-                </div>
-              )}
-              <div>
-                <label className="block text-xs text-gray-600 mb-1">{t('city', sankalpamLanguageCode)}</label>
-                <Select<{ value: string; label: string; latitude?: string | null; longitude?: string | null }>
-                  options={
-                    hasStates
-                      ? (City.getCitiesOfState(selectedCountryCode, selectedStateCode) || []).map((c) => ({
-                          value: c.name,
-                          label: c.name,
-                          latitude: c.latitude ?? undefined,
-                          longitude: c.longitude ?? undefined,
-                        }))
-                      : (City.getCitiesOfCountry(selectedCountryCode) || []).map((c) => ({
-                          value: c.name,
-                          label: c.name,
-                          latitude: c.latitude ?? undefined,
-                          longitude: c.longitude ?? undefined,
-                        }))
-                  }
-                  value={location.city ? { value: location.city, label: location.city } : null}
-                  onChange={(opt) => {
-                    const city = opt?.value ?? ''
-                    const lat = (opt?.latitude != null && opt?.latitude !== '') ? String(opt.latitude) : ''
-                    const lon = (opt?.longitude != null && opt?.longitude !== '') ? String(opt.longitude) : ''
-                    setLocation((prev) => ({
-                      ...prev,
-                      city,
-                      latitude: lat,
-                      longitude: lon,
-                    }))
-                  }}
-                  placeholder={t('selectCity', sankalpamLanguageCode)}
-                  isClearable
-                  isSearchable
-                  isDisabled={!selectedCountryCode || (hasStates && !selectedStateCode)}
-                  className="react-select-container"
-                  classNamePrefix="react-select"
-                />
-              </div>
-            </div>
+        <header className="mb-6">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-sacred-800">
+            {onlyOnePooja && !poojasLoading ? poojas[0].name : t('pageTitle', L)}
+          </h1>
+          <p className="mt-1 text-stone-600">{t('pageIntro', L)}</p>
+        </header>
 
-          {/* Latitude and Longitude: display only, below place selection */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">{t('latitude', sankalpamLanguageCode)}</label>
-              <input
-                type="text"
-                readOnly
-                value={location.latitude || (geocodeLoading ? '…' : '')}
-                className="w-full rounded-md border-gray-200 bg-gray-50 text-gray-700"
-                placeholder="—"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-gray-600 mb-1">{t('longitude', sankalpamLanguageCode)}</label>
-              <input
-                type="text"
-                readOnly
-                value={location.longitude || (geocodeLoading ? '…' : '')}
-                className="w-full rounded-md border-gray-200 bg-gray-50 text-gray-700"
-                placeholder="—"
-              />
-            </div>
-          </div>
-          <p className="text-gray-500 text-xs mt-1">
-            {t('latitudeLongitudeDesc', sankalpamLanguageCode)}
-          </p>
-        </div>
+        <ol className="space-y-5">
+          {/* Step 1: where the pooja is done and who takes part */}
+          <li>
+            <section aria-labelledby="step-1-title" className="sacred-card p-5 sm:p-6">
+              <StepHeading n={1} id="step-1-title">
+                {t('stepWhereWho', L)}
+              </StepHeading>
 
-        {/* Language selection for Sankalpam */}
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <h2 className="text-2xl font-bold mb-2">{t('sankalpamLanguage', sankalpamLanguageCode)}</h2>
-          <p className="text-gray-600 mb-4 text-sm">
-            {t('languageDesc', sankalpamLanguageCode)}
-          </p>
-          <div className="max-w-xs">
-            <label htmlFor="sankalpam-language" className="block text-xs text-gray-600 mb-1">{t('language', sankalpamLanguageCode)}</label>
-            <select
-              id="sankalpam-language"
-              value={sankalpamLanguageCode}
-              onChange={(e) => setSankalpamLanguageCode(e.target.value)}
-              className="w-full rounded-md border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
-            >
-              <option value="">{t('selectLanguage', sankalpamLanguageCode)}</option>
-              {SANKALPAM_LANGUAGES.map(({ code, label }) => (
-                <option key={code} value={code}>{label}</option>
-              ))}
-            </select>
-          </div>
-        </div>
+              <div className="mt-5">
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-500">{t('placeLabel', L)}</h3>
+                {!showPlaceEditor ? (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4">
+                    <p className="flex items-center gap-2 text-lg font-medium text-stone-900">
+                      <MapPin className="h-5 w-5 shrink-0 text-sacred-600" aria-hidden="true" />
+                      {placeText || '…'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setPlaceEditorOpen(true)}
+                      className="gold-link min-h-[44px]"
+                    >
+                      {t('changePlace', L)}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-2 space-y-4 rounded-lg border border-cream-300 bg-cream-50 p-4">
+                    {profileChecked && !placeComplete && (
+                      <p className="text-stone-700">{t('placeMissing', L)}</p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={getCurrentLocation}
+                        disabled={locating}
+                        className="outline-btn sm:min-h-[44px] sm:py-2 text-sm disabled:opacity-60"
+                      >
+                        <LocateFixed className="h-4 w-4" aria-hidden="true" /> {t('getCurrentLocation', L)}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={getApproximateLocationFromIP}
+                        disabled={locating}
+                        className="outline-btn sm:min-h-[44px] sm:py-2 text-sm disabled:opacity-60"
+                      >
+                        <Globe className="h-4 w-4" aria-hidden="true" /> {t('useApproxLocation', L)}
+                      </button>
+                    </div>
+                    {locating && (
+                      <p className="flex items-center gap-2 text-sm text-stone-600" role="status">
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> {t('locating', L)}
+                      </p>
+                    )}
 
-        {/* Sankalpa: participants, intent, gotra/nakshatra (when language chosen) */}
-        {sankalpamLanguageCode ? (
-          <div className="bg-white rounded-lg shadow p-6 mb-6 space-y-6">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-2xl font-bold">{t('sankalpaSetupTitle', sankalpamLanguageCode)}</h2>
-              {isSankalpaProfileReady(user) ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-3 py-1 text-sm font-medium text-emerald-800">
-                  <span aria-hidden>✓</span> {t('profileReadyBadge', sankalpamLanguageCode)}
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-900">
-                  {t('profileIncompleteBadge', sankalpamLanguageCode)}
-                </span>
-              )}
-            </div>
-
-            <div>
-              <p className="text-gray-600 mb-3 text-sm">{t('sankalpaSetupParticipants', sankalpamLanguageCode)}</p>
-              {familyMembers === null ? (
-                <p className="text-gray-500 text-sm">…</p>
-              ) : familyMembers.filter((m) => !m.is_deceased).length === 0 ? (
-                <p className="text-gray-500 text-sm">
-                  {sankalpamLanguageCode === 'te'
-                    ? 'కుటుంబ సభ్యులను డాష్‌బోర్డ్‌లో జోడించండి.'
-                    : 'Add family members from your dashboard to include them here.'}
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {familyMembers
-                    .filter((m) => !m.is_deceased)
-                    .map((m) => (
-                      <li key={m.id} className="flex items-center gap-3">
-                        <input
-                          type="checkbox"
-                          id={`participant-${m.id}`}
-                          checked={participantIds?.includes(m.id) ?? false}
-                          onChange={() => toggleParticipant(m.id)}
-                          className="h-4 w-4 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                    {/* Country → (State/Province when the country has them) → City */}
+                    <div className={`grid grid-cols-1 gap-4 ${hasStates ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+                      <div>
+                        <label htmlFor="place-country" className="block text-sm font-medium text-stone-700 mb-1">
+                          {t('country', L)}
+                        </label>
+                        <Select<{ value: string; label: string }>
+                          inputId="place-country"
+                          options={Country.getAllCountries().map((c) => ({ value: c.isoCode, label: c.name }))}
+                          value={location.country ? { value: selectedCountryCode, label: location.country } : null}
+                          onChange={(opt) => {
+                            const code = opt?.value ?? ''
+                            const name = opt?.label ?? ''
+                            setSelectedCountryCode(code)
+                            setSelectedStateCode('')
+                            setLocation((prev) => ({
+                              ...prev,
+                              country: name,
+                              state: '',
+                              city: '',
+                              latitude: '',
+                              longitude: '',
+                            }))
+                          }}
+                          placeholder={t('selectCountry', L)}
+                          isClearable
+                          isSearchable
+                          styles={placeSelectStyles}
+                          className="react-select-container"
+                          classNamePrefix="react-select"
                         />
-                        <label htmlFor={`participant-${m.id}`} className="text-gray-800 cursor-pointer">
-                          <span className="font-medium">{m.name}</span>
-                          <span className="text-gray-500 text-sm"> ({m.relation})</span>
+                      </div>
+                      {hasStates && (
+                        <div>
+                          <label htmlFor="place-state" className="block text-sm font-medium text-stone-700 mb-1">
+                            {t(getStateLevelLabelKey(selectedCountryCode), L)}
+                          </label>
+                          <Select<{ value: string; label: string }>
+                            inputId="place-state"
+                            options={statesForCountry.map((st) => ({ value: st.isoCode, label: st.name }))}
+                            value={location.state ? { value: selectedStateCode, label: location.state } : null}
+                            onChange={(opt) => {
+                              const code = opt?.value ?? ''
+                              const name = opt?.label ?? ''
+                              setSelectedStateCode(code)
+                              setLocation((prev) => ({
+                                ...prev,
+                                state: name,
+                                city: '',
+                                latitude: '',
+                                longitude: '',
+                              }))
+                            }}
+                            placeholder={t(getStateLevelPlaceholderKey(selectedCountryCode), L)}
+                            isClearable
+                            isSearchable
+                            isDisabled={!selectedCountryCode}
+                            styles={placeSelectStyles}
+                            className="react-select-container"
+                            classNamePrefix="react-select"
+                          />
+                        </div>
+                      )}
+                      <div>
+                        <label htmlFor="place-city" className="block text-sm font-medium text-stone-700 mb-1">
+                          {t('city', L)}
+                        </label>
+                        <Select<{ value: string; label: string; latitude?: string | null; longitude?: string | null }>
+                          inputId="place-city"
+                          options={
+                            hasStates
+                              ? (City.getCitiesOfState(selectedCountryCode, selectedStateCode) || []).map((c) => ({
+                                  value: c.name,
+                                  label: c.name,
+                                  latitude: c.latitude ?? undefined,
+                                  longitude: c.longitude ?? undefined,
+                                }))
+                              : (City.getCitiesOfCountry(selectedCountryCode) || []).map((c) => ({
+                                  value: c.name,
+                                  label: c.name,
+                                  latitude: c.latitude ?? undefined,
+                                  longitude: c.longitude ?? undefined,
+                                }))
+                          }
+                          value={location.city ? { value: location.city, label: location.city } : null}
+                          onChange={(opt) => {
+                            const city = opt?.value ?? ''
+                            const lat = (opt?.latitude != null && opt?.latitude !== '') ? String(opt.latitude) : ''
+                            const lon = (opt?.longitude != null && opt?.longitude !== '') ? String(opt.longitude) : ''
+                            setLocation((prev) => ({
+                              ...prev,
+                              city,
+                              latitude: lat,
+                              longitude: lon,
+                            }))
+                          }}
+                          placeholder={t('selectCity', L)}
+                          isClearable
+                          isSearchable
+                          isDisabled={!selectedCountryCode || (hasStates && !selectedStateCode)}
+                          styles={placeSelectStyles}
+                          className="react-select-container"
+                          classNamePrefix="react-select"
+                        />
+                      </div>
+                    </div>
+
+                    {placeComplete && (
+                      <button
+                        type="button"
+                        onClick={() => setPlaceEditorOpen(false)}
+                        className="gold-btn sm:min-h-[44px] sm:py-2"
+                      >
+                        <Check className="h-4 w-4" aria-hidden="true" /> {t('donePlace', L)}
+                      </button>
+                    )}
+                  </div>
+                )}
+                <p className="mt-1 text-sm text-stone-500">{t('placeHint', L)}</p>
+              </div>
+
+              <div className="mt-6">
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-500">{t('whoTakesPart', L)}</h3>
+                <ul className="mt-1">
+                  <li className="flex items-center gap-3 min-h-[44px]">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-sacred-700 text-white">
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <span className="font-medium text-stone-900">
+                      {t('you', L)}
+                      {user.first_name ? ` (${user.first_name})` : ''}
+                    </span>
+                  </li>
+                  {familyMembers === null ? (
+                    <li className="text-sm text-stone-500">…</li>
+                  ) : (
+                    livingFamily.map((m) => (
+                      <li key={m.id}>
+                        <label
+                          htmlFor={`participant-${m.id}`}
+                          className="flex items-center gap-3 min-h-[44px] cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            id={`participant-${m.id}`}
+                            checked={participantIds?.includes(m.id) ?? false}
+                            onChange={() => toggleParticipant(m.id)}
+                            className="h-5 w-5 shrink-0 rounded border-stone-400 text-sacred-700 focus:ring-gold-500"
+                          />
+                          <span>
+                            <span className="font-medium text-stone-900">{m.name}</span>
+                            <span className="text-sm text-stone-500"> ({m.relation})</span>
+                          </span>
                         </label>
                       </li>
-                    ))}
+                    ))
+                  )}
                 </ul>
-              )}
-            </div>
-
-            <div>
-              <label htmlFor="sankalpa-intent" className="block text-xs text-gray-600 mb-1">
-                {t('sankalpaIntentLabel', sankalpamLanguageCode)}
-              </label>
-              <select
-                id="sankalpa-intent"
-                value={sankalpaIntent}
-                onChange={(e) => setSankalpaIntent(e.target.value)}
-                className="max-w-md w-full rounded-md border-gray-300 shadow-sm focus:border-amber-500 focus:ring-amber-500"
-              >
-                <option value="general">{t('intentGeneral', sankalpamLanguageCode)}</option>
-                <option value="health">{t('intentHealth', sankalpamLanguageCode)}</option>
-                <option value="wealth">{t('intentWealth', sankalpamLanguageCode)}</option>
-                <option value="papam">{t('intentPapam', sankalpamLanguageCode)}</option>
-                <option value="business">{t('intentBusiness', sankalpamLanguageCode)}</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-start gap-4 rounded-xl border border-amber-100 bg-amber-50/60 p-4">
-              <div className="text-5xl leading-none select-none" aria-hidden>
-                🪷
+                {familyMembers !== null && livingFamily.length === 0 && (
+                  <Link href="/family" className="gold-link inline-flex min-h-[44px] items-center text-sm">
+                    {t('addFamily', L)}
+                  </Link>
+                )}
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <h3 className="font-semibold text-gray-900">{t('gotraNakshatraSection', sankalpamLanguageCode)}</h3>
+
+              <div className="mt-6">
+                <div className="flex flex-wrap items-center gap-x-4">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-500">
+                    {t('gotraNakshatraSection', L)}
+                  </h3>
                   <button
                     type="button"
                     onClick={() => {
@@ -1258,134 +1446,223 @@ export function PoojaPageContent({
                         return next
                       })
                     }}
-                    className="text-sm text-amber-700 underline hover:text-amber-900"
+                    aria-expanded={showGotraNakEdit}
+                    className="gold-link min-h-[44px] text-sm"
                   >
-                    {t('editRitualDetails', sankalpamLanguageCode)}
+                    {t('editRitualDetails', L)}
                   </button>
                 </div>
                 {!showGotraNakEdit ? (
-                  <p className="text-gray-800 break-words">
-                    <span className="font-medium">{user?.gotram || '—'}</span>
-                    {user?.birth_nakshatra ? (
-                      <span className="text-gray-600"> · {user.birth_nakshatra}</span>
-                    ) : null}
-                    {user?.birth_rashi ? (
-                      <span className="text-gray-600"> · {user.birth_rashi}</span>
-                    ) : null}
+                  <p className="break-words text-stone-900">
+                    <span className="font-medium">{user.gotram || '—'}</span>
+                    {user.birth_nakshatra ? <span className="text-stone-600"> · {user.birth_nakshatra}</span> : null}
+                    {user.birth_rashi ? <span className="text-stone-600"> · {user.birth_rashi}</span> : null}
                   </p>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-lg">
+                  <div className="mt-1 grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs text-gray-600 mb-1">Gotra</label>
+                      <label htmlFor="override-gotra" className="block text-sm font-medium text-stone-700 mb-1">
+                        {t('gotraLabel', L)}
+                      </label>
                       <input
+                        id="override-gotra"
                         type="text"
                         value={gotraOverride}
                         onChange={(e) => setGotraOverride(e.target.value)}
-                        className="w-full rounded-md border-gray-300 shadow-sm text-sm"
-                        placeholder={user?.gotram || ''}
+                        className="sacred-input"
+                        placeholder={user.gotram || ''}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-gray-600 mb-1">Janma Nakshatra</label>
+                      <label htmlFor="override-nakshatra" className="block text-sm font-medium text-stone-700 mb-1">
+                        {t('nakshatraLabel', L)}
+                      </label>
                       <input
+                        id="override-nakshatra"
                         type="text"
                         value={nakshatraOverride}
                         onChange={(e) => setNakshatraOverride(e.target.value)}
-                        className="w-full rounded-md border-gray-300 shadow-sm text-sm"
-                        placeholder={user?.birth_nakshatra || ''}
+                        className="sacred-input"
+                        placeholder={user.birth_nakshatra || ''}
                       />
                     </div>
                   </div>
                 )}
+                {!isSankalpaProfileReady(user) && (
+                  <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                    {t('profileIncompleteBadge', L)}{' '}
+                    <Link href="/profile?edit=1" className="gold-link">
+                      {t('openProfile', L)}
+                    </Link>
+                  </p>
+                )}
               </div>
-            </div>
-          </div>
-        ) : null}
+            </section>
+          </li>
 
-        {/* Pooja selection */}
-        <div className="bg-white rounded-lg shadow p-6 mb-6">
-          <h2 className="text-2xl font-bold mb-2">
-            {onlyOnePooja && sankalpamLanguageCode
-              ? t('startThePooja', sankalpamLanguageCode)
-              : t('selectAPooja', sankalpamLanguageCode)}
-          </h2>
-          {!(onlyOnePooja && sankalpamLanguageCode) && (
-            <p className="text-gray-600 mb-6">
-              {t('poojaListDesc', sankalpamLanguageCode)}
-            </p>
-          )}
+          {/* Step 2: language of the sankalpam (chosen from the profile) */}
+          <li>
+            <section aria-labelledby="step-2-title" className="sacred-card p-5 sm:p-6">
+              <StepHeading n={2} id="step-2-title">
+                {t('sankalpamLanguage', L)}
+              </StepHeading>
+              <label htmlFor="sankalpam-language" className="sr-only">
+                {t('language', L)}
+              </label>
+              <select
+                id="sankalpam-language"
+                value={L}
+                onChange={(e) => setSankalpamLanguageCode(e.target.value)}
+                className="sacred-input mt-4 max-w-sm"
+              >
+                {SANKALPAM_LANGUAGES.map(({ code, label, native }) => (
+                  <option key={code} value={code}>
+                    {native === label ? label : `${native} (${label})`}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-2 text-sm text-stone-500">{t('languageDesc', L)}</p>
+            </section>
+          </li>
 
-          {!sankalpamLanguageCode ? (
-            <p className="text-gray-500 text-center py-8">
-              {t('selectLangFirst', sankalpamLanguageCode)}
-            </p>
-          ) : poojas.length === 0 ? (
-            <p className="text-gray-500 text-center py-8">
-              {t('noPoojasForLang', sankalpamLanguageCode)}
-            </p>
-          ) : (
-            <div className="space-y-4">
-              {poojas.map((pooja) => (
-                <div
-                  key={pooja.id}
-                  className={`border rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer ${
-                    selectedPooja?.id === pooja.id ? 'border-amber-600 bg-amber-50' : ''
-                  }`}
-                  onClick={() => handleSelectPooja(pooja)}
-                >
-                  <h3 className="font-bold text-lg mb-2">{pooja.name}</h3>
-                  {pooja.description && (
-                    <p className="text-gray-600 mb-2">{pooja.description}</p>
+          {/* Step 3: choose the pooja (when there is more than one) and start */}
+          <li>
+            <section aria-labelledby="step-3-title" className="sacred-card p-5 sm:p-6">
+              <StepHeading n={3} id="step-3-title">
+                {t('stepStart', L)}
+              </StepHeading>
+
+              {poojasLoading ? (
+                <p className="mt-4 flex items-center gap-2 text-stone-600" role="status">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Loading...
+                </p>
+              ) : poojas.length === 0 ? (
+                <p className="mt-4 text-stone-700">{t('noPoojasForLang', L)}</p>
+              ) : (
+                <>
+                  {onlyOnePooja ? (
+                    <div className="mt-4">
+                      <p className="text-lg font-semibold text-stone-900">{poojas[0].name}</p>
+                      {poojas[0].description && <p className="text-stone-600">{poojas[0].description}</p>}
+                      {poojas[0].duration_minutes ? (
+                        <p className="text-sm text-stone-500">
+                          {t('duration', L)}: {poojas[0].duration_minutes} {t('minutes', L)}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <fieldset className="mt-4">
+                      <legend className="font-semibold text-stone-900">{t('selectAPooja', L)}</legend>
+                      <p className="text-sm text-stone-500">{t('poojaListDesc', L)}</p>
+                      <div className="mt-3 space-y-2">
+                        {poojas.map((pooja) => (
+                          <label
+                            key={pooja.id}
+                            className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 sm:p-4 transition-colors ${
+                              chosenPoojaId === pooja.id
+                                ? 'border-gold-600 bg-cream-100 ring-1 ring-gold-500'
+                                : 'border-cream-300 hover:bg-cream-50'
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="pooja-choice"
+                              value={pooja.id}
+                              checked={chosenPoojaId === pooja.id}
+                              onChange={() => setChosenPoojaId(pooja.id)}
+                              className="mt-0.5 h-5 w-5 shrink-0 border-stone-400 text-sacred-700 focus:ring-gold-500"
+                            />
+                            <span>
+                              <span className="block font-semibold text-stone-900">{pooja.name}</span>
+                              {pooja.description && (
+                                <span className="block text-sm text-stone-600">{pooja.description}</span>
+                              )}
+                              {pooja.duration_minutes ? (
+                                <span className="block text-xs text-stone-500">
+                                  {t('duration', L)}: {pooja.duration_minutes} {t('minutes', L)}
+                                </span>
+                              ) : null}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
                   )}
-                  {pooja.duration_minutes && (
-                    <p className="text-sm text-gray-500">{t('duration', sankalpamLanguageCode)}: {pooja.duration_minutes} {t('minutes', sankalpamLanguageCode)}</p>
+
+                  {/* Only the Telugu sankalpam uses the purpose; elsewhere it would change nothing */}
+                  {L === 'te' && (
+                  <div className="mt-5">
+                    <label htmlFor="sankalpa-intent" className="block text-sm font-medium text-stone-700 mb-1">
+                      {t('sankalpaIntentLabel', L)}
+                    </label>
+                    <select
+                      id="sankalpa-intent"
+                      value={sankalpaIntent}
+                      onChange={(e) => setSankalpaIntent(e.target.value)}
+                      className="sacred-input max-w-sm"
+                    >
+                      <option value="general">{t('intentGeneral', L)}</option>
+                      <option value="health">{t('intentHealth', L)}</option>
+                      <option value="wealth">{t('intentWealth', L)}</option>
+                      <option value="papam">{t('intentPapam', L)}</option>
+                      <option value="business">{t('intentBusiness', L)}</option>
+                    </select>
+                  </div>
                   )}
-                  <button type="button" className="mt-3 px-4 py-2 bg-amber-600 text-white rounded-md hover:bg-amber-700">
-                    {selectedPooja?.id === pooja.id ? t('selected', sankalpamLanguageCode) : t('selectAndStart', sankalpamLanguageCode)}
-                  </button>
-                </div>
-              ))}
-              {onlyOnePooja && poojas[0] && (
-                <div className="space-y-4 pt-4 mt-4 border-t border-amber-100">
-                  <section className="rounded-lg border border-amber-100 bg-amber-50/60 p-4">
-                    <h3 className="text-lg font-semibold text-amber-900 mb-2">
-                      {t('poojaPreparationTitle', sankalpamLanguageCode)}
-                    </h3>
-                    <p className="text-gray-700 text-sm leading-relaxed mb-3">
-                      {t('poojaPreparationBody', sankalpamLanguageCode)}
-                    </p>
-                    <Link
-                      href={`/pooja-readiness/${getPoojaSlug(poojas[0].name)}`}
-                      className="text-sm font-medium text-amber-800 underline hover:text-amber-950"
+
+                  {/* The "Preparation guide" and "Full materials list" pages are still empty, so no links to them yet */}
+                  <div className="mt-5 rounded-lg border border-cream-300 bg-cream-50 p-4">
+                    <h3 className="font-semibold text-sacred-800">{t('poojaPreparationTitle', L)}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-stone-700">{t('poojaPreparationBody', L)}</p>
+                  </div>
+
+                  {needsVerification ? (
+                    <div
+                      role="status"
+                      className="mt-5 rounded-lg border-2 border-gold-500 bg-cream-100 p-4 sm:p-5"
                     >
-                      {t('readinessLinkLabel', sankalpamLanguageCode)}
-                    </Link>
-                  </section>
-                  <section className="rounded-lg border border-amber-100 bg-amber-50/60 p-4">
-                    <h3 className="text-lg font-semibold text-amber-900 mb-2">
-                      {t('poojaMaterialTitle', sankalpamLanguageCode)}
-                    </h3>
-                    <p className="text-gray-700 text-sm leading-relaxed mb-3">
-                      {t('poojaMaterialBody', sankalpamLanguageCode)}
-                    </p>
-                    <Link
-                      href={`/pooja-items/${getPoojaSlug(poojas[0].name)}`}
-                      className="text-sm font-medium text-amber-800 underline hover:text-amber-950"
+                      <h3 className="flex items-center gap-2 text-lg font-bold text-sacred-800">
+                        <ShieldCheck className="h-6 w-6 shrink-0 text-gold-700" aria-hidden="true" />
+                        {t('verifyNeededTitle', L)}
+                      </h3>
+                      <p className="mt-1 text-stone-700">{t('verifyNeededBody', L)}</p>
+                      <Link href={verifyLink} className="gold-btn mt-4 w-full sm:w-auto text-lg">
+                        {t('verifyNow', L)}
+                      </Link>
+                    </div>
+                  ) : (
+                  <div className="mt-5">
+                    <button
+                      type="button"
+                      onClick={() => chosenPooja && handleSelectPooja(chosenPooja)}
+                      disabled={!chosenPooja || !placeComplete || sankalpamLoading}
+                      className="gold-btn w-full sm:w-auto text-lg disabled:opacity-60"
                     >
-                      {t('itemsLinkLabel', sankalpamLanguageCode)}
-                    </Link>
-                  </section>
-                </div>
+                      {sankalpamLoading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+                      {t('startThePooja', L)}
+                    </button>
+                    {!placeComplete ? (
+                      <p className="mt-2 text-sm text-stone-600">{t('placeMissing', L)}</p>
+                    ) : !chosenPooja ? (
+                      <p className="mt-2 text-sm text-stone-600">{t('choosePoojaFirst', L)}</p>
+                    ) : null}
+                  </div>
+                  )}
+                </>
               )}
-            </div>
-          )}
-        </div>
+            </section>
+          </li>
+        </ol>
 
         {selectedPooja && (
-          <div className="bg-white rounded-lg shadow-lg p-8">
+          <section
+            ref={sankalpamPanelRef}
+            aria-labelledby="sankalpam-title"
+            className="sacred-card mt-6 scroll-mt-4 p-5 sm:p-8"
+          >
             <div className="mb-4 text-center">
-              <h2 className="text-3xl font-bold mb-2">
-                {selectedPooja.name} - {t('sankalpam', sankalpamLanguageCode)}
+              <h2 id="sankalpam-title" className="font-display text-2xl sm:text-3xl font-bold text-sacred-800 mb-2">
+                {selectedPooja.name}: {t('sankalpam', sankalpamLanguageCode)}
               </h2>
               {sankalpam && (
                 <p className="text-gray-600">
@@ -1395,9 +1672,9 @@ export function PoojaPageContent({
             </div>
 
             {sankalpamLoading && (
-              <div className="text-center mb-4">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-amber-600 mx-auto"></div>
-                <p className="mt-3 text-gray-600">{t('generatingSankalpam', sankalpamLanguageCode)}</p>
+              <div role="status" className="mb-4 flex flex-col items-center text-center">
+                <Loader2 className="h-10 w-10 animate-spin text-gold-600" aria-hidden="true" />
+                <p className="mt-3 text-stone-600">{t('generatingSankalpam', sankalpamLanguageCode)}</p>
               </div>
             )}
 
@@ -1465,7 +1742,7 @@ export function PoojaPageContent({
                     <button
                       type="button"
                       onClick={handleRewind}
-                      disabled={!sankalpam}
+                      disabled={!sankalpam || audioState === 'loading'}
                       className="p-3 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
                       title={t('rewind', sankalpamLanguageCode)}
                     >
@@ -1489,7 +1766,7 @@ export function PoojaPageContent({
                       <button
                         type="button"
                         onClick={handlePlay}
-                        disabled={!sankalpam}
+                        disabled={!sankalpam || audioState === 'loading'}
                         className="p-4 rounded-full bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50 text-lg font-medium flex items-center gap-2"
                       >
                         <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 20 20">
@@ -1502,7 +1779,7 @@ export function PoojaPageContent({
                     <button
                       type="button"
                       onClick={handleForward}
-                      disabled={!sankalpam}
+                      disabled={!sankalpam || audioState === 'loading'}
                       className="p-3 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
                       title={t('forward', sankalpamLanguageCode)}
                     >
@@ -1512,45 +1789,44 @@ export function PoojaPageContent({
                     </button>
                   </div>
 
-                  {!audioUrl && (
-                    <p className="text-sm text-gray-500 mt-2 text-center">
-                      {t('audioUnavailable', sankalpamLanguageCode)}
-                    </p>
-                  )}
+                  <p role="status" className="mt-3 flex min-h-[1.5rem] items-center justify-center gap-2 text-center text-sm text-stone-600">
+                    {audioState === 'loading' && (
+                      <>
+                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-gold-600" aria-hidden="true" />
+                        {t('audioPreparing', sankalpamLanguageCode)}
+                      </>
+                    )}
+                    {audioState === 'failed' && t('audioUnavailable', sankalpamLanguageCode)}
+                  </p>
                 </div>
 
-                <div className="bg-amber-50 rounded-lg p-6 min-h-[300px] max-h-[600px] overflow-y-auto">
-                  <AnimatePresence mode="wait">
-                    {sankalpam.sankalpam_text
-                      .split('\n')
-                      .filter(line => line.trim())
-                      .map((line, index) => (
-                        <motion.div
-                          key={index}
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{
-                            opacity: currentLine === index ? 1 : 0.5,
-                            y: 0,
-                            scale: currentLine === index ? 1.05 : 1,
-                          }}
-                          transition={{ duration: 0.5 }}
-                          className={`mb-3 text-lg ${
-                            currentLine === index
-                              ? 'text-amber-900 font-semibold bg-amber-200 p-2 rounded'
-                              : 'text-gray-700'
-                          }`}
-                        >
-                          {renderLineWithNameHighlights(line, sankalpam.highlight_names || [])}
-                        </motion.div>
-                      ))}
-                  </AnimatePresence>
-                </div>
+                <SankalpamLines
+                  lines={sankalpam.sankalpam_text.split('\n').filter((line) => line.trim())}
+                  currentLine={currentLine}
+                  isPlaying={isPlaying}
+                  renderLine={(line) => renderLineWithNameHighlights(line, sankalpam.highlight_names || [])}
+                />
               </>
             )}
-          </div>
+          </section>
         )}
-      </div>
+      </main>
     </div>
+  )
+}
+
+/** Numbered heading for the three steps (the list itself gives the number to screen readers). */
+function StepHeading({ n, id, children }: { n: number; id: string; children: ReactNode }) {
+  return (
+    <h2 id={id} className="flex items-center gap-3 text-xl sm:text-2xl font-bold text-stone-900">
+      <span
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sacred-800 text-base font-bold text-gold-300"
+      >
+        {n}
+      </span>
+      {children}
+    </h2>
   )
 }
 

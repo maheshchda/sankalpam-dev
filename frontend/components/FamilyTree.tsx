@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import Link from 'next/link'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -165,7 +166,7 @@ function TreeNode({ name, last_name, relation, gender, isYou, isDeceased, unique
       {/* Avatar circle */}
       <div className={`w-9 h-9 rounded-full flex items-center justify-center text-lg mb-1 font-bold
         ${isYou ? 'bg-gold-500 text-sacred-900' : isDeceased ? 'bg-stone-300 text-stone-500' : 'bg-white/60'}`}>
-        {genderIcon(gender)}
+        {isYou ? (name || '?').charAt(0).toUpperCase() : genderIcon(gender)}
       </div>
 
       {/* Name */}
@@ -181,7 +182,9 @@ function TreeNode({ name, last_name, relation, gender, isYou, isDeceased, unique
 
       {/* Deceased marker */}
       {isDeceased && (
-        <span className="absolute -top-2 -right-2 text-[10px] bg-stone-400 text-white rounded-full px-1">✝</span>
+        <span lang="sa" title="Late (has passed away)" className="absolute -top-2 -right-2 text-[11px] bg-stone-500 text-white rounded-full px-1.5 leading-4">
+          स्व.
+        </span>
       )}
     </div>
   )
@@ -242,7 +245,7 @@ function GenRow({
               name={currentUser.first_name}
               last_name={currentUser.last_name}
               relation="You"
-              gender="male"
+              gender=""
               isYou
               uniqueId={currentUser.unique_id}
             />
@@ -293,7 +296,12 @@ export default function FamilyTree({ members, currentUser }: FamilyTreeProps) {
 
   return (
     <div className="sacred-card p-6 mb-6 overflow-x-auto">
-      <h3 className="font-cinzel text-xl font-bold text-sacred-800 mb-5 text-center">Family Tree</h3>
+      <div className="mb-5 flex flex-col items-center gap-2 sm:flex-row sm:justify-between">
+        <h3 className="font-display text-xl font-bold text-sacred-800">Family Tree</h3>
+        <Link href="/family-tree" className="gold-link text-base font-semibold">
+          See the full family tree →
+        </Link>
+      </div>
 
       <div className="min-w-[320px] flex flex-col gap-1">
         {existingGens.map((gen, idx) => {
@@ -336,7 +344,7 @@ export default function FamilyTree({ members, currentUser }: FamilyTreeProps) {
           <span className="inline-block w-3 h-3 rounded-full bg-rose-200 border border-rose-400" /> Female
         </span>
         <span className="flex items-center gap-1 text-[11px] text-stone-500">
-          <span className="inline-block w-3 h-3 rounded-full bg-stone-200 border border-stone-400" /> Deceased ✝
+          <span className="inline-block w-3 h-3 rounded-full bg-stone-200 border border-stone-400" /> <span lang="sa">स्व.</span> Late
         </span>
         <span className="flex items-center gap-1 text-[11px] text-stone-500">
           <span className="inline-block w-3 h-3 rounded-full bg-gold-500" /> You

@@ -3,8 +3,12 @@
 import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
+import { safeReturnUrl } from '@/lib/safeReturnUrl'
+import { isFullyVerified, verifyHref } from '@/lib/verification'
+import { apiErrorMessage } from '@/lib/apiError'
 import { toast } from 'react-toastify'
 import Link from 'next/link'
+import AuthShell from '@/components/AuthShell'
 
 const LANGUAGES = [
   { value: 'hindi', label: 'Hindi' },
@@ -21,12 +25,12 @@ const LANGUAGES = [
   { value: 'punjabi', label: 'Punjabi' },
 ]
 
-const inputCls = 'mt-1 block w-full rounded-md border-cream-300 bg-white shadow-sm focus:border-gold-500 focus:ring-gold-500 focus:ring-1 text-stone-800'
+const inputCls = 'mt-1 block w-full rounded-md border border-stone-400 bg-white shadow-sm min-h-[44px] px-3 py-2 text-base focus:border-gold-500 focus:ring-gold-500 focus:ring-1 text-stone-800'
 
 export default function RegisterPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const returnUrl = searchParams.get('returnUrl')
+  const returnUrl = safeReturnUrl(searchParams.get('returnUrl'))
   const { register, login } = useAuth()
   const [loading, setLoading] = useState(false)
   const [formData, setFormData] = useState({
@@ -56,43 +60,41 @@ export default function RegisterPage() {
     setLoading(true)
     try {
       await register(formData)
-      toast.success('Registration successful!')
       try {
         const loggedInUser = await login(formData.username, formData.password)
-        toast.success('Logged in successfully!')
-        if (returnUrl && returnUrl.startsWith('/')) {
-          router.push(returnUrl)
-        } else if (loggedInUser?.is_admin) {
-          router.push('/admin')
+        if (loggedInUser?.is_admin) {
+          toast.success('Account created.')
+          router.push(returnUrl || '/admin')
+        } else if (isFullyVerified(loggedInUser)) {
+          toast.success('Account created.')
+          router.push(returnUrl || '/dashboard')
         } else {
-          router.push('/dashboard')
+          // Straight on to the email and phone check, then back to where they were going
+          toast.success('Account created. One last step: verify your email and phone.')
+          router.push(verifyHref(returnUrl))
         }
       } catch {
         toast.info('Registration successful. Please login.')
         router.push(returnUrl ? `/login?returnUrl=${encodeURIComponent(returnUrl)}` : '/login')
       }
     } catch (error: any) {
-      toast.error(error.response?.data?.detail || 'Registration failed')
+      toast.error(apiErrorMessage(error, 'Registration failed'))
     } finally {
       setLoading(false)
     }
   }
 
   const sectionHeading = (text: string) => (
-    <h3 className="font-cinzel text-lg font-semibold text-sacred-700 mb-4 flex items-center gap-2">
+    <h3 className="font-display text-lg font-semibold text-sacred-700 mb-4 flex items-center gap-2">
       <span className="inline-block h-0.5 w-6 bg-gold-500" />
       {text}
     </h3>
   )
 
   return (
-    <div className="page-bg py-12 px-4">
-      <div className="max-w-2xl mx-auto">
+    <AuthShell wide>
         <div className="text-center mb-8">
-          <div className="mx-auto h-14 w-14 rounded-full bg-sacred-800 flex items-center justify-center mb-3">
-            <span className="font-cinzel text-gold-400 font-bold">PS</span>
-          </div>
-          <h2 className="font-cinzel text-3xl font-bold text-sacred-800">Create Your Account</h2>
+          <h2 className="font-display text-3xl font-bold text-sacred-800">Create Your Account</h2>
           <p className="text-stone-500 mt-2">Join the Pooja Sankalpam community</p>
         </div>
 
@@ -200,7 +202,6 @@ export default function RegisterPage() {
             </div>
           </form>
         </div>
-      </div>
-    </div>
+    </AuthShell>
   )
 }

@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
 from typing import Optional
 from datetime import datetime, timedelta, timezone
+import time
 
 from app.database import get_db
 from app.routers.auth import get_current_user
@@ -19,76 +20,47 @@ from app.services.divineapi_service import (
     _fetch_panchang_for_today,
     _fallback_panchang_for_today,
 )
+from app.services.day_timings import day_timings
+from app.services.location_service import get_coordinates_from_place
 
 router = APIRouter()
 
-# ── Durmuhurta windows (fixed by weekday, approx. standard Indian times) ──────
-# Each entry: list of (start_hhmm, end_hhmm) tuples for that weekday.
-# Source: classical Muhurta texts; times are approximate local time.
-_DURMUHURTA: dict[str, list[tuple[str, str]]] = {
-    "Monday":    [("12:24", "13:12")],
-    "Tuesday":   [("08:24", "09:12"), ("23:12", "00:00")],
-    "Wednesday": [("11:36", "12:24")],
-    "Thursday":  [("10:00", "10:48")],
-    "Friday":    [("10:48", "11:36")],
-    "Saturday":  [("05:48", "06:36")],
-    "Sunday":    [("16:24", "17:12")],
-}
+# ── Rahu kaal and Durmuhurta ──────────────────────────────────────────────────
+# Worked out from the real sunrise and sunset of the place (app/services/day_timings.py).
+# Before, one fixed table (06:00 sunrise) was used for every city.
 
-# Rahu Kala (inauspicious 90-min window each weekday, starting from sunrise ~06:00)
-_RAHU_KALA: dict[str, tuple[str, str]] = {
-    "Monday":    ("07:30", "09:00"),
-    "Tuesday":   ("15:00", "16:30"),
-    "Wednesday": ("12:00", "13:30"),
-    "Thursday":  ("13:30", "15:00"),
-    "Friday":    ("10:30", "12:00"),
-    "Saturday":  ("09:00", "10:30"),
-    "Sunday":    ("16:30", "18:00"),
-}
+# Profile addresses already looked up: "city|state|country" -> (lat, lon), or (None, time) after
+# a failed lookup, so a place that cannot be found is not asked for again for 10 minutes.
+_PLACE_COORDS: dict[str, tuple[Optional[float], Optional[float]]] = {}
+_PLACE_RETRY_SECONDS = 600
+_PLACE_CACHE_MAX = 500
 
 
-def _hhmm_to_minutes(t: str) -> int:
-    """Convert HH:MM string to minutes since midnight."""
+async def _coords_for_place(city: str, state: str, country: str) -> Optional[tuple[float, float]]:
+    """Latitude and longitude for the profile address (OpenStreetMap lookup, kept in memory)."""
+    key = "|".join(p.strip().lower() for p in (city, state, country))
+    if not key.strip("|"):
+        return None
+    cached = _PLACE_COORDS.get(key)
+    if cached is not None:
+        lat, lon_or_time = cached
+        if lat is not None:
+            return lat, lon_or_time
+        if time.monotonic() - (lon_or_time or 0) < _PLACE_RETRY_SECONDS:
+            return None
+    found = await get_coordinates_from_place(city=city, state=state, country=country)
     try:
-        h, m = t.split(":")
-        return int(h) * 60 + int(m)
-    except Exception:
-        return -1
-
-
-def _durmuhurta_status(weekday: str, now: datetime) -> dict:
-    """
-    Returns whether we are currently in a Durmuhurta or Rahu Kala window,
-    plus all windows for today so the user knows what to avoid.
-    """
-    current_min = now.hour * 60 + now.minute
-    windows = _DURMUHURTA.get(weekday, [])
-    rahu     = _RAHU_KALA.get(weekday)
-
-    in_durmuhurta = False
-    next_durmuhurta: Optional[str] = None
-    for (start, end) in windows:
-        s = _hhmm_to_minutes(start)
-        e = _hhmm_to_minutes(end)
-        if s <= current_min < e:
-            in_durmuhurta = True
-        elif current_min < s and next_durmuhurta is None:
-            next_durmuhurta = f"{start}–{end}"
-
-    in_rahu = False
-    if rahu:
-        rs = _hhmm_to_minutes(rahu[0])
-        re = _hhmm_to_minutes(rahu[1])
-        if rs <= current_min < re:
-            in_rahu = True
-
-    return {
-        "in_durmuhurta":   in_durmuhurta,
-        "in_rahu_kala":    in_rahu,
-        "durmuhurta_windows": [f"{s}–{e}" for s, e in windows],
-        "rahu_kala_window":   f"{rahu[0]}–{rahu[1]}" if rahu else None,
-        "next_durmuhurta":    next_durmuhurta,
-    }
+        lat = float(found.get("latitude")) if found.get("latitude") else None
+        lon = float(found.get("longitude")) if found.get("longitude") else None
+    except (TypeError, ValueError):
+        lat = lon = None
+    if len(_PLACE_COORDS) >= _PLACE_CACHE_MAX:
+        _PLACE_COORDS.clear()
+    if lat is None or lon is None:
+        _PLACE_COORDS[key] = (None, time.monotonic())
+        return None
+    _PLACE_COORDS[key] = (lat, lon)
+    return lat, lon
 
 
 # ── Auspiciousness tables ─────────────────────────────────────────────────────
@@ -341,10 +313,16 @@ async def get_today_panchang(
     loc_city = ""
     loc_state = ""
     loc_country = ""
+    place_label = "your location" if (lat is not None and lon is not None) else ""
     if lat is None and lon is None:
         loc_city = (getattr(current_user, "current_city", None) or "").strip()
         loc_state = (getattr(current_user, "current_state", None) or "").strip()
         loc_country = (getattr(current_user, "current_country", None) or "").strip()
+        # Rahu kaal and the Hindu day need the Sun's rise and set there, so find the address
+        coords = await _coords_for_place(loc_city, loc_state, loc_country)
+        if coords:
+            lat, lon = coords
+            place_label = ", ".join(p for p in (loc_city, loc_state, loc_country) if p)
 
     panchang = await _fetch_panchang_for_today(
         now=now,
@@ -357,7 +335,8 @@ async def get_today_panchang(
         language="en",
     )
     if not panchang:
-        panchang = _fallback_panchang_for_today(now)
+        # `now` already holds the clock time at the place (UTC + offset), so pass it without tzinfo
+        panchang = _fallback_panchang_for_today(now.replace(tzinfo=None), timezone_offset, lat, lon)
 
     weekday           = now.strftime("%A")
     tithi             = panchang.get("tithi", "")
@@ -371,8 +350,8 @@ async def get_today_panchang(
     tithi_score, tithi_label = _lookup(tithi,     _TITHI_SCORE)
     nak_score,   nak_label   = _lookup(nakshatra, _NAKSHATRA_SCORE)
 
-    # Durmuhurta & Rahu Kala status
-    dm = _durmuhurta_status(weekday, now)
+    # Durmuhurta & Rahu Kala: from the sunrise and sunset at the place (approximate without one)
+    dm = day_timings(weekday, now.replace(tzinfo=None), lat, lon, timezone_offset, place_label)
 
     # Override scores if currently in an inauspicious window
     if dm["in_durmuhurta"] or dm["in_rahu_kala"]:

@@ -1,20 +1,32 @@
 import Link from 'next/link'
+import SiteHeader from '@/components/SiteHeader'
+import SiteFooter from '@/components/SiteFooter'
 
+// Shown for any address that does not exist. Same header as the rest of the site,
+// and two clear ways to carry on, so nobody is stuck.
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="text-center">
-        <h2 className="text-4xl font-bold text-gray-900 mb-4">404</h2>
-        <p className="text-xl text-gray-600 mb-4">Page Not Found</p>
-        <p className="text-gray-500 mb-8">The page you're looking for doesn't exist.</p>
-        <Link
-          href="/"
-          className="px-6 py-3 bg-amber-600 text-white rounded-md hover:bg-amber-700 inline-block"
-        >
-          Go Home
-        </Link>
-      </div>
+    <div className="page-bg flex flex-col">
+      <SiteHeader />
+      <main className="flex-1 flex items-center justify-center px-4 py-16">
+        <div className="sacred-card max-w-lg w-full p-8 sm:p-10 text-center">
+          <p className="font-display text-5xl font-bold text-gold-600">404</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-sacred-800 mt-2">Page not found</h1>
+          <div className="gold-divider mx-auto max-w-xs my-4" />
+          <p className="text-stone-600">
+            This page does not exist, or its address has changed. You can carry on from here:
+          </p>
+          <div className="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+            <Link href="/" className="gold-btn">
+              Go to Home
+            </Link>
+            <Link href="/pooja-calendar" className="outline-btn">
+              Pooja Calendar
+            </Link>
+          </div>
+        </div>
+      </main>
+      <SiteFooter />
     </div>
   )
 }
-
