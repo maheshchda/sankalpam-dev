@@ -11,12 +11,16 @@ from app.config import settings
 # ElevenLabs API endpoints
 ELEVENLABS_API_BASE = "https://api.elevenlabs.io/v1"
 
+# The same seed for every request, so the separately made lines of a sankalp come out alike
+# (ElevenLabs does not promise the same audio for a seed, only steadier audio)
+STEADY_SEED = 108
+
 async def text_to_speech_elevenlabs(
     text: str,
     voice_id: str,
     output_path: Optional[str] = None,
     language: str = "sanskrit",
-    stability: float = 0.5,
+    stability: float = 0.8,
     similarity_boost: float = 0.75,
     style: float = 0.0,
     use_speaker_boost: bool = True,
@@ -30,7 +34,8 @@ async def text_to_speech_elevenlabs(
         voice_id: ElevenLabs voice ID (custom cloned voice)
         output_path: Path where audio file should be saved
         language: Language code (not used by ElevenLabs, but kept for compatibility)
-        stability: Voice stability (0.0 to 1.0) - lower = more variation
+        stability: Voice stability (0.0 to 1.0) - lower = more variation; 0.8 keeps the
+            lines of one sankalp at one pitch and tone
         similarity_boost: How similar to original voice (0.0 to 1.0)
         style: Voice style (0.0 to 1.0)
         use_speaker_boost: Enhance speaker clarity
@@ -65,17 +70,23 @@ async def text_to_speech_elevenlabs(
     }
     
     # The model the voice sample was made with (ELEVENLABS_MODEL_ID in .env)
-    model_id = model_id or settings.elevenlabs_model_id or "eleven_multilingual_v2"
-    
-    data = {
-        "text": text,
-        "model_id": model_id,
-        "voice_settings": {
+    model_id = model_id or settings.elevenlabs_model_id or "eleven_v4"
+
+    if model_id.startswith("eleven_v4"):
+        # Eleven v4 takes only Stability and Similarity (no style, speed or speaker boost)
+        voice_settings = {"stability": stability, "similarity_boost": similarity_boost}
+    else:
+        voice_settings = {
             "stability": stability,
             "similarity_boost": similarity_boost,
             "style": style,
             "use_speaker_boost": use_speaker_boost
         }
+    data = {
+        "text": text,
+        "model_id": model_id,
+        "voice_settings": voice_settings,
+        "seed": STEADY_SEED,
     }
     
     try:

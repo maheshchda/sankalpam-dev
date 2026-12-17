@@ -74,10 +74,10 @@ def _elevenlabs_saved_path(text: str, folder: str = "") -> Path:
     """Where one ElevenLabs generation is kept: the same text, voice and model give the same file.
 
     Every generation costs credits, so audio is made once and played again from this file
-    (RULEBOOK section 6). Change the "v1" if the voice settings in elevenlabs_tts.py change.
+    (RULEBOOK section 6). Change the "v2" if the voice settings in elevenlabs_tts.py change.
     """
     import hashlib
-    key = "\n".join(["v1", settings.elevenlabs_voice_id, settings.elevenlabs_model_id or "", text])
+    key = "\n".join(["v2", settings.elevenlabs_voice_id, settings.elevenlabs_model_id or "", text])
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
     audio_dir = Path(settings.audio_storage_path or "uploads/audio") / folder
     audio_dir.mkdir(parents=True, exist_ok=True)
