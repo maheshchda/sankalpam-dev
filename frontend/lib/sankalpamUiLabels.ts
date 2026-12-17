@@ -97,14 +97,13 @@ const GENERIC_SANKALPAM_LABELS = {
   },
   language: { en: 'Language', te: 'భాష', hi: 'भाषा' },
   selectLanguage: { en: 'Select language...', te: 'భాష ఎంచుకోండి...', hi: 'भाषा चुनें...' },
-  // English and the scripts made by transliteration carry the same Sanskrit words (RULEBOOK §5)
-  sanskritInEnglishNote: {
-    en: 'The Sankalpam is said in Sanskrit. In English it is written in Roman letters, with marks (ā, ś, ṇ) that show how each sound is said.',
-    te: 'సంకల్పం సంస్కృతంలో చెప్పబడుతుంది. ఇంగ్లీష్‌లో ఉచ్చారణ గుర్తులతో (ā, ś, ṇ) రోమన్ అక్షరాల్లో రాయబడుతుంది.',
-  },
-  sanskritInScriptNote: {
-    en: "The Sankalpam is said in Sanskrit; here it is written in this language's script.",
-    te: 'సంకల్పం సంస్కృతంలో చెప్పబడుతుంది; ఇక్కడ ఈ భాష లిపిలో రాయబడింది.',
+  // Every language but Sanskrit: the sankalpam in that language's own words, and the voice
+  // speaks it (owner, 17 Dec 2026, a trial; backend app/services/sankalpa_translate.py)
+  inLanguageNote: {
+    en: 'The Sankalpam is written and spoken in this language, so its meaning is easy to follow. For the traditional Sanskrit, choose Sanskrit.',
+    te: 'సంకల్పం ఈ భాషలోనే రాయబడి చదవబడుతుంది, కాబట్టి అర్థం సులభంగా తెలుస్తుంది. సంప్రదాయ సంస్కృత సంకల్పం కోసం సంస్కృతం ఎంచుకోండి.',
+    hi: 'संकल्प इसी भाषा में लिखा और बोला जाता है, ताकि उसका अर्थ आसानी से समझ आए। पारंपरिक संस्कृत संकल्प के लिए संस्कृत चुनें।',
+    pa: 'ਸੰਕਲਪ ਇਸੇ ਭਾਸ਼ਾ ਵਿੱਚ ਲਿਖਿਆ ਅਤੇ ਬੋਲਿਆ ਜਾਂਦਾ ਹੈ, ਤਾਂ ਜੋ ਇਸ ਦਾ ਅਰਥ ਸੌਖਿਆਂ ਸਮਝ ਆਵੇ। ਰਵਾਇਤੀ ਸੰਸਕ੍ਰਿਤ ਸੰਕਲਪ ਲਈ ਸੰਸਕ੍ਰਿਤ ਚੁਣੋ।',
   },
   generateButton: { en: 'Generate Sankalpam', te: 'సంకల్పం రూపొందించండి', hi: 'संकल्प बनाएँ' },
   generatingSankalpam: { en: 'Generating Sankalpam...', te: 'సంకల్పం రూపొందిస్తోంది...', hi: 'संकल्प बन रहा है...' },
@@ -133,12 +132,6 @@ const GENERIC_SANKALPAM_LABELS = {
   intentWealth: { en: 'Wealth', te: 'ఐశ్వర్యం' },
   intentPapam: { en: 'Removal of sins', te: 'పాప నివృత్తి' },
   intentBusiness: { en: 'Business growth', te: 'వ్యాపారాభివృద్ధి' },
-  // Shown when Hindi or Marathi is chosen: the words stay Sanskrit (RULEBOOK §5)
-  sanskritInDevanagariNote: {
-    en: 'The Sankalpam is said in Sanskrit, so here it is the Sanskrit text, written in Devanagari.',
-    te: 'సంకల్పం సంస్కృతంలో చెప్పబడుతుంది, అందుకే ఇక్కడ సంస్కృత పాఠం దేవనాగరి లిపిలో ఉంది.',
-    hi: 'संकल्प संस्कृत में ही बोला जाता है, इसलिए यहाँ संस्कृत पाठ देवनागरी लिपि में है।',
-  },
   // Result card
   resultTitle: {
     en: 'Sankalpam',
@@ -294,8 +287,6 @@ const GENERIC_SANKALPAM_LABELS = {
   },
 } as const
 
-/** Languages whose Sankalpam is the Sanskrit text written in another script (backend OTHER_SCRIPTS) */
-export const SANSKRIT_IN_OTHER_SCRIPT = ['kn', 'ml', 'ta', 'gu', 'bn', 'or', 'pa']
 
 export type GenericSankalpamLabelKey = keyof typeof GENERIC_SANKALPAM_LABELS
 

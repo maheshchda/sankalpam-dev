@@ -26,6 +26,7 @@ from app.services.location_service import (
 )
 from app.services.divineapi_service import _resolve_coords_for_panchang, generate_sankalpam
 from app.routers.sankalpam import _resolve_language, _make_audio_url, _names_kept_as_typed
+from app.services.sankalpa_translate import is_translated
 from app.services.geonames_service import (
     GeoNamesError,
     find_nearby_features,
@@ -204,8 +205,11 @@ async def generate_audio_from_template(
         print(f"Template ID: {request.template_id}")
         print(f"Location: {request.location_city}, {request.location_state}, {request.location_country}")
         
-        # No template for this language (English and most others): the pooja page's builder
-        if request.template_id is None:
+        # No template for this language (English and most others): the pooja page's builder.
+        # The same when the sankalpam is in the language's own words (sankalpa_translate): the
+        # template has the Sanskrit.
+        _, lang_code = _resolve_language(request.sankalpam_language_code, current_user)
+        if request.template_id is None or is_translated(lang_code):
             return await _generate_without_template(request, current_user, db)
 
         # Get template

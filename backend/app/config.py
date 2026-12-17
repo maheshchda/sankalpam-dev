@@ -46,6 +46,9 @@ class Settings(BaseSettings):
     # instead of a TTS voice, e.g. a voice sample made on the ElevenLabs website. One file
     # fits only the one text it was made from, so leave this empty on the live site.
     sankalpam_test_audio: str = ""
+    # A trial (owner, 17 Dec 2026): the sankalpam in the chosen language's own words, and the voice
+    # speaks that language (app.services.sankalpa_translate). False: the Sanskrit in that script.
+    sankalpam_translate: bool = True
     
     # XTTS-v2 Voice Cloning (optional, for custom voice - FREE & OPEN SOURCE)
     xtts_reference_audio_path: str = ""  # Path to reference voice audio file (6+ seconds)

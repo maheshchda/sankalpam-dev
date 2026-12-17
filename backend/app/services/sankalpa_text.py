@@ -761,6 +761,11 @@ def build_sankalpam(
     Malayalam and Tamil, whose readers would otherwise say a final "a").
     """
     code = (lang or "").strip().lower()
+    from app.services import sankalpa_translate
+
+    if sankalpa_translate.is_translated(code):
+        # The sankalpam in the language's own words (a trial, owner 17 Dec 2026)
+        return sankalpa_translate.build_translated_sankalpam(code, data, panchang, pooja_name)
     if code in OTHER_SCRIPTS:
         text, names = build_sankalpam(
             "sa", data, panchang, pooja_name, invocation,
@@ -940,6 +945,11 @@ def speech_text_for(
     city) are written in Devanagari the way the Hindi sankalpam writes them.
     """
     code = (code or "").strip().lower()
+    from app.services.sankalpa_translate import is_translated
+
+    if is_translated(code):
+        # The sankalpam is in the language's own words: the voice reads it as it is
+        return text, None
     if code not in _SPEAK_AS_DEVANAGARI or not text:
         return text, None
 

@@ -17,7 +17,6 @@ import {
   backendLanguageFromIso,
   normalizeTemplateLanguage,
   t,
-  SANSKRIT_IN_OTHER_SCRIPT,
   getStateLevelLabelKey,
   getStateLevelPlaceholderKey,
 } from '@/lib/sankalpamUiLabels'
@@ -927,14 +926,8 @@ export default function SankalpamPage() {
                 ))}
               </select>
             </div>
-            {sankalpamLanguageCode === 'en' && (
-              <p className="text-amber-800 text-sm mt-3">{t('sanskritInEnglishNote', sankalpamLanguageCode)}</p>
-            )}
-            {(sankalpamLanguageCode === 'hi' || sankalpamLanguageCode === 'mr') && (
-              <p className="text-amber-800 text-sm mt-3">{t('sanskritInDevanagariNote', sankalpamLanguageCode)}</p>
-            )}
-            {SANSKRIT_IN_OTHER_SCRIPT.includes(sankalpamLanguageCode) && (
-              <p className="text-amber-800 text-sm mt-3">{t('sanskritInScriptNote', sankalpamLanguageCode)}</p>
+            {sankalpamLanguageCode && sankalpamLanguageCode !== 'sa' && (
+              <p className="text-amber-800 text-sm mt-3">{t('inLanguageNote', sankalpamLanguageCode)}</p>
             )}
           </div>
 
