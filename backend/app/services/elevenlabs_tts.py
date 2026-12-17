@@ -19,7 +19,8 @@ async def text_to_speech_elevenlabs(
     stability: float = 0.5,
     similarity_boost: float = 0.75,
     style: float = 0.0,
-    use_speaker_boost: bool = True
+    use_speaker_boost: bool = True,
+    model_id: Optional[str] = None
 ) -> str:
     """
     Convert text to speech using ElevenLabs custom voice.
@@ -63,9 +64,8 @@ async def text_to_speech_elevenlabs(
         "xi-api-key": settings.elevenlabs_api_key
     }
     
-    # Model selection based on language
-    # Use "eleven_multilingual_v2" for Sanskrit/Telugu/Hindi
-    model_id = "eleven_multilingual_v2"
+    # The model the voice sample was made with (ELEVENLABS_MODEL_ID in .env)
+    model_id = model_id or settings.elevenlabs_model_id or "eleven_multilingual_v2"
     
     data = {
         "text": text,
@@ -84,8 +84,11 @@ async def text_to_speech_elevenlabs(
             
             if response.status_code == 200:
                 # Save audio file
-                with open(output_path, "wb") as f:
+                # Write a side file first, so a broken download never looks like saved audio
+                part_path = f"{output_path}.part"
+                with open(part_path, "wb") as f:
                     f.write(response.content)
+                os.replace(part_path, output_path)
                 
                 print(f"✅ Generated audio with ElevenLabs custom voice: {voice_id}")
                 return output_path

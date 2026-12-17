@@ -70,6 +70,20 @@ LANGUAGE_CODES = {
     "punjabi": "pa",
 }
 
+def _elevenlabs_saved_path(text: str) -> Path:
+    """Where one ElevenLabs generation is kept: the same text, voice and model give the same file.
+
+    Every generation costs credits, so audio is made once and played again from this file
+    (RULEBOOK section 6). Change the "v1" if the voice settings in elevenlabs_tts.py change.
+    """
+    import hashlib
+    key = "\n".join(["v1", settings.elevenlabs_voice_id, settings.elevenlabs_model_id or "", text])
+    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
+    audio_dir = Path(settings.audio_storage_path or "uploads/audio")
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    return audio_dir / f"el-{digest}.mp3"
+
+
 async def text_to_speech(
     text: str,
     language: str = "sanskrit",
@@ -138,11 +152,15 @@ async def text_to_speech(
     if ELEVENLABS_AVAILABLE and hasattr(settings, 'elevenlabs_api_key') and settings.elevenlabs_api_key:
         if hasattr(settings, 'elevenlabs_voice_id') and settings.elevenlabs_voice_id:
             try:
+                saved_path = _elevenlabs_saved_path(text)
+                if saved_path.is_file() and saved_path.stat().st_size > 0:
+                    print(f"✅ ElevenLabs audio already saved, no new credits: {saved_path.name}")
+                    return str(saved_path)
                 print(f"✅ Using ElevenLabs custom cloned voice: {settings.elevenlabs_voice_id}")
                 result = await text_to_speech_elevenlabs(
                     text=text,
                     voice_id=settings.elevenlabs_voice_id,
-                    output_path=output_path,
+                    output_path=str(saved_path),
                     language=language
                 )
                 print("✅ ElevenLabs voice generation successful")
