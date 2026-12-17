@@ -1,7 +1,10 @@
 /**
  * Which sankalpam line is being heard, for the highlight that follows the audio.
  *
- * A sankalpam's audio is one file with no timings in it, so each line gets a share of the
+ * Audio in the ElevenLabs voice is made line by line, and the backend keeps where each line
+ * starts in a file next to it (savedLineStarts). Those times are exact, so they come first.
+ *
+ * Other audio is one file with no timings in it, so each line gets a share of the
  * audio's length by how long it takes to say: 1 for a short syllable, 2 for a long one (the
  * count audio/make-line-timings.py uses for mantras), plus a little for the pause after it.
  * The line is then read off the audio's own position, so pausing, seeking and a slow start
@@ -111,6 +114,25 @@ export function lineStartTimes(lines: string[], duration: number): number[] {
     before += weight
   }
   return starts
+}
+
+/**
+ * When each line really starts, for audio the backend made line by line (an "el-....mp3" with
+ * an "el-....json" beside it); null for other audio, or when the times do not fit these lines.
+ */
+export async function savedLineStarts(audioUrl: string, lineCount: number): Promise<number[] | null> {
+  const timesUrl = audioUrl.replace(/(\/el-[0-9a-f]+)\.mp3$/, '$1.json')
+  if (timesUrl === audioUrl) return null
+  try {
+    const res = await fetch(timesUrl)
+    if (!res.ok) return null
+    const starts: unknown = (await res.json())?.line_starts
+    if (!Array.isArray(starts) || starts.length !== lineCount) return null
+    if (!starts.every((s) => typeof s === 'number' && Number.isFinite(s))) return null
+    return starts as number[]
+  } catch {
+    return null
+  }
 }
 
 /** The line being heard at this moment of the audio */

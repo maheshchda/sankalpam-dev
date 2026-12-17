@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth'
 import api from '@/lib/api'
 import { toast } from 'react-toastify'
 import SankalpamLines from '@/components/SankalpamLines'
-import { lineAtTime, lineStartTimes } from '@/lib/sankalpamTiming'
+import { lineAtTime, lineStartTimes, savedLineStarts } from '@/lib/sankalpamTiming'
 import Link from 'next/link'
 import SiteHeader from '@/components/SiteHeader'
 
@@ -110,8 +110,18 @@ export default function PlaybackPage() {
     if (lines.length === 0) return
     let starts: number[] = []
     let startsFor = 0
+    // Exact line starts when the backend kept them (ElevenLabs audio made line by line)
+    let saved: number[] | null = null
+    let stopped = false
+    savedLineStarts(audioUrl, lines.length).then((s) => {
+      if (!stopped) saved = s
+    })
     const follow = () => {
       if (audio.ended) return
+      if (saved) {
+        setCurrentLine(lineAtTime(saved, audio.currentTime))
+        return
+      }
       if (startsFor !== audio.duration) {
         starts = lineStartTimes(lines, audio.duration)
         startsFor = audio.duration
@@ -121,6 +131,7 @@ export default function PlaybackPage() {
     audio.addEventListener('timeupdate', follow)
     audio.addEventListener('seeked', follow)
     return () => {
+      stopped = true
       audio.removeEventListener('timeupdate', follow)
       audio.removeEventListener('seeked', follow)
     }

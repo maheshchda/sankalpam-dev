@@ -85,7 +85,7 @@ async def text_to_speech_elevenlabs(
             if response.status_code == 200:
                 # Save audio file
                 # Write a side file first, so a broken download never looks like saved audio
-                part_path = f"{output_path}.part"
+                part_path = f"{output_path}.{os.urandom(4).hex()}.part"
                 with open(part_path, "wb") as f:
                     f.write(response.content)
                 os.replace(part_path, output_path)

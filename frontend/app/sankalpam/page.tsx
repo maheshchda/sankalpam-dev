@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import SankalpamLines from '@/components/SankalpamLines'
-import { lineAtTime, lineStartTimes } from '@/lib/sankalpamTiming'
+import { lineAtTime, lineStartTimes, savedLineStarts } from '@/lib/sankalpamTiming'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { isIdList, isString, readDraft, saveDraft } from '@/lib/formDraft'
@@ -591,8 +591,18 @@ export default function SankalpamPage() {
     if (lines.length === 0) return
     let starts: number[] = []
     let startsFor = 0
+    // Exact line starts when the backend kept them (ElevenLabs audio made line by line)
+    let saved: number[] | null = null
+    let stopped = false
+    savedLineStarts(generatedSankalpam.audioUrl, lines.length).then((s) => {
+      if (!stopped) saved = s
+    })
     const follow = () => {
       if (audio.ended) return
+      if (saved) {
+        setCurrentLine(lineAtTime(saved, audio.currentTime))
+        return
+      }
       if (startsFor !== audio.duration) {
         starts = lineStartTimes(lines, audio.duration)
         startsFor = audio.duration
@@ -602,6 +612,7 @@ export default function SankalpamPage() {
     audio.addEventListener('timeupdate', follow)
     audio.addEventListener('seeked', follow)
     return () => {
+      stopped = true
       audio.removeEventListener('timeupdate', follow)
       audio.removeEventListener('seeked', follow)
     }

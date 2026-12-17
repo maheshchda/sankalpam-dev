@@ -11,7 +11,7 @@ import Link from 'next/link'
 import SiteHeader from '@/components/SiteHeader'
 import { getPoojaSlug, poojaSlugMatchesFilter } from '@/lib/poojaSlugs'
 import SankalpamLines from '@/components/SankalpamLines'
-import { lineAtTime, lineStartTimes } from '@/lib/sankalpamTiming'
+import { lineAtTime, lineStartTimes, savedLineStarts } from '@/lib/sankalpamTiming'
 import Select, { type StylesConfig } from 'react-select'
 import { Check, Globe, Loader2, LocateFixed, MapPin, ShieldCheck } from 'lucide-react'
 import { Country, State, City } from 'country-state-city'
@@ -1079,8 +1079,24 @@ export function PoojaPageContent({
     () => (sankalpam?.sankalpam_text ? sankalpam.sankalpam_text.split('\n').filter((line: string) => line.trim()) : []),
     [sankalpam]
   )
-  // Longer lines get more of the audio's time (see lib/sankalpamTiming.ts)
-  const lineStarts = useMemo(() => lineStartTimes(lines, playbackDuration), [lines, playbackDuration])
+  // Exact line starts when the backend kept them (ElevenLabs audio made line by line);
+  // otherwise longer lines get more of the audio's time (see lib/sankalpamTiming.ts)
+  const [savedStarts, setSavedStarts] = useState<number[] | null>(null)
+  useEffect(() => {
+    setSavedStarts(null)
+    if (!audioUrl || lines.length === 0) return
+    let stopped = false
+    savedLineStarts(audioUrl, lines.length).then((s) => {
+      if (!stopped) setSavedStarts(s)
+    })
+    return () => {
+      stopped = true
+    }
+  }, [audioUrl, lines])
+  const lineStarts = useMemo(
+    () => savedStarts ?? lineStartTimes(lines, playbackDuration),
+    [savedStarts, lines, playbackDuration]
+  )
   useEffect(() => {
     if (!sankalpam || !audioUrl || lineStarts.length === 0) return
     setCurrentLine(lineAtTime(lineStarts, playbackCurrentTime))
