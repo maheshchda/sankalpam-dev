@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowRight, BookOpen, Flame, Globe2, HeartHandshake, Plane, Sprout } from 'lucide-react'
+import { ArrowRight, BookOpen, Flame, Globe2, HeartHandshake, Plane, Sprout, UserRound } from 'lucide-react'
 import SiteHeader from '@/components/SiteHeader'
 import SiteFooter from '@/components/SiteFooter'
 
@@ -23,10 +23,10 @@ export const metadata: Metadata = {
 /** The founder's name, as he wants it shown. Empty until the owner gives it: the page reads well without it. */
 const FOUNDER_NAME = ''
 
-/** His portrait in ink and watercolour, with no background (ChatGPT prompt 18b, 8 Dec 2026). Owner: not in the
- *  banner, but straight on the page "jese humne chakra or book wali lgayi thi". A second version with a round
- *  wash instead of the brush stroke is in graphics/ui/about-founder-portrait-v2-circle.webp. */
-const PORTRAIT = { src: '/images/about/about-founder-portrait-v2.webp', width: 799, height: 800 }
+/* His portrait is off the page for now (owner, 17 Dec 2026: "SIR USKO CHANGE KRRNE KO BOL RAHE THE TOH ABHI PHOTO
+ * ME PROFILE KA ICON YA KUCH LGA DE BAAD ME LGADUNGA"): a plain profile icon stands in its place until the owner
+ * brings a new photo. The old portrait is still in public/images/about/about-founder-portrait-v2.webp (799x800);
+ * to show a photo again, put an <img> back in the <figure> below. */
 
 const PUSHMYCART = 'https://pushmycart.com'
 
@@ -90,14 +90,14 @@ export default function AboutUsPage() {
         <section aria-labelledby="story-h" className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 sm:pt-14">
           <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
             <figure className="mx-auto w-full max-w-sm sm:max-w-md lg:max-w-none">
-              <img
-                src={PORTRAIT.src}
-                width={PORTRAIT.width}
-                height={PORTRAIT.height}
-                alt={name ? `${name}, founder of Pooja Sankalpam` : 'The founder of Pooja Sankalpam'}
-                className="block h-auto w-full select-none"
-                draggable={false}
-              />
+              {/* A profile icon in place of his photo, until the owner brings a new one */}
+              <div
+                role="img"
+                aria-label={name ? `${name}, founder of Pooja Sankalpam` : 'The founder of Pooja Sankalpam'}
+                className="mx-auto flex aspect-square w-4/5 items-center justify-center rounded-full border-4 border-gold-500/60 bg-gradient-to-b from-cream-100 to-cream-300 shadow-md"
+              >
+                <UserRound aria-hidden="true" strokeWidth={1.25} className="h-3/5 w-3/5 text-sacred-600/70" />
+              </div>
               <figcaption className="relative mx-auto -mt-8 w-max max-w-full rounded-xl border border-cream-300 bg-white px-6 py-3 text-center shadow-lg ring-1 ring-gold-500/40 sm:-mt-10">
                 <span className="block font-display text-xl font-bold leading-snug text-sacred-800">
                   {name || 'Founder of Pooja Sankalpam'}
