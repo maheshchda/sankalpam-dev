@@ -24,7 +24,8 @@ async def text_to_speech_elevenlabs(
     similarity_boost: float = 0.75,
     style: float = 0.0,
     use_speaker_boost: bool = True,
-    model_id: Optional[str] = None
+    model_id: Optional[str] = None,
+    language_code: Optional[str] = None,
 ) -> str:
     """
     Convert text to speech using ElevenLabs custom voice.
@@ -39,6 +40,8 @@ async def text_to_speech_elevenlabs(
         similarity_boost: How similar to original voice (0.0 to 1.0)
         style: Voice style (0.0 to 1.0)
         use_speaker_boost: Enhance speaker clarity
+        language_code: ISO 639-1 code (e.g. "pa") that makes the model speak this language;
+            None lets the model tell the language from the text
     
     Returns:
         Path to the generated audio file
@@ -88,6 +91,8 @@ async def text_to_speech_elevenlabs(
         "voice_settings": voice_settings,
         "seed": STEADY_SEED,
     }
+    if language_code:
+        data["language_code"] = language_code
     
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
